@@ -1,0 +1,29 @@
+/* ==========================================================================
+   LG CHEM Management System — Design Tokens & Theme Variables
+   ========================================================================== */
+
+:root {
+  --color-primary: #d20a2e;
+  --color-primary-dark: #a30824;
+  --color-primary-deep: #790817;
+  --color-accent-gold: #e6b94f;
+  --color-surface-tint: #fbe1e7;
+  --color-bg-page: #fff4f6;
+  --color-bg-card: #ffffff;
+  --color-text-primary: #3d1721;
+  --color-text-muted: #8c6872;
+  --color-border: #f0c5d0;
+  --color-danger: #b42318;
+  --shadow-card: 0 3px 12px rgba(74, 0, 0, 0.1);
+}
+
+body.dark {
+  --color-primary: #b80a29;
+  --color-primary-dark: #ffc1d0;
+  --color-surface-tint: #351820;
+  --color-bg-page: #170b10;
+  --color-bg-card: #29151b;
+  --color-text-primary: #fff0f3;
+  --color-text-muted: #d9a8b4;
+  --color-border: #56303a;
+}
