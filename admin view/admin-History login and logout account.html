@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#D20A2E">
+<title>LG CHEM Management System - Login & Logout History</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+:root{
+ --red:#D20A2E;--deep:#A80725;--pale:#FBE4E9;--page:#F7F0F2;
+ --card:#fff;--ink:#3A2028;--muted:#806C72;--line:#EAD5DA;
+ --shadow:0 3px 12px rgba(210,10,46,.10)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.topbar{height:62px;position:fixed;inset:0 0 auto;z-index:100;background:var(--card);display:flex;align-items:center;gap:15px;padding:0 22px;box-shadow:var(--shadow);border-bottom:2px solid var(--red)}
+.brand{font-size:19px;font-weight:800;color:var(--deep);white-space:nowrap}.brand span{color:var(--red)}
+.system-name{margin-left:6px;color:var(--red);font-weight:650}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{width:37px;height:37px;border:0;border-radius:9px;background:var(--pale);color:var(--deep);font-size:16px}
+.icon-btn:hover{background:#F5CCD5}
+.profile-container{position:relative}
+.profile-dropdown{display:none;position:absolute;top:46px;right:0;width:190px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px #0002;z-index:200;overflow:hidden}
+.profile-dropdown.show{display:block}.profile-dropdown hr{border:0;border-top:1px solid var(--line)}
+.dropdown-item{display:block;width:100%;padding:12px 14px;border:0;background:transparent;color:var(--ink);text-align:left;text-decoration:none}
+.dropdown-item:hover{background:var(--pale)}.logout-btn{color:#c62828}
+.sidebar{position:fixed;top:62px;bottom:0;left:0;width:245px;background:var(--pale);padding:22px 15px;overflow-y:auto;border-right:1px solid #E9B7C1;transition:transform .25s;z-index:90}
+.school{padding:0 10px 18px;border-bottom:1px solid #E9C1C9}.school strong{display:block;color:var(--deep);font:800 18px Georgia,serif}.school .system{font-size:12px;margin-top:7px}
+.nav-label{padding:15px 11px 6px;color:#9A6873;font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase}
+.sidebar nav a{display:flex;align-items:center;gap:12px;margin:3px 0;padding:10px 11px;border-radius:9px;color:var(--deep);text-decoration:none;font-weight:650;font-size:13px}
+.nav-icon{width:19px;text-align:center;font-size:16px}.sidebar nav a:hover,.sidebar nav a.active{background:var(--red);color:white}
+.sidebar.collapsed{transform:translateX(-100%)}
+.main{margin-left:245px;padding:86px 24px 30px;min-height:100vh;transition:margin-left .25s}.main.expanded{margin-left:0}
+.layout{max-width:1550px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.feed{min-width:0}
+.welcome{min-height:145px;border-radius:13px;padding:25px;margin-bottom:20px;color:white;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(120deg,#8F071F,#D20A2E);box-shadow:var(--shadow)}
+.welcome h1{font-size:clamp(20px,2.4vw,29px);font-weight:400;margin:0 0 7px}.welcome h1 strong{font-weight:800}.welcome p{margin:0;font-size:14px;opacity:.9}
+.card,.side-card{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.history-card{padding:21px}
+.account-header,.history-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.section-title{font-size:20px;color:var(--deep);margin:0 0 4px}.muted{color:var(--muted);font-size:12px;margin:0}
+.account-actions{display:flex;gap:9px;flex-wrap:wrap}
+.action-btn{border:0;border-radius:8px;padding:10px 13px;color:white;font-weight:700}
+.export-btn{background:#1769c2}.export-btn:hover{background:#0e55a4}
+.refresh-btn{background:var(--red)}.refresh-btn:hover{background:var(--deep)}
+.account-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:18px}
+.account-stat{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--page);min-width:0}
+.stat-icon{width:39px;height:39px;flex:0 0 39px;border-radius:10px;display:grid;place-items:center;color:white;font-size:16px}
+.stat-icon.blue{background:#2775c7}.stat-icon.orange{background:#df8523}.stat-icon.green{background:#29945c}.stat-icon.red{background:var(--red)}
+.account-stat small{display:block;color:var(--muted);font-size:11px}.account-stat h2{margin:1px 0 0;color:var(--deep);font-size:22px}
+.history-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(150px,1fr));gap:10px;margin-bottom:15px}
+.history-filters input,.history-filters select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);outline:none}
+.history-filters input:focus,.history-filters select:focus{border-color:var(--red);box-shadow:0 0 0 3px #D20A2E18}
+.account-table-container{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+.account-table{width:100%;min-width:700px;border-collapse:collapse;text-align:left}
+.account-table th{padding:12px;background:#F7EAED;color:#73545C;font-size:12px;white-space:nowrap}
+.account-table td{padding:12px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:middle}
+.account-table tbody tr:hover{background:#D20A2E08}
+.history-account-name,.history-account-email{display:block}.history-account-name{font-weight:750;color:var(--ink)}.history-account-email{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.history-badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800;white-space:nowrap}
+.history-badge.login{background:#e0f5e8;color:#16713b}.history-badge.logout{background:#fde8e8;color:#a32020}
+.history-badge.active{background:#e5efff;color:#2459a5}.history-badge.closed{background:#eee;color:#555}
+.history-empty{text-align:center;padding:28px!important;color:var(--muted)}
+.account-footer{padding-top:12px;color:var(--muted);font-size:11px}
+.right{display:flex;flex-direction:column;gap:17px;min-width:0}.side-card{padding:16px}.side-card h3{margin:0 0 12px;color:var(--deep);font-size:15px}
+.date-card{min-height:132px;border:0;background:linear-gradient(120deg,#D20A2E,#8F071F);color:white;display:flex;flex-direction:column;justify-content:space-between}
+.date-card h3{color:white;font-size:14px;margin:0}.date-year{text-align:center;font-size:43px;font-weight:300;line-height:1.1}.date-day{text-align:right}
+.weather-location{color:var(--muted);font-size:11px;margin:0 0 11px}
+.weather-current{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:11px;background:linear-gradient(135deg,#FCE8EC,#F8ECEF);color:var(--deep)}
+.weather-current-main{display:flex;align-items:center;gap:10px;min-width:0}.weather-icon{font-size:32px}.weather-temp{font-size:29px;font-weight:800}.weather-condition{font-size:11px;font-weight:700}.weather-refresh{border:0;border-radius:8px;padding:9px;background:white;color:var(--deep)}
+.weather-details{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.weather-detail{padding:8px 4px;text-align:center;background:#F8ECEF;border-radius:8px}.weather-detail i{display:block;color:var(--red);margin-bottom:4px}.weather-detail strong{display:block;font-size:11px}.weather-detail span{color:var(--muted);font-size:9px}
+.weather-forecast-title{font-size:11px;font-weight:800;color:var(--deep);margin:12px 0 4px}
+.weather-forecast-day{display:grid;grid-template-columns:1fr 25px auto;align-items:center;gap:6px;padding:7px 1px;border-bottom:1px solid var(--line);font-size:11px}
+.forecast-icon{text-align:center;font-size:16px}.forecast-temp{font-weight:750;white-space:nowrap}.weather-updated{color:var(--muted);font-size:9px;margin:9px 0 0}
+.weather-error,.news-error{color:#b42318;font-size:11px}
+.google-map-container{width:100%;height:220px;overflow:hidden;border-radius:10px;border:1px solid var(--line)}
+.google-map-container iframe{width:100%;height:100%;border:0}
+.map-open-link{display:inline-flex;gap:7px;margin-top:9px;color:var(--red);font-size:11px;font-weight:700;text-decoration:none}
+.fire-news-list,.social-links{display:flex;flex-direction:column;gap:9px}
+.fire-news-item{border-bottom:1px solid var(--line);padding-bottom:9px}.fire-news-item a{color:var(--ink);text-decoration:none;font-size:12px;font-weight:650}.fire-news-item a:hover{color:var(--red)}
+.fire-news-meta{color:var(--muted);font-size:10px;margin-top:3px}
+.view-all-fire-news{display:block;text-align:center;background:var(--red);color:white;padding:9px;border-radius:7px;font-size:11px;text-decoration:none;margin-top:10px}
+.social-link{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;font-size:12px}
+.social-link i{width:20px;color:var(--red);font-size:16px}.social-link:hover{background:var(--pale)}
+.footer{margin-top:22px;padding:13px 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px;text-align:center}
+body.dark{--page:#151216;--card:#24191d;--ink:#f0e8eb;--line:#4b3038;--pale:#321b23;--muted:#b9a8ae}
+body.dark .topbar{background:#24191d}body.dark .sidebar{background:#321b23;border-color:var(--line)}
+body.dark .sidebar nav a{color:#f3aab8}body.dark .sidebar nav a:hover,body.dark .sidebar nav a.active{background:#7d1830;color:white}
+body.dark .icon-btn{background:#4b202c;color:#f7c9d2}body.dark .section-title,body.dark .side-card h3{color:#f3aab8}
+body.dark .account-stat{background:#332029;border-color:var(--line)}body.dark .account-stat h2{color:#f3aab8}
+body.dark .account-table th{background:#4b202c;color:white}body.dark .account-table tbody tr:hover{background:#332029}
+body.dark .history-account-name{color:var(--ink)}body.dark .weather-current{background:linear-gradient(135deg,#48202b,#351a23);color:#fbe4e9}
+body.dark .weather-detail{background:#332029}body.dark .weather-forecast-title{color:#f3aab8}
+body.dark .social-link{background:#332029;border-color:var(--line);color:var(--ink)}
+body.dark .dropdown-item{color:var(--ink)}
+@media(max-width:1150px){.layout{grid-template-columns:minmax(0,1fr) 270px}.account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main,.main.expanded{margin-left:0;padding:80px 17px 25px}.layout{grid-template-columns:1fr}.right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:600px){.topbar{padding:0 10px;gap:8px}.brand{font-size:14px;white-space:normal;line-height:1.2}.system-name{display:none}.main,.main.expanded{padding:76px 8px 22px}.history-card{padding:13px}.welcome{padding:18px;min-height:130px}.account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.account-stat{padding:10px;gap:8px}.stat-icon{width:33px;height:33px;flex-basis:33px}.account-stat h2{font-size:19px}.history-filters{grid-template-columns:1fr}.right{display:flex}.google-map-container{height:230px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <button class="icon-btn" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="true"><i class="fa-solid fa-bars"></i></button>
+ <div class="brand">LG CHEM <span>Trading and Manufacturing</span></div>
+ <div class="system-name">Management System</div>
+ <div class="top-actions">
+  <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Dark mode"><i class="fa-solid fa-moon"></i></button>
+  <div class="profile-container">
+   <button class="icon-btn" id="profileButton" type="button" aria-label="Profile" aria-expanded="false"><i class="fa-solid fa-user"></i></button>
+   <div class="profile-dropdown" id="profileDropdown">
+    <a href="admin-Profile.html" class="dropdown-item"><i class="fa-solid fa-user"></i> Profile</a><hr>
+    <button class="dropdown-item logout-btn" id="logoutButton" type="button"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+   </div>
+  </div>
+ </div>
+</header>
+<aside class="sidebar" id="sidebar">
+ <div class="school"><strong>LG CHEM</strong><div class="system">Management System</div></div>
+ <nav aria-label="Main navigation">
+  <div class="nav-label">Workspace</div>
+  <a href="admin-main.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span>Homepage</a>
+  <a href="admin attendance.html"><span class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>Attendance</a>
+  <a href="admin access account.html"><span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>Create and Access Account</a>
+  <a href="admin-Documents_sales and accounting.html"><span class="nav-icon"><i class="fa-solid fa-folder"></i></span>Documents</a>
+  <a href="admin id register.html"><span class="nav-icon"><i class="fa-solid fa-id-card"></i></span>ID Register</a>
+  <a class="active" href="admin-History login and logout account.html" aria-current="page"><span class="nav-icon"><i class="fa-solid fa-clock"></i></span>History</a>
+  <a href="admin-Profile.html"><span class="nav-icon"><i class="fa-solid fa-user"></i></span>Profile</a>
+ </nav>
+</aside>
+<main class="main" id="main">
+ <div class="layout">
+  <section class="feed">
+   <section class="welcome"><h1>Welcome to <strong>LG CHEM TRADING AND MANUFACTURING</strong></h1><p>Management System Dashboard</p></section>
+   <section class="card history-card" id="history">
+    <div class="account-header">
+     <div><h2 class="section-title">Login &amp; Logout History</h2><p class="muted">Monitor account access for Administrator, Manager, Staff, and Employee.</p></div>
+     <div class="account-actions">
+      <button class="action-btn export-btn" id="exportHistory" type="button"><i class="fa-solid fa-file-export"></i> Export CSV</button>
+      <button class="action-btn refresh-btn" id="refreshHistory" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+     </div>
+    </div>
+    <div class="account-summary">
+     <div class="account-stat"><div class="stat-icon blue"><i class="fa-solid fa-right-to-bracket"></i></div><div><small>Total Logins</small><h2 id="historyLogins">0</h2></div></div>
+     <div class="account-stat"><div class="stat-icon orange"><i class="fa-solid fa-right-from-bracket"></i></div><div><small>Total Logouts</small><h2 id="historyLogouts">0</h2></div></div>
+     <div class="account-stat"><div class="stat-icon green"><i class="fa-solid fa-users"></i></div><div><small>Active Sessions</small><h2 id="historyActive">0</h2></div></div>
+     <div class="account-stat"><div class="stat-icon red"><i class="fa-solid fa-user-shield"></i></div><div><small>Tracked Roles</small><h2>4</h2></div></div>
+    </div>
+    <div class="history-filters">
+     <input id="historySearch" type="search" placeholder="Search name, username, or email..." aria-label="Search history">
+     <select id="historyRole" aria-label="Filter by role"><option value="all">All account roles</option><option value="Administrator">Administrator</option><option value="Manager">Manager</option><option value="Staff">Staff</option><option value="Employee">Employee</option></select>
+     <select id="historyAction" aria-label="Filter by activity"><option value="all">All activities</option><option value="LOGIN">Login</option><option value="LOGOUT">Logout</option></select>
+    </div>
+    <div class="account-table-container">
+     <table class="account-table"><thead><tr><th>Account</th><th>Role</th><th>Activity</th><th>Date &amp; Time</th><th>Session</th></tr></thead>
+      <tbody id="loginHistoryRows"><tr><td colspan="5" class="history-empty">No login or logout records yet.</td></tr></tbody>
+     </table>
+    </div>
+    <div class="account-footer" id="historyCount">Showing 0 records</div>
+   </section>
+   <footer class="footer">© <span id="footerYear"></span> LG CHEM Trading and Manufacturing. All Rights Reserved.</footer>
+  </section>
+  <aside class="right">
+   <section class="side-card date-card"><h3 id="month"></h3><div class="date-year" id="year"></div><div class="date-day" id="day"></div></section>
+   <section class="side-card weather-card">
+    <h3><i class="fa-solid fa-cloud-sun"></i> Weather Forecast</h3>
+    <p class="weather-location"><i class="fa-solid fa-location-dot"></i> Alabang, Muntinlupa City, Philippines</p>
+    <div id="weatherCurrent" class="weather-current"><div class="weather-current-main"><span class="weather-icon"><i class="fa-solid fa-spinner fa-spin"></i></span><div><div class="weather-temp">--°C</div><div class="weather-condition">Loading weather...</div></div></div><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="Refresh weather"><i class="fa-solid fa-rotate"></i></button></div>
+    <div id="weatherDetails" class="weather-details"><div class="weather-detail"><i class="fa-solid fa-droplet"></i><strong>--%</strong><span>Humidity</span></div><div class="weather-detail"><i class="fa-solid fa-wind"></i><strong>-- km/h</strong><span>Wind</span></div><div class="weather-detail"><i class="fa-solid fa-cloud-rain"></i><strong>-- mm</strong><span>Rain</span></div></div>
+    <p class="weather-forecast-title">5-Day Forecast</p><div id="weatherForecast"><p class="muted">Loading forecast...</p></div><p id="weatherUpdated" class="weather-updated">Weather data updates automatically.</p>
+   </section>
+   <section class="side-card">
+    <h3><i class="fa-solid fa-map-location-dot"></i> Company Location</h3>
+    <p class="weather-location">LG CHEM Trading and Manufacturing Company<br>West Service Road, Alabang, Muntinlupa, Metro Manila</p>
+    <div class="google-map-container"><iframe title="LG CHEM Company Location" src="https://www.google.com/maps?q=14.424624,121.045152&z=18&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+    <a class="map-open-link" href="https://maps.app.goo.gl/XUumrzyfrPjsm6Vq8" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Location in Google Maps</a>
+   </section>
+   <section class="side-card">
+    <h3><i class="fa-solid fa-fire"></i> Daily Fire News</h3>
+    <p class="weather-location">Latest updates and reports about fire incidents.</p>
+    <div class="fire-news-list">
+     <div class="fire-news-item"><a href="https://news.google.com/search?q=fire%20incidents%20Philippines&hl=en-PH&gl=PH&ceid=PH%3Aen" target="_blank" rel="noopener noreferrer">Latest fire incident reports in the Philippines</a><div class="fire-news-meta">Open current news results</div></div>
+     <div class="fire-news-item"><a href="https://news.google.com/search?q=fire%20safety%20updates&hl=en-PH&gl=PH&ceid=PH%3Aen" target="_blank" rel="noopener noreferrer">Fire safety updates and prevention</a><div class="fire-news-meta">Open current news results</div></div>
+    </div>
+    <a href="https://news.google.com/search?q=fire%20incidents%20OR%20wildfires%20OR%20fire%20safety&hl=en-PH&gl=PH&ceid=PH%3Aen" target="_blank" rel="noopener noreferrer" class="view-all-fire-news">View All Fire News <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+   </section>
+   <section class="side-card">
+    <h3><i class="fa-solid fa-address-book"></i> Social Media &amp; Contacts</h3>
+    <p class="weather-location">Connect with LG CHEM Trading and Manufacturing.</p>
+    <div class="social-links">
+     <a class="social-link" href="https://www.facebook.com/lgchemTrading/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook"></i><span>LG CHEM Trading - Facebook</span></a>
+     <a class="social-link" href="tel:+639171333207"><i class="fa-solid fa-phone"></i><span>0917 133 3207</span></a>
+     <a class="social-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=lgchemt@gmail.com" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-envelope"></i><span>lgchemt@gmail.com</span></a>
+    </div>
+   </section>
+  </aside>
+ </div>
+</main>
+<script>
+"use strict";
+
+/* Shared storage keys: these must match the login page. */
+const HISTORY_KEY = "lgchem_login_logout_history";
+const CURRENT_USER_KEY = "lgchem_current_user";
+const SESSION_ID_KEY = "lgchem_active_session";
+const THEME_KEY = "lgchem_theme";
+const LOGIN_PAGE = "../login/Login_and_sign-up.html";
+const $ = id => document.getElementById(id);
+
+/* Philippine date and time */
+function phDateTime(timestamp = Date.now()) {
+ return new Intl.DateTimeFormat("en-PH", {
+  timeZone:"Asia/Manila",year:"numeric",month:"long",day:"numeric",
+  hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true
+ }).format(new Date(timestamp));
+}
+function phYear() {
+ return new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",year:"numeric"}).format(new Date());
+}
+function updateDateCard() {
+ const now = new Date();
+ $("month").textContent = new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",month:"long",day:"numeric"}).format(now);
+ $("year").textContent = phYear();
+ $("day").textContent = new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",weekday:"long"}).format(now);
+ $("footerYear").textContent = phYear();
+}
+
+/* History storage */
+function loadHistory() {
+ try {
+  const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === "object") : [];
+ } catch (error) {
+  console.error("Unable to read login history:",error);
+  return [];
+ }
+}
+function saveHistory(records) {
+ try { localStorage.setItem(HISTORY_KEY,JSON.stringify(records)); return true; }
+ catch(error) { console.error("Unable to save login history:",error); alert("Unable to save account history. Check browser storage."); return false; }
+}
+function getCurrentUser() {
+ try {
+  const raw = sessionStorage.getItem(CURRENT_USER_KEY);
+  if(!raw) return null;
+  const user = JSON.parse(raw);
+  if(!user || typeof user !== "object") return null;
+  return {
+   id:String(user.id || user.userId || user.accountId || user.email || user.username || "unknown"),
+   name:user.fullName || user.name || user.username || "Unknown Account",
+   username:user.username || user.userName || "",
+   email:user.email || user.gmail || user.emailAddress || "",
+   role:normalizeRole(user.role || user.accountRole || user.userRole || "Employee")
+  };
+ } catch(error) { console.error("Current account error:",error); return null; }
+}
+function normalizeRole(role) {
+ const value = String(role || "Employee").trim().toLowerCase();
+ const roles = {administrator:"Administrator",admin:"Administrator",manager:"Manager",staff:"Staff",employee:"Employee"};
+ return roles[value] || (value ? value.charAt(0).toUpperCase()+value.slice(1) : "Employee");
+}
+function generateSessionId() {
+ return window.crypto && typeof window.crypto.randomUUID === "function"
+  ? window.crypto.randomUUID()
+  : "SESSION-" + Date.now() + "-" + Math.random().toString(36).slice(2,10);
+}
+
+/* Called by the login page only after credentials are verified. */
+function recordLogin(userData) {
+ if(!userData || typeof userData !== "object") return false;
+ const sessionId = generateSessionId();
+ const now = Date.now();
+ const record = {
+  id:generateSessionId(),sessionId,
+  accountId:String(userData.id || userData.userId || userData.accountId || userData.email || userData.username || "unknown"),
+  name:userData.fullName || userData.name || userData.username || "Unknown Account",
+  username:userData.username || userData.userName || "",
+  email:userData.email || userData.gmail || userData.emailAddress || "",
+  role:normalizeRole(userData.role || userData.accountRole || userData.userRole),
+  action:"LOGIN",timestamp:now,dateTime:phDateTime(now)
+ };
+ const records = loadHistory();
+ records.push(record);
+ if(!saveHistory(records)) return false;
+ try { sessionStorage.setItem(SESSION_ID_KEY,sessionId); } catch(error) { console.error(error); }
+ return true;
+}
+function recordLogout() {
+ const user = getCurrentUser();
+ let sessionId = null;
+ try { sessionId = sessionStorage.getItem(SESSION_ID_KEY); } catch(error) { console.error(error); }
+ if(!user || !sessionId) {
+  console.warn("Logout history was not recorded: current user or session ID is missing.");
+  return false;
+ }
+ const records = loadHistory();
+ const login = records.find(item => item.sessionId === sessionId && item.action === "LOGIN");
+ const alreadyLoggedOut = records.some(item => item.sessionId === sessionId && item.action === "LOGOUT");
+ if(!login || alreadyLoggedOut) return false;
+ const now = Date.now();
+ records.push({
+  id:generateSessionId(),sessionId,accountId:user.id,name:user.name,
+  username:user.username,email:user.email,role:user.role,
+  action:"LOGOUT",timestamp:now,dateTime:phDateTime(now)
+ });
+ return saveHistory(records);
+}
+function getFilteredHistory() {
+ const search = ($("historySearch").value || "").trim().toLowerCase();
+ const role = $("historyRole").value;
+ const action = $("historyAction").value;
+ return loadHistory().filter(record => {
+  const haystack = [record.name,record.username,record.email,record.accountId,record.sessionId].join(" ").toLowerCase();
+  return (!search || haystack.includes(search)) &&
+   (role === "all" || normalizeRole(record.role) === role) &&
+   (action === "all" || record.action === action);
+ }).sort((a,b) => Number(b.timestamp || 0)-Number(a.timestamp || 0));
+}
+function activeSessionCount(records) {
+ const latestBySession = new Map();
+ records.forEach(record => {
+  if(!record.sessionId) return;
+  const old = latestBySession.get(record.sessionId);
+  if(!old || Number(record.timestamp || 0) > Number(old.timestamp || 0)) latestBySession.set(record.sessionId,record);
+ });
+ return [...latestBySession.values()].filter(record => record.action === "LOGIN").length;
+}
+function appendCell(row,text) {
+ const cell = document.createElement("td");
+ cell.textContent = text == null || text === "" ? "—" : String(text);
+ row.appendChild(cell);
+ return cell;
+}
+function renderHistory() {
+ const all = loadHistory();
+ const filtered = getFilteredHistory();
+ $("historyLogins").textContent = all.filter(r => r.action === "LOGIN").length;
+ $("historyLogouts").textContent = all.filter(r => r.action === "LOGOUT").length;
+ $("historyActive").textContent = activeSessionCount(all);
+ const tbody = $("loginHistoryRows");
+ tbody.replaceChildren();
+ if(!filtered.length) {
+  const row = document.createElement("tr");
+  const cell = document.createElement("td");
+  cell.colSpan = 5;cell.className = "history-empty";
+  cell.textContent = all.length ? "No matching history records found." : "No login or logout records yet.";
+  row.appendChild(cell);tbody.appendChild(row);
+ } else {
+  filtered.forEach(record => {
+   const row = document.createElement("tr");
+   const account = document.createElement("td");
+   const name = document.createElement("span");name.className = "history-account-name";name.textContent = record.name || "Unknown Account";
+   const detail = document.createElement("span");detail.className = "history-account-email";detail.textContent = record.email || record.username || "No email available";
+   account.append(name,detail);row.appendChild(account);
+   appendCell(row,normalizeRole(record.role));
+   const actionCell = document.createElement("td");
+   const actionBadge = document.createElement("span");
+   actionBadge.className = "history-badge " + (record.action === "LOGIN" ? "login" : "logout");
+   actionBadge.textContent = record.action === "LOGIN" ? "Login" : "Logout";
+   actionCell.appendChild(actionBadge);row.appendChild(actionCell);
+   appendCell(row,record.timestamp ? phDateTime(Number(record.timestamp)) : (record.dateTime || "Unknown date"));
+   const sessionCell = document.createElement("td");
+   const sessionBadge = document.createElement("span");
+   sessionBadge.className = "history-badge " + (record.action === "LOGIN" ? "active" : "closed");
+   sessionBadge.textContent = record.action === "LOGIN" ? "Session Started" : "Session Ended";
+   sessionCell.appendChild(sessionBadge);row.appendChild(sessionCell);
+   tbody.appendChild(row);
+  });
+ }
+ $("historyCount").textContent = `Showing ${filtered.length} of ${all.length} records`;
+}
+
+/* CSV export */
+function exportHistory() {
+ const records = getFilteredHistory();
+ if(!records.length) { alert("There are no history records to export."); return; }
+ const headers = ["Account ID","Full Name","Username","Email","Role","Activity","Date and Time","Session ID"];
+ const quote = value => '"' + String(value ?? "").replace(/"/g,'""') + '"';
+ const rows = records.map(r => [r.accountId,r.name,r.username,r.email,normalizeRole(r.role),r.action,r.timestamp ? phDateTime(Number(r.timestamp)) : r.dateTime,r.sessionId]);
+ const csv = [headers,...rows].map(row => row.map(quote).join(",")).join("\r\n");
+ const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement("a");
+ link.href = url;link.download = "LG_CHEM_Login_Logout_History_" + new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Manila"}).format(new Date()) + ".csv";
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* Sidebar and profile */
+function toggleSidebar() {
+ const sidebar = $("sidebar"),main = $("main"),button = $("sidebarToggle");
+ if(window.innerWidth <= 900) sidebar.classList.toggle("open");
+ else {sidebar.classList.toggle("collapsed");main.classList.toggle("expanded");}
+ button.setAttribute("aria-expanded",String(window.innerWidth <= 900 ? sidebar.classList.contains("open") : !sidebar.classList.contains("collapsed")));
+}
+function closeProfileMenu() {
+ $("profileDropdown").classList.remove("show");
+ $("profileButton").setAttribute("aria-expanded","false");
+}
+$("sidebarToggle").addEventListener("click",toggleSidebar);
+document.addEventListener("click",event=>{
+ if(window.innerWidth <= 900 && $("sidebar").classList.contains("open") &&
+  !$("sidebar").contains(event.target) && !$("sidebarToggle").contains(event.target)) {
+  $("sidebar").classList.remove("open");$("sidebarToggle").setAttribute("aria-expanded","false");
+ }
+ if(!event.target.closest(".profile-container")) closeProfileMenu();
+});
+$("profileButton").addEventListener("click",event=>{
+ event.stopPropagation();const menu=$("profileDropdown");menu.classList.toggle("show");
+ $("profileButton").setAttribute("aria-expanded",String(menu.classList.contains("show")));
+});
+$("logoutButton").addEventListener("click",()=>{
+ if(!confirm("Are you sure you want to logout?")) return;
+ const saved = recordLogout();
+ if(!saved && getCurrentUser()) {
+  alert("Logout history could not be saved. You will remain signed in so you can try again.");
+  return;
+ }
+ try {sessionStorage.removeItem(CURRENT_USER_KEY);sessionStorage.removeItem(SESSION_ID_KEY);} catch(error){console.error(error);}
+ window.location.replace(LOGIN_PAGE);
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){closeProfileMenu();$("sidebar").classList.remove("open");$("sidebarToggle").setAttribute("aria-expanded","false");}
+});
+
+/* Theme */
+function applyTheme(isDark) {
+ document.body.classList.toggle("dark",isDark);
+ $("themeToggle").querySelector("i").className = isDark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+ $("themeToggle").title = isDark ? "Light mode" : "Dark mode";
+}
+try {applyTheme(localStorage.getItem(THEME_KEY)==="true");} catch(error){applyTheme(false);}
+$("themeToggle").addEventListener("click",()=>{
+ const dark = !document.body.classList.contains("dark");applyTheme(dark);
+ try {localStorage.setItem(THEME_KEY,String(dark));} catch(error){console.error(error);}
+});
+
+/* Weather: Open-Meteo, Alabang coordinates */
+const weatherText = code => {
+ const map = {0:["Clear sky","fa-sun"],1:["Mainly clear","fa-sun"],2:["Partly cloudy","fa-cloud-sun"],3:["Overcast","fa-cloud"],45:["Fog","fa-smog"],48:["Fog","fa-smog"],51:["Light drizzle","fa-cloud-rain"],53:["Drizzle","fa-cloud-rain"],55:["Heavy drizzle","fa-cloud-rain"],61:["Light rain","fa-cloud-showers-heavy"],63:["Rain","fa-cloud-rain"],65:["Heavy rain","fa-cloud-showers-heavy"],71:["Light snow","fa-snowflake"],80:["Rain showers","fa-cloud-showers-heavy"],81:["Rain showers","fa-cloud-showers-heavy"],82:["Heavy showers","fa-cloud-showers-heavy"],95:["Thunderstorm","fa-cloud-bolt"],96:["Thunderstorm","fa-cloud-bolt"],99:["Thunderstorm","fa-cloud-bolt"]};
+ return map[code] || ["Variable conditions","fa-cloud"];
+};
+async function loadWeather() {
+ const refresh = $("weatherRefresh");refresh.disabled = true;
+ try {
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=14.4246&longitude=121.0452&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FManila&forecast_days=5";
+  const response = await fetch(url);
+  if(!response.ok) throw new Error("Weather service unavailable");
+  const data = await response.json(), current = data.current, condition = weatherText(current.weather_code);
+  $("weatherCurrent").querySelector(".weather-icon").innerHTML = `<i class="fa-solid ${condition[1]}"></i>`;
+  $("weatherCurrent").querySelector(".weather-temp").textContent = Math.round(current.temperature_2m)+"°C";
+  $("weatherCurrent").querySelector(".weather-condition").textContent = condition[0];
+  $("weatherDetails").innerHTML = `
+   <div class="weather-detail"><i class="fa-solid fa-droplet"></i><strong>${current.relative_humidity_2m}%</strong><span>Humidity</span></div>
+   <div class="weather-detail"><i class="fa-solid fa-wind"></i><strong>${Math.round(current.wind_speed_10m)} km/h</strong><span>Wind</span></div>
+   <div class="weather-detail"><i class="fa-solid fa-cloud-rain"></i><strong>${current.precipitation} mm</strong><span>Rain</span></div>`;
+  const forecast = $("weatherForecast");forecast.replaceChildren();
+  data.daily.time.forEach((date,index)=>{
+   const day = document.createElement("div");day.className="weather-forecast-day";
+   const label = index===0 ? "Today" : new Intl.DateTimeFormat("en-PH",{weekday:"short",timeZone:"Asia/Manila"}).format(new Date(date+"T12:00:00+08:00"));
+   const icon = weatherText(data.daily.weather_code[index]);
+   day.innerHTML = `<span>${label}</span><span class="forecast-icon"><i class="fa-solid ${icon[1]}"></i></span><span class="forecast-temp">${Math.round(data.daily.temperature_2m_min[index])}° / ${Math.round(data.daily.temperature_2m_max[index])}°C</span>`;
+   forecast.appendChild(day);
+  });
+  $("weatherUpdated").textContent = "Updated " + new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",hour:"2-digit",minute:"2-digit"}).format(new Date());
+ } catch(error) {
+  console.error("Weather error:",error);
+  $("weatherCurrent").querySelector(".weather-condition").textContent="Weather unavailable";
+  $("weatherForecast").innerHTML='<p class="weather-error">Unable to load forecast. Please try again later.</p>';
+  $("weatherUpdated").textContent="Check your internet connection.";
+ } finally {refresh.disabled=false;}
+}
+
+/* Events and initialization */
+$("historySearch").addEventListener("input",renderHistory);
+$("historyRole").addEventListener("change",renderHistory);
+$("historyAction").addEventListener("change",renderHistory);
+$("refreshHistory").addEventListener("click",renderHistory);
+$("exportHistory").addEventListener("click",exportHistory);
+$("weatherRefresh").addEventListener("click",loadWeather);
+window.addEventListener("storage",event=>{if(event.key===HISTORY_KEY)renderHistory();});
+function initializePage() {
+ updateDateCard();renderHistory();loadWeather();
+ window.setInterval(updateDateCard,60000);
+ window.setInterval(loadWeather,15*60*1000);
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",initializePage);
+else initializePage();
+
+/* Expose login helper for use by the separate login page after authentication. */
+window.LGCHEM_AUTH = window.LGCHEM_AUTH || {};
+window.LGCHEM_AUTH.recordLogin = recordLogin;
+</script>
+</body>
+</html>
