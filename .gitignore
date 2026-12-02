@@ -1,6 +1,3 @@
-# AI agent instructions (local)
-AGENTS.md
-
 # Environment & secrets
 .env
 .env.*
