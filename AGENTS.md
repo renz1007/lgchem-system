@@ -12,7 +12,7 @@ This repository is currently a **static client-side web prototype** (vanilla HTM
 - **Admin portal:** `pages/admin/` (8 views: `index.html`, `attendance.html`, `access-accounts.html`, `documents.html`, `id-register.html`, `login-history.html`, `calendar.html`, `profile.html`)
 - **Department portals:** `pages/accounting/`, `pages/sales/`, `pages/after-sales/`, `pages/credit-collection/`
 - **Customer portal:** `pages/customer/` (currently empty stubs: `index.html`, `referrals.html`)
-- **Static assets:** `assets/images/brand/`, `assets/images/products/`, plus scaffolded `assets/css/`, `assets/js/components/`, and `assets/js/utils/`
+- **Static assets:** `assets/images/brand/`, `assets/images/products/`
 - **Docs & tools:** `docs/notes.txt`, `tools/`
 
 ## Architecture & Editing Rules

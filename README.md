@@ -79,10 +79,6 @@ lg-chem-system/
 │   ├── sales/                   # Sales workspace & 10 sales sub-team modules
 │   └── store/                   # Public e-commerce fire safety storefront
 ├── assets/
-│   ├── css/                     # Shared stylesheets (scaffolded for extraction)
-│   ├── js/
-│   │   ├── components/          # Shared UI components (scaffolded for extraction)
-│   │   └── utils/               # Shared utilities (scaffolded for extraction)
 │   └── images/
 │       ├── brand/               # Company logo & banner
 │       └── products/
