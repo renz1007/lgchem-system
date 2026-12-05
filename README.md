@@ -4,105 +4,80 @@ A web-based business management system and fire safety product storefront for **
 
 The platform brings together a public company website, an e-commerce fire-safety catalog, role-based authentication, an executive admin portal, and dedicated departmental workspaces for **Accounting**, **Sales**, **After-Sales**, and **Credit & Collection**.
 
-> **Project Status:** Frontend prototype (modular HTML5, external CSS3, and vanilla ES6+ JavaScript with a shared OOP dashboard shell). Data is currently persisted client-side in browser storage (`localStorage`, `sessionStorage`, and `IndexedDB`) while backend/MySQL integration and several sub-module views are in progress.
+> **Project Status:** React + Vite SPA scaffolded with the unified Dashboard Shell and complete routing across all 9 portals. Legacy vanilla HTML/CSS/JS views are archived in `_legacy-vanilla/` as read-only references while individual pages are ported into React components.
 
 ---
 
-## Features
+## Features & Route Map
 
-### Public & Storefront
+### Public, Storefront, Auth & Customer
 
-- **Company Homepage (`index.html`)** — Brand overview, fire protection service offerings (extinguishers, suppression, fire alarms, CCTV, refilling/recharging, PPE), mission & vision, and company contacts.
-- **Fire Safety Store (`pages/store/index.html`)** — Product storefront featuring category browsing, flash deals, promotions, featured items, customer account signup/verification UI, and a shopping cart persisted in `localStorage`.
+- **Company Homepage (`/`)** — Public company landing page (`_legacy-vanilla/index.html`)
+- **Fire Safety Store (`/store`)** — Product storefront and shopping cart (`_legacy-vanilla/pages/store/index.html`)
+- **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow (`_legacy-vanilla/pages/auth/login.html`)
+- **Email Verification (`/verify`)** — Verification code UI (`_legacy-vanilla/pages/auth/verification.html`)
+- **Customer Portal (`/customer`, `/customer/referrals`)** — Planned customer & referral views
 
-### Authentication & Role Routing
+### Internal Portals (Unified `<DashboardLayout />`)
 
-- **Login & Sign-Up (`pages/auth/login.html`)** — Tabbed login/registration interface with password visibility toggles and demo role accounts (`admin`, `sales`, `accounting`, `customer`, `credit`, `aftersales`).
-- **Verification Flow (`pages/auth/verification.html`)** — Email verification code UI for newly registered accounts.
+Each internal portal shares `<Topbar />`, `<Sidebar />`, `<Footer />`, light/dark theme persistence (`lgchem_theme`), and central route registration in `src/config/portal-config.js`:
 
-### Admin Portal (`pages/admin/`)
-
-- **Main Dashboard (`index.html`)** — Company announcements (create, edit, publish/draft, search, filter, attachments) alongside live sidebar widgets (date card, weather forecast, embedded company map, daily fire safety news, and contacts).
-- **Access Account Management (`access-accounts.html`)** — User account overview and access management.
-- **Employee ID Registration (`id-register.html`)** — Employee record registration with barcode generation via `JsBarcode`.
-- **Attendance & Timekeeping (`attendance.html`)** — Time-in / time-out tracking and attendance record logs.
-- **Document Management (`documents.html`)** — Upload, categorize, preview, download, and manage company files via `IndexedDB` (up to 25 MB per file).
-- **Login/Logout History (`login-history.html`)**, **Calendar (`calendar.html`)**, and **Profile (`profile.html`)**.
-
-### Departmental Workspaces (`pages/`)
-
-Each department portal shares a unified OOP dashboard shell (`assets/js/components/dashboard-shell.js` + `assets/styles/layout.css`), standard workspace views (`index.html`, `attendance.html`, `documents.html`, `calendar.html`, `profile.html`), light/dark theme persistence, and live info widgets, plus specialized sub-modules:
-
-#### Accounting (`pages/accounting/`)
-
-- **Operational Divisions (`operational-divisions/`):** `accounts-payable/`, `accounts-receivable/`, `financial-reporting/`, `general-ledger/`, `payroll-accounting/`
-- **Specialized Functions (`specialized-functions/`):** `cost-accounting/`, `financial-accounting/`, `internal-audit/`, `managerial-accounting/`, `tax-accounting/`
-
-#### Sales (`pages/sales/`)
-
-- **Sales Stages (`sales-stages/`):** `account-management/`, `closing-opportunities/`, `lead-generation/`
-- **Support & Operations (`support-operations/`):** `sales-enablement/`, `sales-engineering/`, `sales-operations/`
-- **Channels & Markets (`channels-markets/`):** `channel-partner-sales/`, `enterprise-key-accounts/`, `inside-sales/`, `outside-field-sales/`
-
-#### After-Sales (`pages/after-sales/`)
-
-- **Customer Assistance (`customer-assistance/`):** `help-desk/`, `onboarding-training/`
-- **Retention & Engagement (`retention-engagement/`):** `follow-ups-feedback/`, `loyalty-rewards/`
-- **Returns & Exchanges (`returns-exchanges/`):** Refunds, replacements, and return portals
-- **Technical & Warranty (`technical-warranty/`):** `installation-upgrades/`, `repairs-maintenance/`, `warranties-replacements/`
-
-#### Credit & Collection (`pages/credit-collection/`)
-
-- **Business Credit (`business-credit/`):** `installment-term-credit/`, `revolving-open-credit/`, `secured-vs-unsecured-credit/`, `term-duration-credit/`, `trade-commercial-credit/`
-- **Collection Stages (`collection-stages/`):** `preventive-pre-due/`, `soft-early-stage/`, `hard-late-stage/`, `third-party-legal/`
-
-#### Customer Portal (`pages/customer/`)
-
-- Planned customer and referral views (`index.html`, `referrals.html` — currently stubs)
+- **Admin (`/admin/*`):** `/admin`, `/admin/attendance`, `/admin/access-accounts`, `/admin/documents`, `/admin/id-register`, `/admin/calendar`, `/admin/login-history`, `/admin/profile`
+- **Accounting (`/accounting/*`):** Workspace views plus 10 division modules under `operational-divisions/` and `specialized-functions/`
+- **Sales (`/sales/*`):** Workspace views plus 10 sub-team modules under `sales-stages/`, `support-operations/`, and `channels-markets/`
+- **After-Sales (`/after-sales/*`):** Workspace views plus 8 service modules under `customer-assistance/`, `retention-engagement/`, `returns-exchanges/`, and `technical-warranty/`
+- **Credit & Collection (`/credit-collection/*`):** Workspace views plus 9 modules under `business-credit/` and `collection-stages/`
 
 ---
 
 ## Project Structure
 
-All project directories and files follow strict lowercase **`kebab-case`**, with `index.html` at the project root as the main entry point, secondary views grouped under `pages/`, and extracted styles, OOP scripts, and images organized under `assets/`.
+All project directories and files follow strict lowercase **`kebab-case`**, while exported React components use `PascalCase`.
 
 ```text
 lgchem-system/
-├── index.html                   # Main public homepage entry point
-├── pages/
-│   ├── accounting/              # Accounting workspace & 10 division modules
-│   ├── admin/                   # Admin dashboard, access, ID register, attendance, documents, history, calendar, profile
-│   ├── after-sales/             # After-sales workspace & 8 service modules
-│   ├── auth/                    # Login, sign-up, and verification pages
-│   ├── credit-collection/       # Credit & collection workspace & 9 credit/collection modules
-│   ├── customer/                # Customer & referral portal views (placeholders)
-│   ├── sales/                   # Sales workspace & 10 sales sub-team modules
-│   └── store/                   # Public e-commerce fire safety storefront
-├── assets/
-│   ├── styles/
-│   │   ├── reset.css            # Base reset & global defaults
-│   │   ├── variables.css        # Brand color tokens & dark-mode variables
-│   │   ├── layout.css           # Unified topbar, sidebar, footer & responsive layout
-│   │   ├── components.css       # Shared UI component styles
-│   │   └── pages/               # Page-specific stylesheets (13 modules)
-│   ├── js/
-│   │   ├── components/
-│   │   │   ├── portal-config.js     # Central workspace & division navigation registry
-│   │   │   └── dashboard-shell.js   # OOP Topbar, Sidebar, Footer & PathResolver shell
-│   │   ├── pages/               # Page-specific scripts (13 modules)
-│   │   └── utils/               # Shared helper utilities
-│   └── images/
-│       ├── brand/               # Company logo & banner
+├── index.html                           # Vite SPA entry point (Font Awesome 6.7.2 + /src/main.jsx)
+├── package.json                         # React 19, React Router v7, Vite 6
+├── vite.config.js                       # @/ alias -> ./src
+├── jsconfig.json                        # Editor autocomplete for @/ imports
+├── public/
+│   └── images/                          # Static brand & product images (/images/...)
+│       ├── brand/
 │       └── products/
-│           ├── cctv/
-│           ├── extinguishers-and-suppression/
-│           ├── fire-and-smoke-detection/
-│           ├── safety-and-ppe/
-│           └── services/
+├── src/
+│   ├── main.jsx                         # React root, BrowserRouter, base CSS imports
+│   ├── app.jsx                          # Top-level <Routes> tree across all 9 portals
+│   ├── config/
+│   │   └── portal-config.js             # Central SPA route & sidebar registry
+│   ├── hooks/
+│   │   └── use-theme.js                 # Light/dark theme hook synced to lgchem_theme
+│   ├── utils/
+│   │   └── storage-keys.js              # Centralized localStorage/sessionStorage/IndexedDB keys
+│   ├── styles/
+│   │   ├── variables.css                # Brand color tokens & dark-mode overrides
+│   │   ├── reset.css                    # Base reset & global defaults
+│   │   ├── components.css               # Shared UI component styles
+│   │   ├── layout.css                   # Unified topbar, sidebar, footer & responsive layout
+│   │   └── pages/                       # Page-specific CSS modules as views are ported
+│   ├── components/
+│   │   ├── layout/                      # DashboardLayout, Topbar, Sidebar, Footer
+│   │   └── common/                      # Shared UI components (PagePlaceholder, etc.)
+│   └── pages/
+│       ├── public/                      # Public homepage
+│       ├── store/                       # Fire safety storefront
+│       ├── auth/                        # Login, register, verification
+│       ├── customer/                    # Customer portal
+│       ├── admin/                       # Admin portal routes & views
+│       ├── accounting/                  # Accounting portal routes & views
+│       ├── sales/                       # Sales portal routes & views
+│       ├── after-sales/                 # After-Sales portal routes & views
+│       ├── credit-collection/           # Credit & Collection routes & views
+│       └── not-found-page.jsx           # 404 fallback route
+├── _legacy-vanilla/                     # Read-only reference archive of the original static prototype
 ├── docs/
-│   ├── color-palette.md         # Cross-portal color token documentation
-│   └── notes.txt                # Planned backend & feature notes
-├── AGENTS.md                    # Repository conventions for AI coding agents
+│   ├── color-palette.md                 # Cross-portal color token documentation
+│   └── notes.txt                        # Planned backend & feature notes
+├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md
 ```
 
@@ -110,51 +85,51 @@ lgchem-system/
 
 ## Architecture & Tech Stack
 
-- **Frontend:** Vanilla HTML5, modular external CSS3 (`assets/styles/`), and ES6+ JavaScript (`assets/js/`)
-- **OOP Dashboard Shell:** `PortalConfig` (`assets/js/components/portal-config.js`) and `DashboardShell` (`assets/js/components/dashboard-shell.js`) synchronously mount the Topbar, Sidebar, and Footer on every internal portal via `<body data-portal="..." data-page="...">` and `[data-shell="..."]` mount targets
+- **Frontend:** React 19, React Router v7, Vite 6, Vanilla CSS (`src/styles/`)
+- **Dashboard Shell:** `<DashboardLayout />`, `<Topbar />`, `<Sidebar />`, `<Footer />` powered by `src/config/portal-config.js`
 - **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/color-palette.md`
-- **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`)
-- **CDN Libraries:**
-  - [Font Awesome 6.7.2](https://fontawesome.com/) — UI iconography
-  - [jsPDF 2.5.2](https://github.com/parallax/jsPDF) & [jsPDF-AutoTable 3.8.4](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF export support
-  - [JsBarcode 3.11.6](https://lindell.me/JsBarcode/) — Employee ID barcode generation
-- **Live Dashboard Widgets (requires internet access):**
-  - [Open-Meteo API](https://open-meteo.com/) — Live Alabang, Muntinlupa weather and 5-day forecast
-  - [rss2json](https://rss2json.com/) + Google News RSS — Daily Philippine fire incident and safety news
-  - Google Maps Embed — Company location map
+- **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`), keys defined in `src/utils/storage-keys.js`
+- **Icons:** [Font Awesome 6.7.2](https://fontawesome.com/) via CDN in `index.html`
 - **Planned Database:** MySQL 8.0 (installer hosted externally; see [Database Tooling](#database-tooling-mysql-80))
 
 ---
 
 ## Getting Started
 
-No build step or package installation is required to preview the prototype.
+### Prerequisites
 
-### Option 1: Run with a local HTTP server (recommended)
+- **Node.js** `18+` (tested on Node `24.5.0`)
+- **npm** `9+`
 
-Serving the directory over HTTP avoids browser `file://` restrictions on storage, URL resolution, and embedded resources:
+### Local Development
 
 ```bash
-# Using Python 3
-python -m http.server 8000
+# Install dependencies
+npm install
 
-# Or using Node.js
-npx serve .
+# Start the Vite development server
+npm run dev
 ```
 
-Then open `http://localhost:8000/` in your browser.
+Open `http://localhost:5173/` in your browser.
 
-### Option 2: Open directly in a browser
+### Production Build & Preview
 
-- Public homepage: `index.html`
-- Product storefront: `pages/store/index.html`
-- Login portal: `pages/auth/login.html`
-- Admin dashboard: `pages/admin/index.html`
-- Department dashboards:
-  - `pages/accounting/index.html`
-  - `pages/sales/index.html`
-  - `pages/after-sales/index.html`
-  - `pages/credit-collection/index.html`
+```bash
+# Build for production (outputs to dist/)
+npm run build
+
+# Preview the production build locally
+npm run preview
+```
+
+### Porting Pages from `_legacy-vanilla/`
+
+1. Locate the legacy HTML/CSS/JS reference under `_legacy-vanilla/pages/` and `_legacy-vanilla/assets/`.
+2. Create the React component under `src/pages/<portal>/` using lowercase `kebab-case` filenames.
+3. Replace inline base64 images with `/images/...` paths from `public/images/`.
+4. Scope any ported CSS in `src/styles/pages/` so it does not collide with `src/styles/layout.css`.
+5. Replace the corresponding `<PagePlaceholder />` route element in `src/pages/<portal>/*-routes.jsx` or `src/app.jsx`.
 
 ### Database Tooling (MySQL 8.0)
 
@@ -165,9 +140,9 @@ Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.git
 
 ---
 
-## Demo Accounts
+## Demo Accounts (Legacy Reference)
 
-> **Security Notice:** Credentials in `assets/js/pages/auth-login.js` (used by `pages/auth/login.html`) are hardcoded for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
+> **Security Notice:** Demo credentials in `_legacy-vanilla/assets/js/pages/auth-login.js` are for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
 
 | Role                | Username     | Password        |
 | :------------------ | :----------- | :-------------- |
@@ -177,18 +152,6 @@ Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.git
 | Credit & Collection | `credit`     | `credit123`     |
 | After-Sales         | `aftersales` | `aftersales123` |
 | Customer            | `customer`   | `customer123`   |
-
----
-
-## Known Limitations & Roadmap
-
-- **Placeholder views:** `pages/customer/` and several granular sub-task `.html` files inside the departmental division folders are currently empty stubs reserved for future development.
-- **Client-only storage:** Uploaded documents (`IndexedDB`) and records (`localStorage`) are scoped to a single browser profile until migrated to a backend server and MySQL database.
-- **Planned backend features** (per `docs/notes.txt`):
-  - Server-side authentication with email-based MFA verification
-  - MySQL database integration with full CRUD APIs across departments
-  - Accounting sales summaries (daily, monthly, yearly) with pie-chart visualizations and local file export
-  - Shared document storage and downloads across users
 
 ---
 
