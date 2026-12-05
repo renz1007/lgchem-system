@@ -1,0 +1,242 @@
+/* ==========================================================================
+   LGChem Management System — Shared Calendar View Styles (Scoped)
+   Scoped under .calendar-view to avoid colliding with layout.css.
+   ========================================================================== */
+
+.calendar-view .cal-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+
+.calendar-view .cal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.calendar-view .cal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--color-primary-dark);
+}
+
+.calendar-view .cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calendar-view .cal-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 13px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendar-view .cal-btn:hover {
+  background: #a30824;
+}
+
+.calendar-view .cal-btn-soft {
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+}
+
+.calendar-view .cal-btn-danger {
+  background: #ffd7e1;
+  color: #b80a29;
+}
+
+.calendar-view .cal-grid-header {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.calendar-view .cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-view .cal-day {
+  min-height: 76px;
+  padding: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-bg-page);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 0.15s ease;
+}
+
+.calendar-view .cal-day:hover {
+  border-color: var(--color-primary);
+}
+
+.calendar-view .cal-day.other-month {
+  opacity: 0.42;
+}
+
+.calendar-view .cal-day.today {
+  border-color: var(--color-primary);
+  background: var(--color-surface-tint);
+}
+
+.calendar-view .cal-day.selected {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.calendar-view .cal-day-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.calendar-view .cal-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.calendar-view .cal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.calendar-view .cal-dot--event {
+  background: #d20a2e;
+}
+
+.calendar-view .cal-dot--task {
+  background: #e6a817;
+}
+
+.calendar-view .cal-dot--birthday {
+  background: #198754;
+}
+
+.calendar-view .cal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.calendar-view .cal-tab {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-primary-dark);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendar-view .cal-tab.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.calendar-view .cal-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.calendar-view .cal-form .full {
+  grid-column: 1 / -1;
+}
+
+.calendar-view .cal-form label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  margin-bottom: 5px;
+}
+
+.calendar-view .cal-form input,
+.calendar-view .cal-form select,
+.calendar-view .cal-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.calendar-view .cal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calendar-view .cal-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-page);
+}
+
+.calendar-view .cal-item.completed strong {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.calendar-view .cal-item-meta {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-top: 3px;
+}
+
+.calendar-view .cal-empty {
+  padding: 22px;
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .calendar-view .cal-form {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-view .cal-day {
+    min-height: 54px;
+    padding: 5px;
+  }
+}

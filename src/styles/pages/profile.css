@@ -1,0 +1,220 @@
+/* ==========================================================================
+   LGChem Management System — Shared Profile View Styles (Scoped)
+   Scoped under .profile-view to avoid colliding with layout.css.
+   ========================================================================== */
+
+.profile-view .pv-section-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  color: var(--color-primary-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-view .pv-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+
+.profile-view .pv-header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.profile-view .pv-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-view .pv-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+  overflow: hidden;
+  border: 3px solid var(--color-primary);
+  cursor: pointer;
+}
+
+.profile-view .pv-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-view .pv-photo-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-view .pv-photo-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-view .pv-photo-btn.secondary {
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+}
+
+.profile-view .pv-heading h2 {
+  margin: 0 0 4px;
+  color: var(--color-primary-dark);
+}
+
+.profile-view .pv-muted {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.profile-view .pv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e6f7ee;
+  color: #157347;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.profile-view .pv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.profile-view .pv-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  margin-bottom: 6px;
+}
+
+.profile-view .pv-field input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.profile-view .pv-field input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.profile-view .pv-help {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.profile-view .pv-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.profile-view .pv-btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-view .pv-btn-clear {
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+}
+
+.profile-view .pv-btn-save {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.profile-view .pv-btn-save:hover {
+  background: #a30824;
+}
+
+.profile-view .pv-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  padding: 12px 18px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 1200;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.profile-view .pv-camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.profile-view .pv-camera-dialog {
+  width: 100%;
+  max-width: 480px;
+  background: var(--color-bg-card);
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+}
+
+.profile-view .pv-camera-video {
+  width: 100%;
+  border-radius: 10px;
+  background: #111;
+  margin: 12px 0;
+  transform: scaleX(-1);
+}
+
+.profile-view .pv-camera-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+  .profile-view .pv-grid {
+    grid-template-columns: 1fr;
+  }
+}

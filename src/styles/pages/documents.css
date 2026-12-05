@@ -1,0 +1,217 @@
+/* ==========================================================================
+   LGChem Management System — Shared Documents View Styles (Scoped)
+   Scoped under .documents-view to avoid colliding with layout.css.
+   ========================================================================== */
+
+.documents-view .doc-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.documents-view .doc-summary-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.documents-view .doc-summary-card small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted);
+}
+
+.documents-view .doc-summary-card h2 {
+  margin: 5px 0 0;
+  font-size: 24px;
+  color: var(--color-primary-dark);
+}
+
+.documents-view .doc-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+
+.documents-view .doc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.documents-view .doc-tab {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-primary-dark);
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.documents-view .doc-tab.active,
+.documents-view .doc-tab:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.documents-view .doc-types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.documents-view .doc-type-card {
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  padding: 15px;
+  background: var(--color-bg-page);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.documents-view .doc-type-card.selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(210, 10, 46, 0.16);
+}
+
+.documents-view .doc-type-card h4 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: var(--color-primary-dark);
+}
+
+.documents-view .doc-type-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.documents-view .doc-type-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.documents-view .doc-count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+}
+
+.documents-view .doc-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 13px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.documents-view .doc-btn:hover {
+  background: #a30824;
+}
+
+.documents-view .doc-btn-soft {
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+}
+
+.documents-view .doc-btn-danger {
+  background: #ffd7e1;
+  color: #b80a29;
+}
+
+.documents-view .doc-upload-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-page);
+  margin-bottom: 16px;
+}
+
+.documents-view .doc-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.documents-view .doc-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-page);
+}
+
+.documents-view .doc-file-info strong {
+  display: block;
+  font-size: 13px;
+  color: var(--color-primary-dark);
+}
+
+.documents-view .doc-file-info span {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.documents-view .doc-file-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.documents-view .doc-empty {
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.documents-view .doc-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  padding: 11px 18px;
+  border-radius: 9px;
+  background: #24191c;
+  color: #fff;
+  font-size: 13px;
+  z-index: 1200;
+}
+
+@media (max-width: 650px) {
+  .documents-view .doc-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
