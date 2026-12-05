@@ -26,6 +26,7 @@ temp/
 
 # Dependencies & local runtimes (for future backend/tooling)
 node_modules/
+dist/
 __pycache__/
 *.pyc
 .venv/
