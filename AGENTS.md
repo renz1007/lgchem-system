@@ -4,7 +4,7 @@ Instructions and repository conventions for AI coding agents working in **LGChem
 
 ## Project Overview
 
-This repository is a **React + Vite single-page application** (React 19, React Router v7, Vite 6, JavaScript `.jsx`/`.js`, Vanilla CSS) currently migrating from the archived vanilla HTML/CSS/JS prototype stored in `_legacy-vanilla/`.
+This repository is a **React + Vite single-page application** (React 19, React Router v7, Vite 6, JavaScript `.jsx`/`.js`, Vanilla CSS) migrated from the original vanilla HTML/CSS/JS prototype (preserved on the `archive/vanilla-prototype` Git branch).
 
 - **SPA entry point:** `index.html` (loads Font Awesome `6.7.2` CDN and `/src/main.jsx`)
 - **Application root:** `src/main.jsx` and `src/app.jsx`
@@ -12,9 +12,9 @@ This repository is a **React + Vite single-page application** (React 19, React R
 - **Dashboard shell components:** `src/components/layout/` (`dashboard-layout.jsx`, `topbar.jsx`, `sidebar.jsx`, `footer.jsx`)
 - **Shared hooks & utilities:** `src/hooks/use-theme.js`, `src/utils/storage-keys.js`
 - **Shared stylesheets:** `src/styles/` (`variables.css`, `reset.css`, `components.css`, `layout.css`, and `pages/` for route-specific styles)
-- **Portal pages & route modules:** `src/pages/` (`public/`, `store/`, `auth/`, `customer/`, `admin/`, `accounting/`, `sales/`, `after-sales/`, `credit-collection/`, `not-found-page.jsx`)
+- **Portal pages & route modules:** `src/pages/` (`public/`, `store/`, `auth/`, `customer/`, `shared/`, `admin/`, `accounting/`, `sales/`, `after-sales/`, `credit-collection/`, `not-found-page.jsx`)
 - **Static images:** `public/images/brand/`, `public/images/products/` (referenced via `/images/...`)
-- **Legacy reference archive:** `_legacy-vanilla/` (read-only archive of the original static HTML/CSS/JS prototype; not bundled by Vite)
+- **Legacy reference archive:** preserved on the `archive/vanilla-prototype` Git branch (removed from this working tree)
 - **Docs:** `docs/notes.txt`, `docs/color-palette.md`
 
 ## Architecture & Editing Rules
@@ -25,8 +25,8 @@ This repository is a **React + Vite single-page application** (React 19, React R
 - **Path Alias:** Use `@/` (configured in `vite.config.js` and `jsconfig.json`) for imports from `src/` (for example, `import { useTheme } from '@/hooks/use-theme'`).
 - **Unified Dashboard Shell:** All internal portal routes (`/admin/*`, `/accounting/*`, `/sales/*`, `/after-sales/*`, `/credit-collection/*`) are wrapped in `<DashboardLayout portalKey="..." />` (`src/components/layout/dashboard-layout.jsx`), which composes `<Topbar />`, `<Sidebar />`, `<Outlet />`, and `<Footer />`.
 - **Single Source of Truth for Navigation:** Register new workspace links or division routes in `src/config/portal-config.js` (`PORTALS`). Do not hardcode sidebar navigation links inside individual page components.
-- **CSS Collision Prevention:** Base styles are imported in `src/main.jsx` in strict order (`variables.css`, `reset.css`, `components.css`, `layout.css`). When porting legacy page styles from `_legacy-vanilla/assets/styles/pages/`, scope selectors or namespace them so they do not override global shell classes (`.topbar`, `.sidebar`, `.main`, `.footer`).
-- **Legacy Reference Archive (`_legacy-vanilla/`):** Treat `_legacy-vanilla/` as read-only reference material while porting pages into `src/pages/`. Several archived files contain large inline base64 data URIs (300–650 KB)—read targeted line ranges and replace inline images with `/images/...` paths from `public/images/` when porting.
+- **CSS Collision Prevention:** Base styles are imported in `src/main.jsx` in strict order (`variables.css`, `reset.css`, `components.css`, `layout.css`). Scope route-specific stylesheets under `src/styles/pages/` so they do not override global shell classes (`.topbar`, `.sidebar`, `.main`, `.footer`).
+- **Legacy Reference Archive (`archive/vanilla-prototype` branch):** The original static HTML/CSS/JS prototype is preserved on the `archive/vanilla-prototype` Git branch for historical reference. All active images are served from `public/images/` via `/images/...` paths.
 
 ### 2. Paths, Naming & Links
 
@@ -53,7 +53,7 @@ Preserve all existing browser storage keys (centralized in `src/utils/storage-ke
 
 ### 5. Security & Planned Backend
 
-- Legacy login credentials in `_legacy-vanilla/assets/js/pages/auth-login.js` are **local demo fixtures only**. Never treat client-side `localStorage` auth as production-safe, and never commit real credentials, API keys, or secrets.
+- Demo login credentials in `src/pages/auth/login-page.jsx` are **local demo fixtures only**. Never treat client-side `localStorage` auth as production-safe, and never commit real credentials, API keys, or secrets.
 - Planned backend goals (see `docs/notes.txt`): MySQL 8.0 database with CRUD APIs, server-side authentication with email MFA verification, shared file upload/download, and Accounting sales summary charts (daily/monthly/yearly).
 - **No binary installers in Git:** `tools/*.msi` and `tools/*.exe` are gitignored. Host installers externally instead of committing them.
 

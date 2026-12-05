@@ -4,7 +4,7 @@ A web-based business management system and fire safety product storefront for **
 
 The platform brings together a public company website, an e-commerce fire-safety catalog, role-based authentication, an executive admin portal, and dedicated departmental workspaces for **Accounting**, **Sales**, **After-Sales**, and **Credit & Collection**.
 
-> **Project Status:** React + Vite SPA scaffolded with the unified Dashboard Shell and complete routing across all 9 portals. Legacy vanilla HTML/CSS/JS views are archived in `_legacy-vanilla/` as read-only references while individual pages are ported into React components.
+> **Project Status:** React + Vite SPA with the unified Dashboard Shell and all 9 portals / 37 departmental divisions migrated. The original static HTML/CSS/JS prototype is preserved on the `archive/vanilla-prototype` Git branch.
 
 ---
 
@@ -12,11 +12,11 @@ The platform brings together a public company website, an e-commerce fire-safety
 
 ### Public, Storefront, Auth & Customer
 
-- **Company Homepage (`/`)** — Public company landing page (`_legacy-vanilla/index.html`)
-- **Fire Safety Store (`/store`)** — Product storefront and shopping cart (`_legacy-vanilla/pages/store/index.html`)
-- **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow (`_legacy-vanilla/pages/auth/login.html`)
-- **Email Verification (`/verify`)** — Verification code UI (`_legacy-vanilla/pages/auth/verification.html`)
-- **Customer Portal (`/customer`, `/customer/referrals`)** — Planned customer & referral views
+- **Company Homepage (`/`)** — Public company landing page (`src/pages/public/home-page.jsx`)
+- **Fire Safety Store (`/store`)** — 76-item fire safety product catalog, Flash Deals, Daily Promotions, customer account modal, and shopping cart (`src/pages/store/store-page.jsx`)
+- **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow with demo role routing (`src/pages/auth/login-page.jsx`)
+- **Email Verification (`/verify`)** — 6-digit OTP verification UI (`src/pages/auth/verification-page.jsx`)
+- **Customer Portal (`/customer`, `/customer/referrals`)** — Customer overview and partner referral code portal (`src/pages/customer/customer-page.jsx`)
 
 ### Internal Portals (Unified `<DashboardLayout />`)
 
@@ -64,19 +64,20 @@ lgchem-system/
 │   │   └── common/                      # Shared UI components (PagePlaceholder, etc.)
 │   └── pages/
 │       ├── public/                      # Public homepage
-│       ├── store/                       # Fire safety storefront
+│       ├── store/                       # Fire safety storefront & product catalog
 │       ├── auth/                        # Login, register, verification
-│       ├── customer/                    # Customer portal
-│       ├── admin/                       # Admin portal routes & views
-│       ├── accounting/                  # Accounting portal routes & views
-│       ├── sales/                       # Sales portal routes & views
-│       ├── after-sales/                 # After-Sales portal routes & views
-│       ├── credit-collection/           # Credit & Collection routes & views
+│       ├── customer/                    # Customer portal & referrals
+│       ├── shared/                      # Shared Dashboard, Attendance, Documents, Calendar, Profile & Division views
+│       ├── admin/                       # Admin portal routes & admin-only modules
+│       ├── accounting/                  # Accounting portal routes
+│       ├── sales/                       # Sales portal routes
+│       ├── after-sales/                 # After-Sales portal routes
+│       ├── credit-collection/           # Credit & Collection routes
 │       └── not-found-page.jsx           # 404 fallback route
-├── _legacy-vanilla/                     # Read-only reference archive of the original static prototype
 ├── docs/
 │   ├── color-palette.md                 # Cross-portal color token documentation
 │   └── notes.txt                        # Planned backend & feature notes
+├── start-dev.ps1                        # Windows PowerShell multi-tab dev launcher
 ├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md
 ```
@@ -123,13 +124,13 @@ npm run build
 npm run preview
 ```
 
-### Porting Pages from `_legacy-vanilla/`
+### Legacy Vanilla Prototype Archive
 
-1. Locate the legacy HTML/CSS/JS reference under `_legacy-vanilla/pages/` and `_legacy-vanilla/assets/`.
-2. Create the React component under `src/pages/<portal>/` using lowercase `kebab-case` filenames.
-3. Replace inline base64 images with `/images/...` paths from `public/images/`.
-4. Scope any ported CSS in `src/styles/pages/` so it does not collide with `src/styles/layout.css`.
-5. Replace the corresponding `<PagePlaceholder />` route element in `src/pages/<portal>/*-routes.jsx` or `src/app.jsx`.
+The original static HTML/CSS/JS prototype is preserved on the `archive/vanilla-prototype` Git branch:
+
+```bash
+git checkout archive/vanilla-prototype
+```
 
 ### Database Tooling (MySQL 8.0)
 
@@ -142,7 +143,7 @@ Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.git
 
 ## Demo Accounts (Legacy Reference)
 
-> **Security Notice:** Demo credentials in `_legacy-vanilla/assets/js/pages/auth-login.js` are for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
+> **Security Notice:** Demo credentials in `src/pages/auth/login-page.jsx` are for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
 
 | Role                | Username     | Password        |
 | :------------------ | :----------- | :-------------- |
