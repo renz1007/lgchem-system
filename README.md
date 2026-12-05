@@ -67,7 +67,7 @@ Each department portal shares a unified OOP dashboard shell (`assets/js/componen
 All project directories and files follow strict lowercase **`kebab-case`**, with `index.html` at the project root as the main entry point, secondary views grouped under `pages/`, and extracted styles, OOP scripts, and images organized under `assets/`.
 
 ```text
-lg-chem-system/
+lgchem-system/
 ├── index.html                   # Main public homepage entry point
 ├── pages/
 │   ├── accounting/              # Accounting workspace & 10 division modules
