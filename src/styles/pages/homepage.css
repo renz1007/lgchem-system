@@ -1,0 +1,624 @@
+/* ==========================================================================
+   LGChem Management System — Public Homepage Styles (Scoped)
+   Scoped under .homepage-page to avoid colliding with layout.css shell classes.
+   ========================================================================== */
+
+.homepage-page {
+  --cherry: #d20a2e;
+  --deep: #790817;
+  --dark: #26070d;
+  --gold: #e6b94f;
+  --ink: #252126;
+  --muted: #6e6669;
+  --paper: #fffafa;
+  --white: #fff;
+  --shadow: 0 18px 45px rgba(58, 8, 18, 0.13);
+
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.homepage-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.homepage-page button {
+  font: inherit;
+}
+
+.homepage-page .hp-topbar {
+  background: var(--dark);
+  color: #fff;
+  padding: 9px 6%;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 0.83rem;
+}
+
+.homepage-page .hp-topbar span {
+  opacity: 0.9;
+}
+
+.homepage-page .hp-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 3px 18px rgba(0, 0, 0, 0.06);
+}
+
+.homepage-page .hp-nav {
+  max-width: 1200px;
+  margin: auto;
+  padding: 13px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.homepage-page .hp-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.homepage-page .hp-brand img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.homepage-page .hp-brand strong {
+  display: block;
+  color: var(--deep);
+  font-size: 1rem;
+  line-height: 1.15;
+  letter-spacing: 0.2px;
+}
+
+.homepage-page .hp-brand small {
+  display: block;
+  color: #75666a;
+  font-size: 0.7rem;
+  letter-spacing: 1.2px;
+  margin-top: 4px;
+}
+
+.homepage-page .hp-navlinks {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.homepage-page .hp-navlinks a:hover {
+  color: var(--cherry);
+}
+
+.homepage-page .hp-navlinks .product-link {
+  background: var(--cherry);
+  color: #fff;
+  padding: 11px 17px;
+  border-radius: 7px;
+}
+
+.homepage-page .hp-navlinks .product-link:hover {
+  background: #ad0826;
+  color: #fff;
+}
+
+.homepage-page .hp-menu-btn {
+  display: none;
+  background: none;
+  border: 0;
+  font-size: 1.6rem;
+  color: var(--deep);
+  cursor: pointer;
+}
+
+.homepage-page .hp-hero {
+  position: relative;
+  min-height: 560px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background:
+    linear-gradient(115deg, rgba(35, 3, 9, 0.94), rgba(125, 5, 24, 0.84)),
+    url("/images/brand/company-banner.png") center/cover no-repeat;
+}
+
+.homepage-page .hp-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 82% 35%,
+      rgba(255, 190, 76, 0.22),
+      transparent 27%
+    ),
+    linear-gradient(90deg, transparent 55%, rgba(210, 10, 46, 0.14));
+  pointer-events: none;
+}
+
+.homepage-page .hp-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: auto;
+  padding: 80px 24px;
+  color: #fff;
+}
+
+.homepage-page .hp-eyebrow {
+  color: #f3cf76;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.homepage-page .hp-hero h1 {
+  font-size: clamp(2.5rem, 5.6vw, 4.8rem);
+  line-height: 1.04;
+  max-width: 760px;
+  margin: 18px 0;
+}
+
+.homepage-page .hp-hero h1 em {
+  font-style: normal;
+  color: #ffd36f;
+}
+
+.homepage-page .hp-hero p {
+  max-width: 650px;
+  color: #f4e8e9;
+  font-size: 1.12rem;
+  margin: 0 0 30px;
+}
+
+.homepage-page .hp-actions {
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.homepage-page .hp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 21px;
+  border-radius: 7px;
+  font-weight: 800;
+  transition: 0.2s;
+}
+
+.homepage-page .hp-btn-primary {
+  background: var(--cherry);
+  color: white;
+  box-shadow: 0 8px 22px rgba(210, 10, 46, 0.28);
+}
+
+.homepage-page .hp-btn-primary:hover {
+  background: #ad0826;
+  transform: translateY(-2px);
+}
+
+.homepage-page .hp-btn-outline {
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: white;
+}
+
+.homepage-page .hp-btn-outline:hover {
+  background: #fff;
+  color: var(--deep);
+}
+
+.homepage-page .hp-hero-note {
+  margin-top: 42px;
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  color: #f7e6c3;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.homepage-page .hp-hero-note span::before {
+  content: "✓";
+  color: #f5ca62;
+  margin-right: 9px;
+}
+
+.homepage-page .hp-section {
+  padding: 86px 24px;
+}
+
+.homepage-page .hp-container {
+  max-width: 1150px;
+  margin: auto;
+}
+
+.homepage-page .hp-section-head {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto 42px;
+}
+
+.homepage-page .hp-kicker {
+  color: var(--cherry);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+.homepage-page .hp-kicker--gold {
+  color: #ffd36f;
+}
+
+.homepage-page h2 {
+  font-size: clamp(2rem, 3.5vw, 2.8rem);
+  line-height: 1.15;
+  color: var(--deep);
+  margin: 10px 0 14px;
+}
+
+.homepage-page .hp-section-head p,
+.homepage-page .hp-muted {
+  color: var(--muted);
+}
+
+.homepage-page .hp-services {
+  background: #fff;
+}
+
+.homepage-page .hp-service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.homepage-page .hp-service-card {
+  background: #fff;
+  border: 1px solid #f1dfe3;
+  border-radius: 13px;
+  padding: 27px;
+  box-shadow: 0 8px 26px rgba(70, 5, 20, 0.05);
+  transition: 0.25s;
+}
+
+.homepage-page .hp-service-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow);
+  border-color: #edb9c4;
+}
+
+.homepage-page .hp-service-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #fff0f2;
+  color: var(--cherry);
+  display: grid;
+  place-items: center;
+  font-size: 1.55rem;
+  margin-bottom: 18px;
+}
+
+.homepage-page .hp-service-card h3 {
+  margin: 0 0 9px;
+  color: var(--deep);
+  font-size: 1.12rem;
+}
+
+.homepage-page .hp-service-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+.homepage-page .hp-about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 55px;
+  align-items: center;
+}
+
+.homepage-page .hp-about-visual {
+  min-height: 400px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #31070f, #9c0a27);
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.homepage-page .hp-about-visual::before,
+.homepage-page .hp-about-visual::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(255, 211, 111, 0.25);
+  border-radius: 50%;
+  width: 390px;
+  height: 390px;
+}
+
+.homepage-page .hp-about-visual::after {
+  width: 290px;
+  height: 290px;
+}
+
+.homepage-page .hp-about-visual img {
+  position: relative;
+  z-index: 1;
+  width: min(76%, 340px);
+  border-radius: 12px;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.3);
+}
+
+.homepage-page .hp-about-copy p {
+  color: var(--muted);
+}
+
+.homepage-page .hp-checks {
+  list-style: none;
+  padding: 0;
+  margin: 23px 0;
+}
+
+.homepage-page .hp-checks li {
+  margin: 12px 0;
+  font-weight: 700;
+  color: #49383d;
+}
+
+.homepage-page .hp-checks li::before {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #ffe8ed;
+  color: var(--cherry);
+  margin-right: 10px;
+}
+
+.homepage-page .hp-values {
+  background: linear-gradient(120deg, #390711, #85091f);
+  color: white;
+}
+
+.homepage-page .hp-values .hp-section-head h2 {
+  color: white;
+}
+
+.homepage-page .hp-values .hp-section-head p {
+  color: #f2dfe3;
+}
+
+.homepage-page .hp-value-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.homepage-page .hp-value-card {
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+}
+
+.homepage-page .hp-value-card .hp-symbol {
+  font-size: 1.8rem;
+  color: #ffd36f;
+}
+
+.homepage-page .hp-value-card h3 {
+  font-size: 1.35rem;
+  margin: 10px 0;
+  color: #ffd36f;
+}
+
+.homepage-page .hp-value-card p {
+  color: #f5e7e9;
+  margin: 0;
+}
+
+.homepage-page .hp-cta {
+  padding: 65px 24px;
+  background: #fff;
+  text-align: center;
+}
+
+.homepage-page .hp-cta-panel {
+  max-width: 1050px;
+  margin: auto;
+  padding: 48px 28px;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #a30725, #e0163b);
+  color: white;
+  box-shadow: var(--shadow);
+}
+
+.homepage-page .hp-cta-panel h2 {
+  color: white;
+  margin-top: 0;
+}
+
+.homepage-page .hp-cta-panel p {
+  color: #ffe8ed;
+  margin: 0 auto 24px;
+  max-width: 650px;
+}
+
+.homepage-page .hp-cta-panel .hp-btn {
+  background: white;
+  color: var(--deep);
+}
+
+.homepage-page .hp-cta-panel .hp-btn:hover {
+  transform: translateY(-2px);
+}
+
+.homepage-page .hp-footer {
+  background: #20060b;
+  color: #f8e9ec;
+  padding: 48px 24px 20px;
+}
+
+.homepage-page .hp-footer-grid {
+  max-width: 1150px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 35px;
+}
+
+.homepage-page .hp-footer h3,
+.homepage-page .hp-footer h4 {
+  color: #ffd36f;
+  margin-top: 0;
+}
+
+.homepage-page .hp-footer p,
+.homepage-page .hp-footer a {
+  color: #d9c5ca;
+  font-size: 0.9rem;
+}
+
+.homepage-page .hp-footer a:hover {
+  color: white;
+}
+
+.homepage-page .hp-footer-links {
+  display: grid;
+  gap: 8px;
+}
+
+.homepage-page .hp-copyright {
+  max-width: 1150px;
+  margin: 35px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+  font-size: 0.8rem;
+  color: #bda7ad;
+}
+
+@media (max-width: 800px) {
+  .homepage-page .hp-menu-btn {
+    display: block;
+  }
+
+  .homepage-page .hp-navlinks {
+    display: none;
+    position: absolute;
+    top: 84px;
+    left: 0;
+    right: 0;
+    background: white;
+    padding: 20px 25px 25px;
+    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.1);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .homepage-page .hp-navlinks.open {
+    display: flex;
+  }
+
+  .homepage-page .hp-navlinks .product-link {
+    text-align: center;
+  }
+
+  .homepage-page .hp-hero {
+    min-height: 560px;
+    background-position: 58% center;
+  }
+
+  .homepage-page .hp-hero-inner {
+    padding-top: 65px;
+    padding-bottom: 65px;
+  }
+
+  .homepage-page .hp-service-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .homepage-page .hp-about-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .homepage-page .hp-about-visual {
+    min-height: 330px;
+  }
+
+  .homepage-page .hp-footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .homepage-page .hp-topbar {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .homepage-page .hp-brand img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .homepage-page .hp-brand strong {
+    font-size: 0.84rem;
+  }
+
+  .homepage-page .hp-brand small {
+    font-size: 0.6rem;
+  }
+
+  .homepage-page .hp-hero {
+    min-height: 590px;
+  }
+
+  .homepage-page .hp-hero p {
+    font-size: 1rem;
+  }
+
+  .homepage-page .hp-service-grid,
+  .homepage-page .hp-value-grid,
+  .homepage-page .hp-footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .homepage-page .hp-section {
+    padding: 65px 20px;
+  }
+
+  .homepage-page .hp-hero-note {
+    gap: 12px;
+    flex-direction: column;
+  }
+
+  .homepage-page .hp-value-card {
+    padding: 25px;
+  }
+}

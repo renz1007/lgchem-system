@@ -1,0 +1,1207 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { STORE_PRODUCTS } from './store-products';
+import '@/styles/pages/store.css';
+
+const DEAL_COUNT = 5;
+const FLASH_DURATION = 60 * 60 * 1000;
+const PROMOTION_DURATION = 24 * 60 * 60 * 1000;
+const DEAL_KEYS = {
+  flash: 'lgchem_flash_deal_cycle_v1',
+  promotion: 'lgchem_promotion_cycle_v1',
+};
+
+const CATEGORIES = [
+  { key: 'Extinguishers', emoji: '🧯', label: 'Fire Extinguishers' },
+  { key: 'Suppression', emoji: '🔥', label: 'Fire Suppression' },
+  { key: 'CCTV', emoji: '📹', label: 'CCTV' },
+  { key: 'Safety & PPE', emoji: '🦺', label: 'Safety & PPE' },
+  { key: 'Services', emoji: '🔧', label: 'Refilling & Services' },
+];
+
+const FILTERS = [
+  'All',
+  'Extinguishers',
+  'Suppression',
+  'CCTV',
+  'Safety & PPE',
+  'Services',
+];
+
+function shuffledProductIndexes() {
+  const indexes = STORE_PRODUCTS.map((_, i) => i);
+  for (let i = indexes.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+  }
+  return indexes.slice(0, Math.min(DEAL_COUNT, indexes.length));
+}
+
+function loadDealCycle(type, duration) {
+  const key = DEAL_KEYS[type];
+  let cycle = null;
+  try {
+    cycle = JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    cycle = null;
+  }
+  const now = Date.now();
+  if (
+    !cycle ||
+    !Array.isArray(cycle.indexes) ||
+    !cycle.indexes.length ||
+    !Number.isFinite(cycle.endsAt) ||
+    cycle.endsAt <= now
+  ) {
+    cycle = { indexes: shuffledProductIndexes(), endsAt: now + duration };
+    try {
+      localStorage.setItem(key, JSON.stringify(cycle));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return cycle;
+}
+
+function formatCountdown(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  return [h, m, sec].map((v) => String(v).padStart(2, '0')).join(':');
+}
+
+function productMatchesFilter(product, filter) {
+  if (filter === 'All') return true;
+  if (filter === 'Extinguishers') {
+    return /extinguisher/i.test(product.cat) || /extinguisher/i.test(product.name);
+  }
+  if (filter === 'Suppression') {
+    return (
+      /suppression/i.test(product.cat) ||
+      /suppression|sprinkler/i.test(product.name)
+    );
+  }
+  if (filter === 'CCTV') return /cctv/i.test(product.cat);
+  if (filter === 'Safety & PPE') return /safety|ppe/i.test(product.cat);
+  if (filter === 'Services') return /service|refill/i.test(product.cat);
+  return product.cat === filter;
+}
+
+function priceNumber(product) {
+  return Number(String(product?.price || '').replace(/[^0-9.]/g, '')) || 0;
+}
+
+function isGmailAddress(email) {
+  return /^[A-Z0-9._%+-]+@gmail\.com$/i.test(String(email || '').trim());
+}
+
+function loadCustomerAccounts() {
+  try {
+    const parsed = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS) || '[]'
+    );
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadCustomerSession() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+    );
+  } catch {
+    return null;
+  }
+}
+
+function loadStoreCart(hasCustomer) {
+  if (!hasCustomer) return [];
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.STORE_CART) || '[]'
+    );
+    return Array.isArray(saved)
+      ? saved
+          .filter((x) => STORE_PRODUCTS[x.index] && Number(x.qty) > 0)
+          .map((x) => ({
+            index: Number(x.index),
+            qty: Math.floor(Number(x.qty)),
+            selected: x.selected !== false,
+          }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function ProductCard({
+  product,
+  index,
+  badge,
+  showWishlist = false,
+  isLiked = false,
+  onToggleWishlist,
+  onAddToCart,
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <article className="st-product">
+      <div className="st-product-art">
+        <span className="st-product-fallback" aria-hidden="true">
+          {product.icon || '📦'}
+        </span>
+        {product.image && !imgFailed && (
+          <img
+            className="st-product-image"
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+          />
+        )}
+        {badge && <span className="st-tag">{badge}</span>}
+        {showWishlist && (
+          <button
+            className={`st-heart${isLiked ? ' liked' : ''}`}
+            type="button"
+            aria-label={`${isLiked ? 'Remove' : 'Add'} ${product.name} ${isLiked ? 'from' : 'to'} wishlist`}
+            aria-pressed={isLiked}
+            onClick={() => onToggleWishlist(index)}
+          >
+            {isLiked ? '♥' : '♡'}
+          </button>
+        )}
+      </div>
+      <div className="st-product-info">
+        <div className="st-product-name">{product.name}</div>
+        <div className="st-price">
+          {product.price}
+          {product.old && <span className="st-old">{product.old}</span>}
+        </div>
+        <div className="st-meta">
+          <span>★ {product.rating || 'N/A'}</span>
+          <span>{product.sold || ''}</span>
+        </div>
+        <button
+          className="st-add"
+          type="button"
+          onClick={() => onAddToCart(index)}
+        >
+          ＋ ADD TO CART
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function StorePage() {
+  const [currentCustomer, setCurrentCustomer] = useState(loadCustomerSession);
+  const [cart, setCart] = useState(() =>
+    loadStoreCart(Boolean(loadCustomerSession()))
+  );
+  const [activeFilter, setActiveFilter] = useState('All');
+  const [query, setQuery] = useState('');
+  const [wishlist, setWishlist] = useState(() => new Set());
+  const [toast, setToast] = useState('');
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Deal cycles & countdowns
+  const [flashCycle, setFlashCycle] = useState(() =>
+    loadDealCycle('flash', FLASH_DURATION)
+  );
+  const [promoCycle, setPromoCycle] = useState(() =>
+    loadDealCycle('promotion', PROMOTION_DURATION)
+  );
+  const [now, setNow] = useState(() => Date.now());
+
+  // Customer auth modal state
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup' | 'verify'
+  const [pendingCartIndex, setPendingCartIndex] = useState(null);
+  const [pendingSignup, setPendingSignup] = useState(null);
+  const [demoCode, setDemoCode] = useState('');
+  const [demoCodeExpiresAt, setDemoCodeExpiresAt] = useState(0);
+
+  // Auth form fields
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [signupName, setSignupName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirm, setSignupConfirm] = useState('');
+  const [verifyInput, setVerifyInput] = useState('');
+
+  const toastTimerRef = useRef(null);
+  const productsRef = useRef(null);
+  const selectAllRef = useRef(null);
+  const year = new Date().getFullYear();
+
+  const showToast = useCallback((message) => {
+    setToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Persist cart when logged in
+  useEffect(() => {
+    try {
+      if (!currentCustomer) {
+        localStorage.removeItem(STORAGE_KEYS.STORE_CART);
+      } else {
+        localStorage.setItem(STORAGE_KEYS.STORE_CART, JSON.stringify(cart));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [cart, currentCustomer]);
+
+  // Live countdown ticker for Flash Deals & Daily Promotions
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+
+      setFlashCycle((prev) => {
+        if (current < prev.endsAt) return prev;
+        const next = {
+          indexes: shuffledProductIndexes(),
+          endsAt: current + FLASH_DURATION,
+        };
+        try {
+          localStorage.setItem(DEAL_KEYS.flash, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
+
+      setPromoCycle((prev) => {
+        if (current < prev.endsAt) return prev;
+        const next = {
+          indexes: shuffledProductIndexes(),
+          endsAt: current + PROMOTION_DURATION,
+        };
+        try {
+          localStorage.setItem(DEAL_KEYS.promotion, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
+  // Escape key closes cart or auth modal
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsCartOpen(false);
+        setAuthOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const filteredProducts = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase();
+    return STORE_PRODUCTS.map((product, index) => ({ product, index })).filter(
+      ({ product }) =>
+        productMatchesFilter(product, activeFilter) &&
+        `${product.name} ${product.cat}`
+          .toLocaleLowerCase()
+          .includes(normalized)
+    );
+  }, [activeFilter, query]);
+
+  const cartQtyTotal = useMemo(
+    () => (currentCustomer ? cart.reduce((sum, item) => sum + item.qty, 0) : 0),
+    [cart, currentCustomer]
+  );
+
+  const selectedItems = useMemo(
+    () => cart.filter((item) => item.selected),
+    [cart]
+  );
+
+  const selectedQty = useMemo(
+    () => selectedItems.reduce((sum, item) => sum + item.qty, 0),
+    [selectedItems]
+  );
+
+  const selectedTotal = useMemo(
+    () =>
+      selectedItems.reduce(
+        (sum, item) => sum + priceNumber(STORE_PRODUCTS[item.index]) * item.qty,
+        0
+      ),
+    [selectedItems]
+  );
+
+  useEffect(() => {
+    if (!selectAllRef.current) return;
+    selectAllRef.current.indeterminate =
+      selectedItems.length > 0 && selectedItems.length < cart.length;
+  }, [selectedItems.length, cart.length]);
+
+  const addItemToCart = useCallback(
+    (productIndex, customerOverride = null) => {
+      const product = STORE_PRODUCTS[productIndex];
+      if (!product) return;
+
+      const activeCustomer = customerOverride || currentCustomer;
+      if (!activeCustomer) {
+        setPendingCartIndex(productIndex);
+        setAuthMode('login');
+        setAuthOpen(true);
+        showToast('Please log in or sign up to add items.');
+        return;
+      }
+
+      setCart((prev) => {
+        const existing = prev.find((item) => item.index === productIndex);
+        if (existing) {
+          return prev.map((item) =>
+            item.index === productIndex
+              ? { ...item, qty: item.qty + 1 }
+              : item
+          );
+        }
+        return [...prev, { index: productIndex, qty: 1, selected: true }];
+      });
+      showToast(`${product.name} added to cart`);
+    },
+    [currentCustomer, showToast]
+  );
+
+  function finishCustomerLogin(customer) {
+    const session = { name: customer.name, email: customer.email };
+    setCurrentCustomer(session);
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_SESSION,
+        JSON.stringify(session)
+      );
+    } catch {
+      // Ignore
+    }
+    setAuthOpen(false);
+    showToast(`Welcome, ${session.name}!`);
+
+    if (pendingCartIndex !== null) {
+      const idx = pendingCartIndex;
+      setPendingCartIndex(null);
+      addItemToCart(idx, session);
+    }
+  }
+
+  function handleAccountClick() {
+    if (!currentCustomer) {
+      setAuthMode('login');
+      setAuthOpen(true);
+      return;
+    }
+
+    setCurrentCustomer(null);
+    setPendingCartIndex(null);
+    setCart([]);
+    setIsCartOpen(false);
+    setAuthOpen(false);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
+      localStorage.removeItem(STORAGE_KEYS.STORE_CART);
+    } catch {
+      // Ignore
+    }
+    showToast('Logged out.');
+  }
+
+  function requestVerification(signupData) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setPendingSignup(signupData);
+    setDemoCode(code);
+    setDemoCodeExpiresAt(Date.now() + 5 * 60 * 1000);
+    setVerifyInput('');
+    setAuthMode('verify');
+    showToast('Sample verification code generated.');
+  }
+
+  function handleCustomerLogin(event) {
+    event.preventDefault();
+    const email = loginEmail.trim().toLowerCase();
+    if (!isGmailAddress(email)) {
+      showToast('Only valid @gmail.com addresses are accepted.');
+      return;
+    }
+    const user = loadCustomerAccounts().find(
+      (a) => a.email === email && a.password === loginPassword
+    );
+    if (!user) {
+      showToast('Incorrect email or password. Please sign up if new.');
+      return;
+    }
+    setLoginPassword('');
+    finishCustomerLogin(user);
+  }
+
+  function handleCustomerSignup(event) {
+    event.preventDefault();
+    const name = signupName.trim();
+    const email = signupEmail.trim().toLowerCase();
+    if (!name) {
+      showToast('Please enter your full name.');
+      return;
+    }
+    if (!isGmailAddress(email)) {
+      showToast('Only valid @gmail.com addresses are accepted.');
+      return;
+    }
+    if (signupPassword.length < 6) {
+      showToast('Password must be at least 6 characters.');
+      return;
+    }
+    if (signupPassword !== signupConfirm) {
+      showToast('Passwords do not match.');
+      return;
+    }
+    if (loadCustomerAccounts().some((a) => a.email === email)) {
+      showToast('This email already has an account. Please log in.');
+      setLoginEmail(email);
+      setAuthMode('login');
+      return;
+    }
+    requestVerification({ name, email, password: signupPassword });
+  }
+
+  function handleVerifySignup(event) {
+    event.preventDefault();
+    if (!pendingSignup) {
+      showToast('Please sign up again to request a verification code.');
+      return;
+    }
+    if (Date.now() > demoCodeExpiresAt) {
+      showToast('This code has expired. Please request a new code.');
+      return;
+    }
+    const code = verifyInput.trim();
+    if (!/^\d{6}$/.test(code) || code !== demoCode) {
+      showToast('Incorrect verification code. Please try again.');
+      return;
+    }
+
+    const accounts = loadCustomerAccounts();
+    if (accounts.some((a) => a.email === pendingSignup.email)) {
+      showToast('This email already has an account. Please log in.');
+      setPendingSignup(null);
+      setDemoCode('');
+      setAuthMode('login');
+      return;
+    }
+
+    const customer = {
+      name: pendingSignup.name,
+      email: pendingSignup.email,
+      password: pendingSignup.password,
+      verified: true,
+    };
+    accounts.push(customer);
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_ACCOUNTS,
+        JSON.stringify(accounts)
+      );
+    } catch {
+      showToast('Could not save the sample account in this browser.');
+      return;
+    }
+
+    setPendingSignup(null);
+    setDemoCode('');
+    setDemoCodeExpiresAt(0);
+    setSignupName('');
+    setSignupEmail('');
+    setSignupPassword('');
+    setSignupConfirm('');
+    finishCustomerLogin(customer);
+  }
+
+  function handleToggleWishlist(productIndex) {
+    setWishlist((prev) => {
+      const next = new Set(prev);
+      const liked = next.has(productIndex);
+      if (liked) {
+        next.delete(productIndex);
+        showToast('Removed from wishlist');
+      } else {
+        next.add(productIndex);
+        showToast('Added to wishlist');
+      }
+      return next;
+    });
+  }
+
+  function scrollToProducts() {
+    productsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleUpdateQty(productIndex, delta) {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.index === productIndex
+            ? { ...item, qty: item.qty + delta }
+            : item
+        )
+        .filter((item) => item.qty > 0)
+    );
+  }
+
+  function handleDeleteCartItem(productIndex) {
+    setCart((prev) => prev.filter((item) => item.index !== productIndex));
+    showToast('Item removed from cart');
+  }
+
+  function handleToggleCartItem(productIndex, checked) {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.index === productIndex ? { ...item, selected: checked } : item
+      )
+    );
+  }
+
+  function handleToggleSelectAll(checked) {
+    setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
+  }
+
+  function handleCheckout() {
+    if (!selectedItems.length) {
+      showToast('Select an item to checkout.');
+      return;
+    }
+    const confirmed = window.confirm(
+      `CONFIRM DEMO ORDER\n\nItems: ${selectedQty}\nTotal: ₱${selectedTotal.toLocaleString('en-PH')}\n\nContinue?`
+    );
+    if (!confirmed) return;
+
+    setCart((prev) => {
+      const remaining = prev.filter((item) => !item.selected);
+      if (!remaining.length) setIsCartOpen(false);
+      return remaining;
+    });
+    showToast('Demo checkout complete!');
+  }
+
+  return (
+    <div className="store-page">
+      <div className="st-topline">
+        <div className="st-topline-inner">
+          <span>Welcome to LGChem Trading &amp; Manufacturing</span>
+          <span>
+            <Link to="/">Company Site</Link>
+            <a href="#about">About Us</a>
+            <a href="#contact">Contact</a>
+            <Link to="/login">Staff Portal</Link>
+            <button
+              className="st-account-link"
+              id="accountLink"
+              type="button"
+              onClick={handleAccountClick}
+            >
+              {currentCustomer
+                ? `Hi, ${currentCustomer.name} / Logout`
+                : 'Login / Sign Up'}
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <header className="st-header">
+        <div className="st-head-inner">
+          <Link className="st-brand" to="/store">
+            <img
+              src="/images/brand/company-logo.jpg"
+              alt="LGChem Trading & Manufacturing Logo"
+            />
+            <span className="st-brand-name">
+              LGChem
+              <small>FIRE SAFETY STORE</small>
+            </span>
+          </Link>
+
+          <form
+            className="st-search-wrap"
+            id="searchForm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              scrollToProducts();
+            }}
+          >
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search for fire safety products..."
+              aria-label="Search products"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button type="submit">SEARCH</button>
+          </form>
+
+          <button
+            className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
+            id="cartLink"
+            type="button"
+            aria-label="Open shopping cart"
+            aria-disabled={!currentCustomer}
+            title={
+              currentCustomer
+                ? 'Open shopping cart'
+                : 'Log in to enable your shopping cart'
+            }
+            onClick={() => {
+              if (!currentCustomer) {
+                setAuthMode('login');
+                setAuthOpen(true);
+                showToast('Please log in to open your shopping cart.');
+                return;
+              }
+              setIsCartOpen(true);
+            }}
+          >
+            <span className="st-cart-icon" aria-hidden="true">
+              🛒
+            </span>
+            <span>
+              Cart (<b id="cartCount">{cartQtyTotal}</b>)
+            </span>
+          </button>
+        </div>
+
+        <nav className="st-nav" aria-label="Store navigation">
+          <Link to="/">Home</Link>
+          <a href="#categories">Categories</a>
+          <a href="#products">All Products</a>
+          <a href="#deals">Promotions</a>
+          <a href="#contact">Contact Us</a>
+        </nav>
+      </header>
+
+      <main className="st-page">
+        <div className="st-hero">
+          <img
+            className="st-hero-banner"
+            src="/images/brand/company-banner.png"
+            alt="LGChem Fire Protection Solutions"
+          />
+          <aside className="st-hero-side">
+            <h3>Safety starts here.</h3>
+            <p>
+              Find dependable fire protection equipment and safety solutions for
+              your home, office, and business.
+            </p>
+            <button type="button" onClick={scrollToProducts}>
+              SHOP PRODUCTS
+            </button>
+          </aside>
+        </div>
+
+        <div className="st-trust">
+          <div className="st-trust-item">
+            <span className="st-trust-icon">🛡️</span>
+            <span>
+              <b>Fire Safety First</b>Protection you can rely on
+            </span>
+          </div>
+          <div className="st-trust-item">
+            <span className="st-trust-icon">🚚</span>
+            <span>
+              <b>Convenient Ordering</b>Easy product browsing
+            </span>
+          </div>
+          <div className="st-trust-item">
+            <span className="st-trust-icon">🔥</span>
+            <span>
+              <b>Safety Solutions</b>Equipment for every need
+            </span>
+          </div>
+          <div className="st-trust-item">
+            <span className="st-trust-icon">☎️</span>
+            <span>
+              <b>Customer Support</b>We&apos;re here to help
+            </span>
+          </div>
+        </div>
+
+        <section className="st-section" id="categories">
+          <div className="st-section-head">
+            <h2>SHOP BY CATEGORY</h2>
+            <span>Browse our safety essentials</span>
+          </div>
+          <div className="st-categories">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.key}
+                type="button"
+                className="st-category"
+                onClick={() => {
+                  setActiveFilter(cat.key);
+                  scrollToProducts();
+                }}
+              >
+                <span className="st-emoji">{cat.emoji}</span>
+                <strong>{cat.label}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="st-promo" id="deals">
+          <div>
+            <h2>Be prepared. Stay protected.</h2>
+            <p>
+              Explore fire protection and workplace safety essentials from
+              LGChem.
+            </p>
+          </div>
+          <button type="button" onClick={scrollToProducts}>
+            EXPLORE NOW
+          </button>
+        </div>
+
+        <section className="st-deal-section flash" id="flashDeals">
+          <div className="st-deal-heading">
+            <div>
+              <h2>⚡ FLASH DEALS</h2>
+              <div className="st-deal-label">
+                Limited-time featured deals · Products refresh when the
+                countdown ends
+              </div>
+            </div>
+            <div className="st-deal-timer" id="flashCountdown">
+              {formatCountdown(flashCycle.endsAt - now)}
+            </div>
+          </div>
+          <div className="st-products" id="flashDealGrid">
+            {flashCycle.indexes.map((idx) => (
+              <ProductCard
+                key={`flash-${idx}`}
+                product={STORE_PRODUCTS[idx]}
+                index={idx}
+                badge="FLASH DEAL"
+                onAddToCart={addItemToCart}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="st-deal-section daily" id="dailyPromotions">
+          <div className="st-deal-heading">
+            <div>
+              <h2>🎁 PROMOTION PRODUCTS</h2>
+              <div className="st-deal-label">
+                Daily promotional picks · Products refresh every 24 hours
+              </div>
+            </div>
+            <div className="st-deal-timer" id="promotionCountdown">
+              {formatCountdown(promoCycle.endsAt - now)}
+            </div>
+          </div>
+          <div className="st-products" id="promotionProductGrid">
+            {promoCycle.indexes.map((idx) => (
+              <ProductCard
+                key={`promo-${idx}`}
+                product={STORE_PRODUCTS[idx]}
+                index={idx}
+                badge="PROMOTION"
+                onAddToCart={addItemToCart}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="st-section" id="products" ref={productsRef}>
+          <div className="st-section-head">
+            <h2>FEATURED PRODUCTS</h2>
+            <span id="resultCount">
+              Showing {filteredProducts.length} product(s)
+            </span>
+          </div>
+          <div className="st-toolbar">
+            {FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                className={activeFilter === filter ? 'active' : undefined}
+                aria-pressed={activeFilter === filter}
+                onClick={() => setActiveFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+          <div className="st-products" id="productGrid">
+            {filteredProducts.length === 0 ? (
+              <div className="st-empty">
+                No products found. Try another keyword or category.
+              </div>
+            ) : (
+              filteredProducts.map(({ product, index }) => (
+                <ProductCard
+                  key={`prod-${index}`}
+                  product={product}
+                  index={index}
+                  badge={product.tag}
+                  showWishlist
+                  isLiked={wishlist.has(index)}
+                  onToggleWishlist={handleToggleWishlist}
+                  onAddToCart={addItemToCart}
+                />
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="st-section" id="about">
+          <div className="st-section-head">
+            <h2>ABOUT LGChem</h2>
+          </div>
+          <p style={{ fontSize: 13, lineHeight: 1.7, color: '#666', margin: 0 }}>
+            LGChem Trading and Manufacturing provides fire protection and
+            safety-related products and services. Browse the catalog to explore
+            fire extinguishers, fire suppression, alarm systems, CCTV and
+            emergency systems, safety equipment, and refilling services.
+          </p>
+        </section>
+      </main>
+
+      <footer className="st-footer" id="contact">
+        <div className="st-foot-inner">
+          <div className="st-foot-col">
+            <div className="st-foot-title">LGChem TRADING &amp; MANUFACTURING</div>
+            Your Partner in Fire Safety Solutions. West Service Road, Alabang,
+            Muntinlupa City, Metro Manila, Philippines.
+          </div>
+          <div className="st-foot-col">
+            <div className="st-foot-title">Contact Us</div>
+            Email: lgchemt@gmail.com
+            <br />
+            Phone: 0917 133 3207
+          </div>
+          <div className="st-foot-col">
+            <div className="st-foot-title">Quick Links</div>
+            <Link to="/">Company Homepage</Link>
+            <br />
+            <Link to="/login">Portal Login</Link>
+          </div>
+        </div>
+        <div className="st-copyright">
+          © {year} LGChem Trading &amp; Manufacturing. All rights reserved.
+        </div>
+      </footer>
+
+      {authOpen && (
+        <div
+          className="st-auth-overlay"
+          id="authOverlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAuthOpen(false);
+          }}
+        >
+          <section
+            className={`st-auth-card${authMode === 'verify' ? ' verifying' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="authHeading"
+          >
+            <button
+              className="st-auth-close"
+              type="button"
+              aria-label="Close login"
+              onClick={() => setAuthOpen(false)}
+            >
+              ×
+            </button>
+            <h2 id="authHeading">Customer Account</h2>
+            <p id="authMessage">
+              {authMode === 'login' &&
+                'Log in to continue adding products to your cart.'}
+              {authMode === 'signup' &&
+                'Create an account. Complete the sample email verification to activate it.'}
+              {authMode === 'verify' &&
+                'Enter the sample code shown below to verify your email.'}
+            </p>
+
+            {authMode !== 'verify' && (
+              <div className="st-auth-tabs">
+                <button
+                  type="button"
+                  className={authMode === 'login' ? 'active' : undefined}
+                  onClick={() => setAuthMode('login')}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  className={authMode === 'signup' ? 'active' : undefined}
+                  onClick={() => setAuthMode('signup')}
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
+
+            {authMode === 'login' && (
+              <form className="st-auth-form" onSubmit={handleCustomerLogin}>
+                <input
+                  type="email"
+                  placeholder="Gmail address"
+                  autoComplete="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                />
+                <button className="st-auth-submit" type="submit">
+                  LOGIN
+                </button>
+              </form>
+            )}
+
+            {authMode === 'signup' && (
+              <form className="st-auth-form" onSubmit={handleCustomerSignup}>
+                <input
+                  type="text"
+                  placeholder="Full name"
+                  autoComplete="name"
+                  value={signupName}
+                  onChange={(e) => setSignupName(e.target.value)}
+                  required
+                />
+                <input
+                  type="email"
+                  placeholder="Gmail address (example@gmail.com)"
+                  autoComplete="email"
+                  value={signupEmail}
+                  onChange={(e) => setSignupEmail(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder="Password (min. 6 characters)"
+                  autoComplete="new-password"
+                  minLength={6}
+                  value={signupPassword}
+                  onChange={(e) => setSignupPassword(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder="Confirm password"
+                  autoComplete="new-password"
+                  minLength={6}
+                  value={signupConfirm}
+                  onChange={(e) => setSignupConfirm(e.target.value)}
+                  required
+                />
+                <button className="st-auth-submit" type="submit">
+                  SIGN UP
+                </button>
+              </form>
+            )}
+
+            {authMode === 'verify' && pendingSignup && (
+              <form
+                className="st-auth-form st-verification-panel"
+                onSubmit={handleVerifySignup}
+              >
+                <div className="st-verification-emblem" aria-hidden="true">
+                  ✉
+                </div>
+                <div className="st-verification-eyebrow">ACCOUNT SECURITY</div>
+                <h3 className="st-verification-title">Verify your email</h3>
+                <p>
+                  Sample verification code for{' '}
+                  <strong>{pendingSignup.email}</strong>:
+                  <br />
+                  <span className="st-verification-sample">{demoCode}</span>
+                </p>
+                <input
+                  className="st-verification-code-input"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="Enter 6-digit code"
+                  value={verifyInput}
+                  onChange={(e) =>
+                    setVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                  }
+                  required
+                />
+                <button className="st-auth-submit" type="submit">
+                  VERIFY EMAIL &amp; CREATE ACCOUNT
+                </button>
+                <button
+                  type="button"
+                  className="st-verification-resend"
+                  onClick={() => requestVerification(pendingSignup)}
+                >
+                  Resend verification code
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
+
+      {isCartOpen && (
+        <div
+          className="st-cart-overlay"
+          id="cartOverlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsCartOpen(false);
+          }}
+        >
+          <section
+            className="st-cart-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cartHeading"
+          >
+            <div className="st-cart-header">
+              <h2 id="cartHeading">🛒 Shopping Cart</h2>
+              <button
+                className="st-close-cart"
+                type="button"
+                aria-label="Close cart"
+                onClick={() => setIsCartOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="st-cart-items" id="cartItems">
+              {cart.length === 0 ? (
+                <div className="st-cart-empty">
+                  <div style={{ fontSize: 42 }}>🛒</div>
+                  <strong>Your cart is empty.</strong>
+                  <p>Add products to get started.</p>
+                </div>
+              ) : (
+                cart.map((item) => {
+                  const p = STORE_PRODUCTS[item.index];
+                  return (
+                    <div className="st-cart-row" key={item.index}>
+                      <input
+                        type="checkbox"
+                        checked={item.selected}
+                        aria-label={`Select ${p.name}`}
+                        onChange={(e) =>
+                          handleToggleCartItem(item.index, e.target.checked)
+                        }
+                      />
+                      {p.image && <img src={p.image} alt={p.name} />}
+                      <div className="st-cart-row-info">
+                        <div className="st-cart-row-name">{p.name}</div>
+                        <div className="st-cart-row-price">{p.price}</div>
+                        <div className="st-cart-qty">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateQty(item.index, -1)}
+                          >
+                            −
+                          </button>
+                          <span>{item.qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateQty(item.index, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <button
+                        className="st-cart-delete"
+                        type="button"
+                        onClick={() => handleDeleteCartItem(item.index)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="st-cart-footer">
+              <div className="st-cart-footer-top">
+                <label>
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    checked={
+                      cart.length > 0 && cart.every((item) => item.selected)
+                    }
+                    onChange={(e) => handleToggleSelectAll(e.target.checked)}
+                  />
+                  Select All
+                </label>
+                <span id="selectedItemsCount">
+                  {selectedQty} item(s) selected
+                </span>
+              </div>
+              <div className="st-cart-footer-bottom">
+                <div>
+                  Total Payment
+                  <strong id="cartTotal">
+                    ₱
+                    {selectedTotal.toLocaleString('en-PH', {
+                      maximumFractionDigits: 2,
+                    })}
+                  </strong>
+                </div>
+                <button
+                  className="st-checkout"
+                  id="checkoutButton"
+                  type="button"
+                  disabled={selectedItems.length === 0}
+                  onClick={handleCheckout}
+                >
+                  Check Out ({selectedQty})
+                </button>
+              </div>
+              <p className="st-checkout-note">
+                Demo cart only. No actual payment will be processed.
+              </p>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {toast && (
+        <div className="st-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
