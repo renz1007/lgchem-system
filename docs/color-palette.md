@@ -1,4 +1,4 @@
-# LG CHEM Management System — Color Palette Documentation
+# LGChem Management System — Color Palette Documentation
 
 Reference of the current CSS color tokens across all pages in the repository, plus the recommended unified token set for `assets/styles/variables.css`.
 
@@ -113,7 +113,7 @@ Applies to `pages/admin/index.html`, `pages/accounting/`, `pages/sales/`, `pages
 
 1. **Legacy green palette on 3 Calendar pages:**
    - `pages/admin/calendar.html`, `pages/accounting/calendar.html`, and `pages/after-sales/calendar.html` still use an older green palette (`#075C3B` primary, `#043B2B` deep, `#DCEBE2` mint, `#EDF2EE` page, `#20352A` ink; dark mode `#168052` / `#B5DFC8`).
-   - Meanwhile, `pages/sales/calendar.html` and `pages/credit-collection/calendar.html` already use the standard LG CHEM Cherry Red palette (`#D20A2E` / `#A30824`).
+   - Meanwhile, `pages/sales/calendar.html` and `pages/credit-collection/calendar.html` already use the standard LGChem Cherry Red palette (`#D20A2E` / `#A30824`).
 2. **Misleading CSS variable names:**
    - Most dashboards still name the cherry red primary `--green` and pale rose surface `--mint`, while `documents.html` and `login-history.html` use `--red` and `--pale`, and `index.html` uses `--cherry`.
 3. **Recommended unified tokens for `assets/styles/variables.css`:**

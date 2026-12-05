@@ -337,7 +337,7 @@ function viewAnnouncement(id) {
 
     const detailHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(item.title)} - LG CHEM Announcement</title>
+<title>${escapeHtml(item.title)} - LGChem Announcement</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:25px;background:#FFF4F6;color:#3D1721;font:15px/1.6 Arial,sans-serif}
 .wrap{max-width:1000px;margin:auto}.top{background:linear-gradient(120deg,#8F0621,#D20A2E);color:white;padding:25px;border-radius:12px 12px 0 0}
@@ -356,7 +356,7 @@ function viewAnnouncement(id) {
     .modal-actions button{flex:1 1 100%}
 body{padding:10px}.meta{grid-template-columns:1fr}.panel{padding:16px}}
 </style></head><body><main class="wrap">
-<header class="top"><small>LG CHEM TRADING AND MANUFACTURING · COMPANY ANNOUNCEMENT</small><h1>${escapeHtml(item.title)}</h1></header>
+<header class="top"><small>LGChem TRADING &amp; MANUFACTURING · COMPANY ANNOUNCEMENT</small><h1>${escapeHtml(item.title)}</h1></header>
 <section class="panel">
 <div class="tags"><span class="tag">${escapeHtml((item.priority || 'normal').toUpperCase())}</span><span class="tag">${escapeHtml((item.status || 'draft').toUpperCase())}</span></div>
 <div class="meta">

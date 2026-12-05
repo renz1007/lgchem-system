@@ -159,7 +159,7 @@ function printIdCard(savedProfile=null){
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LG CHEM Employee ID - ${safeID}</title>
+<title>LGChem Employee ID - ${safeID}</title>
 <style>
  @page{size:A4 landscape;margin:10mm}
  *{box-sizing:border-box}
@@ -212,8 +212,8 @@ function printIdCard(savedProfile=null){
   <section class="id-card front" aria-label="Front of employee ID">
    <div class="card-content">
     <div class="brand-row">
-     <img class="brand-logo" src="${companyLogo}" alt="LG CHEM FIRE PRO logo">
-     <div class="brand-copy"><div class="brand-name">LG CHEM</div><div class="brand-sub">TRADING &amp; MANUFACTURING SERVICES</div></div>
+     <img class="brand-logo" src="${companyLogo}" alt="LGChem FIRE PRO logo">
+     <div class="brand-copy"><div class="brand-name">LGChem</div><div class="brand-sub">TRADING &amp; MANUFACTURING</div></div>
     </div>
     <div class="slogan">Your Partner in Fire Safety Solutions</div>
     <div class="front-layout">
@@ -233,8 +233,8 @@ function printIdCard(savedProfile=null){
   <section class="id-card back" aria-label="Back of employee ID">
    <div class="card-content">
     <div class="back-brand-row">
-     <img class="brand-logo" src="${companyLogo}" alt="LG CHEM FIRE PRO logo">
-     <div class="brand-copy"><div class="brand-name">LG CHEM</div><div class="brand-sub">TRADING &amp; MANUFACTURING SERVICES</div></div>
+     <img class="brand-logo" src="${companyLogo}" alt="LGChem FIRE PRO logo">
+     <div class="brand-copy"><div class="brand-name">LGChem</div><div class="brand-sub">TRADING &amp; MANUFACTURING</div></div>
      <div class="back-heading">EMPLOYEE<br>ID CARD</div>
     </div>
     <div class="back-slogan">Your Partner in Fire Safety Solutions</div>
@@ -245,7 +245,7 @@ function printIdCard(savedProfile=null){
     </div>
     <div class="company-heading">Company Information</div>
     <div class="company-info">
-     <strong>LG CHEM Trading &amp; Manufacturing Services</strong><br>
+     <strong>LGChem Trading &amp; Manufacturing</strong><br>
      ${escapeHTML(companyAddress)}<br>
      Email: ${escapeHTML(companyEmail)} &nbsp;|&nbsp; Contact: ${escapeHTML(companyPhone)}
     </div>

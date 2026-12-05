@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LG CHEM Management System — Portal Navigation Registry
+   LGChem Management System — Portal Navigation Registry
    Single source of truth for workspace & division navigation across portals.
    ========================================================================== */
 

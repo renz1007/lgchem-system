@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LG CHEM Management System — OOP Dashboard Shell Components
+   LGChem Management System — OOP Dashboard Shell Components
    Reusable Topbar, Sidebar, and Footer components mounted synchronously
    across all internal portals (admin, accounting, sales, after-sales,
    credit-collection) to enforce DRY layout markup.
@@ -43,7 +43,7 @@ class TopbarComponent extends BaseComponent {
         <i class="fa-solid fa-bars"></i>
     </button>
 
-    <div class="brand">LG CHEM <span>Trading and Manufacturing</span></div>
+    <div class="brand">LGChem <span>Trading &amp; Manufacturing</span></div>
     <div class="system-name">Management System</div>
 
     <div class="top-actions">
@@ -126,7 +126,7 @@ class SidebarComponent extends BaseComponent {
         return `
 <aside class="sidebar" id="sidebar">
     <div class="school">
-        <strong>LG CHEM</strong>
+        <strong>LGChem</strong>
         <div class="system">Management System</div>
     </div>
 ${this.renderWorkspaceNav()}
@@ -136,7 +136,7 @@ ${this.renderDivisionsNav()}
 }
 
 class FooterComponent extends BaseComponent {
-    constructor(companyName = 'LG CHEM Trading and Manufacturing. All rights reserved.') {
+    constructor(companyName = 'LGChem Trading & Manufacturing. All rights reserved.') {
         super();
         this.companyName = companyName;
     }

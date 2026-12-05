@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions and repository conventions for AI coding agents working in **LG CHEM Trading & Manufacturing — Management System**.
+Instructions and repository conventions for AI coding agents working in **LGChem Trading & Manufacturing — Management System**.
 
 ## Project Overview
 

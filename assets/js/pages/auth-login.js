@@ -76,7 +76,7 @@ function setMode(mode) {
 
   $("heading").textContent = isLogin ? "Welcome back" : "Create your account";
   $("subheading").textContent = isLogin
-    ? "Sign in to continue to the LG CHEM Management System."
+    ? "Sign in to continue to the LGChem Management System."
     : "Register an account to request access to the system.";
 
   clearMessage();

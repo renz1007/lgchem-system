@@ -1549,7 +1549,7 @@ function exportCalendarPDF() {
     doc.setFontSize(19);
     doc.setFont('helvetica', 'bold');
 
-    doc.text('LG CHEM TRADING AND MANUFACTURING', 14, 15);
+    doc.text('LGChem TRADING & MANUFACTURING', 14, 15);
 
     doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
@@ -1711,7 +1711,7 @@ function exportCalendarPDF() {
         doc.setTextColor(110, 120, 115);
 
         doc.text(
-            'LG CHEM Trading and Manufacturing | Confidential Company Report',
+            'LGChem Trading & Manufacturing | Confidential Company Report',
             14,
             202
         );

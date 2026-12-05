@@ -1,6 +1,6 @@
-# LG CHEM Trading & Manufacturing — Management System
+# LGChem Trading & Manufacturing — Management System
 
-A web-based business management system and fire safety product storefront for **LG CHEM Trading and Manufacturing Services** (Alabang, Muntinlupa City, Metro Manila, Philippines).
+A web-based business management system and fire safety product storefront for **LGChem Trading and Manufacturing** (Alabang, Muntinlupa City, Metro Manila, Philippines).
 
 The platform brings together a public company website, an e-commerce fire-safety catalog, role-based authentication, an executive admin portal, and dedicated departmental workspaces for **Accounting**, **Sales**, **After-Sales**, and **Credit & Collection**.
 
@@ -194,9 +194,9 @@ Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.git
 
 ## Contact
 
-### LG CHEM Trading and Manufacturing Company
+### LGChem Trading & Manufacturing
 
 - Address: West Service Road, Alabang, Muntinlupa City, Metro Manila, Philippines
 - Email: `lgchemt@gmail.com`
 - Phone: `0917 133 3207`
-- Facebook: [LG CHEM Trading](https://www.facebook.com/lgchemTrading/)
+- Facebook: [LGChem Trading](https://www.facebook.com/lgchemTrading/)
