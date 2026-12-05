@@ -4,7 +4,7 @@ A web-based business management system and fire safety product storefront for **
 
 The platform brings together a public company website, an e-commerce fire-safety catalog, role-based authentication, an executive admin portal, and dedicated departmental workspaces for **Accounting**, **Sales**, **After-Sales**, and **Credit & Collection**.
 
-> **Project Status:** Frontend prototype (static HTML/CSS/JavaScript). Data is currently persisted client-side in browser storage (`localStorage`, `sessionStorage`, and `IndexedDB`) while backend/MySQL integration and several sub-module views are in progress.
+> **Project Status:** Frontend prototype (modular HTML5, external CSS3, and vanilla ES6+ JavaScript with a shared OOP dashboard shell). Data is currently persisted client-side in browser storage (`localStorage`, `sessionStorage`, and `IndexedDB`) while backend/MySQL integration and several sub-module views are in progress.
 
 ---
 
@@ -31,7 +31,7 @@ The platform brings together a public company website, an e-commerce fire-safety
 
 ### Departmental Workspaces (`pages/`)
 
-Each department portal provides a unified workspace (`index.html`, `attendance.html`, `documents.html`, `calendar.html`, `profile.html`, Light/Dark theme toggle, and live info widgets) plus specialized sub-modules:
+Each department portal shares a unified OOP dashboard shell (`assets/js/components/dashboard-shell.js` + `assets/styles/layout.css`), standard workspace views (`index.html`, `attendance.html`, `documents.html`, `calendar.html`, `profile.html`), light/dark theme persistence, and live info widgets, plus specialized sub-modules:
 
 #### Accounting (`pages/accounting/`)
 
@@ -64,7 +64,7 @@ Each department portal provides a unified workspace (`index.html`, `attendance.h
 
 ## Project Structure
 
-All project directories and files follow strict lowercase **`kebab-case`**, with `index.html` at the project root as the main entry point, secondary views grouped under `pages/`, and static assets organized under `assets/`.
+All project directories and files follow strict lowercase **`kebab-case`**, with `index.html` at the project root as the main entry point, secondary views grouped under `pages/`, and extracted styles, OOP scripts, and images organized under `assets/`.
 
 ```text
 lg-chem-system/
@@ -79,6 +79,18 @@ lg-chem-system/
 │   ├── sales/                   # Sales workspace & 10 sales sub-team modules
 │   └── store/                   # Public e-commerce fire safety storefront
 ├── assets/
+│   ├── styles/
+│   │   ├── reset.css            # Base reset & global defaults
+│   │   ├── variables.css        # Brand color tokens & dark-mode variables
+│   │   ├── layout.css           # Unified topbar, sidebar, footer & responsive layout
+│   │   ├── components.css       # Shared UI component styles
+│   │   └── pages/               # Page-specific stylesheets (13 modules)
+│   ├── js/
+│   │   ├── components/
+│   │   │   ├── portal-config.js     # Central workspace & division navigation registry
+│   │   │   └── dashboard-shell.js   # OOP Topbar, Sidebar, Footer & PathResolver shell
+│   │   ├── pages/               # Page-specific scripts (13 modules)
+│   │   └── utils/               # Shared helper utilities
 │   └── images/
 │       ├── brand/               # Company logo & banner
 │       └── products/
@@ -87,16 +99,21 @@ lg-chem-system/
 │           ├── fire-and-smoke-detection/
 │           ├── safety-and-ppe/
 │           └── services/
-├── docs/                        # Project notes and documentation
-└── tools/                       # Local installers (MySQL 8.0 Web Community installer for planned DB backend)
+├── docs/
+│   ├── color-palette.md         # Cross-portal color token documentation
+│   └── notes.txt                # Planned backend & feature notes
+├── AGENTS.md                    # Repository conventions for AI coding agents
+└── README.md
 ```
 
 ---
 
-## Tech Stack & External Services
+## Architecture & Tech Stack
 
-- **Frontend:** Vanilla HTML5, CSS3 (with light/dark theme persistence via `lgchem_theme`), and JavaScript (ES6+)
-- **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB`
+- **Frontend:** Vanilla HTML5, modular external CSS3 (`assets/styles/`), and ES6+ JavaScript (`assets/js/`)
+- **OOP Dashboard Shell:** `PortalConfig` (`assets/js/components/portal-config.js`) and `DashboardShell` (`assets/js/components/dashboard-shell.js`) synchronously mount the Topbar, Sidebar, and Footer on every internal portal via `<body data-portal="..." data-page="...">` and `[data-shell="..."]` mount targets
+- **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/color-palette.md`
+- **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`)
 - **CDN Libraries:**
   - [Font Awesome 6.7.2](https://fontawesome.com/) — UI iconography
   - [jsPDF 2.5.2](https://github.com/parallax/jsPDF) & [jsPDF-AutoTable 3.8.4](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF export support
@@ -105,7 +122,7 @@ lg-chem-system/
   - [Open-Meteo API](https://open-meteo.com/) — Live Alabang, Muntinlupa weather and 5-day forecast
   - [rss2json](https://rss2json.com/) + Google News RSS — Daily Philippine fire incident and safety news
   - Google Maps Embed — Company location map
-- **Planned Database:** MySQL 8.0 (`tools/mysql-installer-web-community-8.0.46.0.msi`)
+- **Planned Database:** MySQL 8.0 (installer hosted externally; see [Database Tooling](#database-tooling-mysql-80))
 
 ---
 
@@ -113,9 +130,21 @@ lg-chem-system/
 
 No build step or package installation is required to preview the prototype.
 
-### Option 1: Open directly in a browser
+### Option 1: Run with a local HTTP server (recommended)
 
-Open any entry page directly from the repository:
+Serving the directory over HTTP avoids browser `file://` restrictions on storage, URL resolution, and embedded resources:
+
+```bash
+# Using Python 3
+python -m http.server 8000
+
+# Or using Node.js
+npx serve .
+```
+
+Then open `http://localhost:8000/` in your browser.
+
+### Option 2: Open directly in a browser
 
 - Public homepage: `index.html`
 - Product storefront: `pages/store/index.html`
@@ -127,25 +156,18 @@ Open any entry page directly from the repository:
   - `pages/after-sales/index.html`
   - `pages/credit-collection/index.html`
 
-### Option 2: Run with a local HTTP server (recommended)
+### Database Tooling (MySQL 8.0)
 
-Serving the directory over HTTP avoids browser `file://` restrictions on storage and embedded resources:
+Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.gitignore` to keep repository clones fast and within GitHub file size limits. Download the MySQL 8.0 Web Community installer from either source below:
 
-```bash
-# Using Python 3
-python -m http.server 8000
-
-# Or using Node.js
-npx serve .
-```
-
-Then visit `http://localhost:8000/` in your browser.
+- **Team Shared Google Drive:** `TODO: add shared Google Drive link for mysql-installer-web-community-8.0.46.0.msi`
+- **Official MySQL Download:** [MySQL Community Downloads — MySQL Installer for Windows](https://dev.mysql.com/downloads/installer/)
 
 ---
 
 ## Demo Accounts
 
-> **Security Notice:** Credentials in `pages/auth/login.html` are hardcoded for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
+> **Security Notice:** Credentials in `assets/js/pages/auth-login.js` (used by `pages/auth/login.html`) are hardcoded for local UI demonstration only and must be replaced with server-side authentication and password hashing before any production deployment.
 
 | Role                | Username     | Password        |
 | :------------------ | :----------- | :-------------- |
