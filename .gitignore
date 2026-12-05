@@ -1,3 +1,7 @@
+# Binary installers (host externally, e.g. shared Google Drive)
+tools/*.msi
+tools/*.exe
+
 # Environment & secrets
 .env
 .env.*
