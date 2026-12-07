@@ -28,7 +28,10 @@
   letter-spacing: -0.5px;
   color: #a30824;
   white-space: nowrap;
-  line-height: 1.2;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .topbar .brand span,
@@ -37,10 +40,27 @@
 }
 
 .topbar .system-name {
-  margin-left: 5px;
-  font-size: 14px;
-  font-weight: 650;
+  margin-left: 0;
+  font-size: 17px;
+  font-weight: 750;
   white-space: nowrap;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar .system-divider {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  border-radius: 2px;
+  background: #f0c5d0;
+  flex-shrink: 0;
+}
+
+body.dark .topbar .system-divider {
+  background: #56303a;
 }
 
 .topbar .top-actions {
@@ -64,11 +84,18 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: filter 0.15s ease, background 0.15s ease;
+  transition: filter var(--duration-fast, 0.15s) ease,
+    background var(--duration-fast, 0.15s) ease,
+    transform var(--duration-fast, 0.15s) var(--ease-out-smooth, ease);
 }
 
 .topbar .icon-btn:hover {
   filter: brightness(0.94);
+  transform: translateY(-1px);
+}
+
+.topbar .icon-btn:active {
+  transform: scale(0.95);
 }
 
 .topbar .profile-container {
@@ -88,10 +115,13 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   z-index: 999;
   overflow: hidden;
+  transform-origin: top right;
 }
 
 .topbar .profile-dropdown.show {
   display: block;
+  animation: lgchemPopIn var(--duration-fast, 160ms) var(--ease-out-smooth, ease)
+    both;
 }
 
 .topbar .dropdown-item {
@@ -116,6 +146,133 @@
 
 .topbar .logout-btn {
   color: #d20a2e;
+}
+
+.topbar .user-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid #f0c5d0;
+  border-radius: 999px;
+  background: #fff4f6;
+  color: #3d1721;
+  cursor: pointer;
+  transition: background var(--duration-fast, 160ms) ease,
+    border-color var(--duration-fast, 160ms) ease,
+    transform var(--duration-fast, 160ms) ease;
+}
+
+.topbar .user-pill-btn:hover {
+  background: #fbe1e7;
+  border-color: #d20a2e;
+}
+
+.topbar .user-pill-btn:active {
+  transform: scale(0.98);
+}
+
+.topbar .user-pill-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d20a2e;
+  color: #ffffff;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.topbar .user-pill-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  text-align: left;
+  max-width: 150px;
+}
+
+.topbar .user-pill-meta strong {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.topbar .user-pill-meta small {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #a30824;
+}
+
+.topbar .user-pill-caret {
+  font-size: 10px;
+  color: #8c6872;
+}
+
+.topbar .dropdown-user-header {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f0c5d0;
+  background: #fff4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topbar .dropdown-user-header strong {
+  font-size: 13px;
+  color: #3d1721;
+}
+
+.topbar .dropdown-user-header small {
+  font-size: 11px;
+  color: #8c6872;
+}
+
+body.dark .topbar .user-pill-btn {
+  background: #351820;
+  border-color: #56303a;
+  color: #fff0f3;
+}
+
+body.dark .topbar .user-pill-btn:hover {
+  background: #47202b;
+  border-color: #b80a29;
+}
+
+body.dark .topbar .user-pill-meta small {
+  color: #ffc1d0;
+}
+
+body.dark .topbar .dropdown-user-header {
+  background: #351820;
+  border-bottom-color: #56303a;
+}
+
+body.dark .topbar .dropdown-user-header strong {
+  color: #fff0f3;
+}
+
+body.dark .topbar .dropdown-user-header small {
+  color: #d9a8b4;
+}
+
+@media (max-width: 640px) {
+  .topbar .user-pill-meta,
+  .topbar .user-pill-caret {
+    display: none;
+  }
+
+  .topbar .user-pill-btn {
+    padding: 4px;
+  }
 }
 
 /* SIDEBAR */

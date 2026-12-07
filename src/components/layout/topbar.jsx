@@ -7,6 +7,7 @@ import {
 } from '@/utils/auth-session';
 
 export function Topbar({
+  portalName,
   profilePath,
   isSidebarExpanded,
   onToggleSidebar,
@@ -16,6 +17,10 @@ export function Topbar({
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
   const navigate = useNavigate();
+  const currentUser = getCurrentUser();
+  const displayName =
+    currentUser?.name || currentUser?.username || 'Guest User';
+  const displayRole = currentUser?.role || 'guest';
 
   useEffect(() => {
     function handleDocumentClick(event) {
@@ -65,7 +70,10 @@ export function Topbar({
       <div className="brand">
         LGChem <span>Trading &amp; Manufacturing</span>
       </div>
-      <div className="system-name">Management System</div>
+      <div className="system-name">
+        <span className="system-divider" aria-hidden="true" />
+        <span>{portalName || 'Management System'}</span>
+      </div>
 
       <div className="top-actions">
         <button
@@ -81,7 +89,7 @@ export function Topbar({
 
         <div className="profile-container" ref={profileRef}>
           <button
-            className="icon-btn"
+            className="user-pill-btn"
             id="profileButton"
             type="button"
             aria-label="Profile"
@@ -92,13 +100,26 @@ export function Topbar({
               setIsProfileOpen((prev) => !prev);
             }}
           >
-            <i className="fa-solid fa-user" />
+            <span className="user-pill-avatar">
+              <i className="fa-solid fa-user" />
+            </span>
+            <span className="user-pill-meta">
+              <strong>{displayName}</strong>
+              <small>{displayRole}</small>
+            </span>
+            <i className="fa-solid fa-chevron-down user-pill-caret" />
           </button>
 
           <div
             className={`profile-dropdown${isProfileOpen ? ' show' : ''}`}
             id="profileDropdown"
           >
+            <div className="dropdown-user-header">
+              <strong>{displayName}</strong>
+              <small>
+                @{currentUser?.username || 'guest'} · {displayRole}
+              </small>
+            </div>
             <Link
               to={profilePath}
               className="dropdown-item"

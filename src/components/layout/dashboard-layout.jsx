@@ -78,6 +78,7 @@ export function DashboardLayout({ portalKey }) {
   return (
     <RequireRole portalKey={portalKey}>
       <Topbar
+        portalName={portalConfig.name}
         profilePath={portalConfig.profilePath}
         isSidebarExpanded={isSidebarExpanded}
         onToggleSidebar={handleToggleSidebar}
