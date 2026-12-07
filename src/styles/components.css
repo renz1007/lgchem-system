@@ -134,3 +134,54 @@
   background: var(--color-primary-dark);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   Global Motion, Route Entry & Accessibility
+   ========================================================================== */
+
+@keyframes lgchemFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lgchemPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.main > *:not(.footer) {
+  animation: lgchemFadeSlideUp var(--duration-normal, 260ms)
+    var(--ease-out-smooth, ease) both;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

@@ -15,6 +15,10 @@
   --color-border: #f0c5d0;
   --color-danger: #b42318;
   --shadow-card: 0 3px 12px rgba(74, 0, 0, 0.1);
+  --shadow-card-hover: 0 10px 26px rgba(143, 7, 31, 0.14);
+  --ease-out-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 260ms;
 }
 
 body.dark {
@@ -25,5 +29,6 @@ body.dark {
   --color-bg-card: #29151b;
   --color-text-primary: #fff0f3;
   --color-text-muted: #d9a8b4;
+  --border-subtle: #56303a;
   --color-border: #56303a;
 }
