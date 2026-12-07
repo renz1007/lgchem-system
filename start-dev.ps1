@@ -3,28 +3,23 @@
     Starts the LGChem React + Vite dev server and opens selected app pages in the browser.
 
 .DESCRIPTION
-    By default (or with -All), starts `npm run dev` (if not already running) and opens
-    all main pages across the system (entry pages + all 6 role pages):
+    By default, starts `npm run dev` (if not already running) and opens the
+    unauthenticated entry pages:
       - /                   (Company Webpage)
       - /store              (E-Commerce Storefront)
       - /login              (Portal Login)
-      - /customer           (Customer Portal)
-      - /admin              (Admin Portal)
-      - /accounting         (Accounting Portal)
-      - /sales              (Sales Portal)
-      - /after-sales        (After-Sales Portal)
-      - /credit-collection  (Credit & Collection Portal)
 
-    Pass -Roles to open only the 6 role pages, or pass specific switches to open
-    only those pages.
+    Pass -Roles to open the 6 role pages (/customer, /admin, /accounting,
+    /sales, /after-sales, /credit-collection) or -All to open all 9 pages
+    (best used after signing in with "Remember me" enabled).
 
 .EXAMPLE
     ./start-dev.ps1
-    Starts the dev server and opens all 9 pages (entry + all role pages).
+    Starts the dev server and opens /, /store, and /login.
 
 .EXAMPLE
-    ./start-dev.ps1 -Roles
-    Opens only the 6 role pages (/customer, /admin, /accounting, /sales, /after-sales, /credit-collection).
+    ./start-dev.ps1 -Roles -NoServer
+    Opens the 6 role pages against an already-running dev server.
 
 .EXAMPLE
     ./start-dev.ps1 -Web -Store
@@ -88,7 +83,7 @@ $routes = New-Object System.Collections.Generic.List[string]
 
 $hasSpecificSwitch = $Roles -or $Web -or $Store -or $Internal -or $Admin -or $Login -or $Accounting -or $Sales -or $AfterSales -or $Credit -or $Customer
 
-if ($All -or -not $hasSpecificSwitch) {
+if ($All) {
     $routes.Add('/')
     $routes.Add('/store')
     $routes.Add('/login')
@@ -98,6 +93,10 @@ if ($All -or -not $hasSpecificSwitch) {
     $routes.Add('/sales')
     $routes.Add('/after-sales')
     $routes.Add('/credit-collection')
+} elseif (-not $hasSpecificSwitch) {
+    $routes.Add('/')
+    $routes.Add('/store')
+    $routes.Add('/login')
 } else {
     if ($Roles) {
         $routes.Add('/customer')
