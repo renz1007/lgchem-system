@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import {
+  DEPARTMENT_SCHEMAS,
+  createDepartmentRecord,
+  deleteDepartmentRecord,
+  exportDepartmentRecordsCsv,
+  updateDepartmentRecord,
+} from '@/services/department-records-service';
+import { isApiConfigured } from '@/services/api-client';
+
+function formatAmount(value) {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+  }).format(Number(value || 0));
+}
+
+export function DepartmentCrudPanel({
+  portalKey,
+  divisionTitle = null,
+  records,
+  onRecordsChange,
+}) {
+  const schema = DEPARTMENT_SCHEMAS[portalKey] || DEPARTMENT_SCHEMAS.accounting;
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [busy, setBusy] = useState(false);
+
+  // Create form state
+  const [title, setTitle] = useState('');
+  const [referenceNo, setReferenceNo] = useState('');
+  const [category, setCategory] = useState(schema.categories[0]);
+  const [amount, setAmount] = useState('');
+  const [status, setStatus] = useState(schema.statuses[0]);
+  const [recordDate, setRecordDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [notes, setNotes] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return records.filter((rec) => {
+      const hay = [rec.title, rec.referenceNo, rec.category, rec.division, rec.notes]
+        .join(' ')
+        .toLowerCase();
+      return (
+        (!q || hay.includes(q)) &&
+        (statusFilter === 'all' || rec.status === statusFilter)
+      );
+    });
+  }, [records, search, statusFilter]);
+
+  async function handleCreate(event) {
+    event.preventDefault();
+    if (!title.trim() || busy) return;
+    setBusy(true);
+    try {
+      const created = await createDepartmentRecord(portalKey, {
+        title,
+        referenceNo,
+        category,
+        division: divisionTitle || '',
+        amount: Number(amount || 0),
+        status,
+        recordDate,
+        notes,
+      });
+      onRecordsChange([created, ...records]);
+      setTitle('');
+      setReferenceNo('');
+      setAmount('');
+      setNotes('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStatusChange(id, nextStatus) {
+    const updated = await updateDepartmentRecord(portalKey, id, {
+      status: nextStatus,
+    });
+    if (!updated) return;
+    onRecordsChange(records.map((r) => (r.id === id ? updated : r)));
+  }
+
+  async function handleDelete(id) {
+    if (!window.confirm(`Delete this ${schema.entityLabel.toLowerCase()}?`)) {
+      return;
+    }
+    await deleteDepartmentRecord(portalKey, id);
+    onRecordsChange(records.filter((r) => r.id !== id));
+  }
+
+  return (
+    <section className="dept-card" aria-label={schema.label}>
+      <div className="dept-header">
+        <h3>
+          <i className="fa-solid fa-database" /> {schema.label}
+          {divisionTitle ? ` — ${divisionTitle}` : ''}
+        </h3>
+        <span className="dept-mode-badge">
+          <i className="fa-solid fa-plug" />
+          {isApiConfigured() ? 'REST API Connected' : 'Local Demo Store (API-Ready)'}
+        </span>
+      </div>
+
+      <form onSubmit={handleCreate}>
+        <div className="dept-form-grid">
+          <div className="dept-field">
+            <label htmlFor="deptTitle">Title / Client</label>
+            <input
+              id="deptTitle"
+              type="text"
+              placeholder={`New ${schema.entityLabel}`}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="dept-field">
+            <label htmlFor="deptRef">Reference No.</label>
+            <input
+              id="deptRef"
+              type="text"
+              placeholder="REF-2026-001"
+              value={referenceNo}
+              onChange={(e) => setReferenceNo(e.target.value)}
+            />
+          </div>
+          <div className="dept-field">
+            <label htmlFor="deptCat">Category</label>
+            <select
+              id="deptCat"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {schema.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="dept-field">
+            <label htmlFor="deptAmount">Amount (PHP)</label>
+            <input
+              id="deptAmount"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </div>
+          <div className="dept-field">
+            <label htmlFor="deptStatus">Status</label>
+            <select
+              id="deptStatus"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              {schema.statuses.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="dept-field">
+            <label htmlFor="deptDate">Date</label>
+            <input
+              id="deptDate"
+              type="date"
+              value={recordDate}
+              onChange={(e) => setRecordDate(e.target.value)}
+              required
+            />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+          <input
+            type="text"
+            placeholder="Optional notes..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: 200,
+              padding: '8px 10px',
+              borderRadius: 8,
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-bg-page)',
+              color: 'var(--color-text-primary)',
+              fontSize: 13,
+            }}
+          />
+          <button type="submit" className="dept-btn" disabled={busy}>
+            <i className="fa-solid fa-plus" /> Add {schema.entityLabel}
+          </button>
+        </div>
+      </form>
+
+      <div className="dept-toolbar">
+        <input
+          type="search"
+          placeholder="Search title, reference, or notes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ flex: 1, minWidth: 200 }}
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="all">All Statuses</option>
+          {schema.statuses.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="dept-btn dept-btn-soft"
+          onClick={() => exportDepartmentRecordsCsv(portalKey, filtered)}
+        >
+          <i className="fa-solid fa-download" /> Export CSV
+        </button>
+      </div>
+
+      <div className="dept-table-wrap">
+        <table className="dept-table">
+          <thead>
+            <tr>
+              <th>Ref #</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="dept-empty">
+                  No matching {schema.entityLabel.toLowerCase()}s found.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((rec) => (
+                <tr key={rec.id}>
+                  <td>{rec.referenceNo || '—'}</td>
+                  <td>
+                    <strong>{rec.title}</strong>
+                    {rec.notes && (
+                      <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+                        {rec.notes}
+                      </div>
+                    )}
+                  </td>
+                  <td>{rec.category}</td>
+                  <td>{formatAmount(rec.amount)}</td>
+                  <td>{rec.recordDate}</td>
+                  <td>
+                    <select
+                      aria-label={`Status for ${rec.title}`}
+                      value={rec.status}
+                      onChange={(e) => handleStatusChange(rec.id, e.target.value)}
+                    >
+                      {schema.statuses.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="dept-btn dept-btn-danger"
+                      onClick={() => handleDelete(rec.id)}
+                      aria-label={`Delete ${rec.title}`}
+                    >
+                      <i className="fa-solid fa-trash" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

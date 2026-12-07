@@ -3,7 +3,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DashboardView,
+  DepartmentDashboardPage,
   DivisionDashboardView,
   DocumentsView,
   ProfileView,
@@ -22,9 +22,9 @@ export function renderAccountingRoutes() {
       <Route
         index
         element={
-          <DashboardView
+          <DepartmentDashboardPage
+            portalKey="accounting"
             portalSubtitle="Accounting Department Dashboard"
-            canManageAnnouncements={false}
           />
         }
       />

@@ -35,3 +35,9 @@ export const DivisionDashboardView = lazy(() =>
     default: m.DivisionDashboardView,
   }))
 );
+
+export const DepartmentDashboardPage = lazy(() =>
+  import('@/pages/shared/department-dashboard-page').then((m) => ({
+    default: m.DepartmentDashboardPage,
+  }))
+);

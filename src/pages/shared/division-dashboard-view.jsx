@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { DashboardView } from './dashboard-view';
+import { DepartmentDashboardPage } from './department-dashboard-page';
 
 export function DivisionDashboardView({
   portalName,
@@ -7,6 +7,7 @@ export function DivisionDashboardView({
   groupTitle,
   divisionTitle,
 }) {
+  const portalKey = portalBasePath.replace(/^\//, '');
   return (
     <div>
       <div
@@ -55,9 +56,10 @@ export function DivisionDashboardView({
         </div>
       </div>
 
-      <DashboardView
+      <DepartmentDashboardPage
+        portalKey={portalKey}
         portalSubtitle={`${divisionTitle} — ${groupTitle}`}
-        canManageAnnouncements={false}
+        divisionTitle={divisionTitle}
       />
     </div>
   );

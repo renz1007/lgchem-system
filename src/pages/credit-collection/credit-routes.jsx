@@ -3,7 +3,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DashboardView,
+  DepartmentDashboardPage,
   DivisionDashboardView,
   DocumentsView,
   ProfileView,
@@ -22,9 +22,9 @@ export function renderCreditRoutes() {
       <Route
         index
         element={
-          <DashboardView
+          <DepartmentDashboardPage
+            portalKey="credit-collection"
             portalSubtitle="Credit & Collection Department Dashboard"
-            canManageAnnouncements={false}
           />
         }
       />

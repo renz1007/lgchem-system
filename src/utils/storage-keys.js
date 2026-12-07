@@ -26,6 +26,7 @@ export const STORAGE_KEYS = Object.freeze({
   CALENDAR_RECORDS: 'lgchem_calendar_records',
   ID_REGISTER: 'lgchem_id_register',
   ADMIN_PROFILE: 'lgchem_admin_profile',
+  DEPARTMENT_RECORDS: 'lgchem_department_records_v1',
 });
 
 export const INDEXED_DB = Object.freeze({

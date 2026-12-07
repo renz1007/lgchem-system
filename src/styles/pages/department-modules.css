@@ -1,0 +1,236 @@
+/* ==========================================================================
+   LGChem Management System — Department Workflow & Chart Styles (Scoped)
+   ========================================================================== */
+
+.dept-module {
+  max-width: 1500px;
+  margin: 18px auto 0;
+  display: grid;
+  gap: 16px;
+}
+
+.dept-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.dept-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dept-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dept-header h3 i {
+  color: var(--color-primary);
+}
+
+.dept-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-primary-tint, #fbe1e7);
+  color: var(--color-primary-dark, #8f071f);
+}
+
+.dept-period-tabs {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dept-tab-btn {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-primary);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dept-tab-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.dept-summary-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.dept-pie-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.dept-pie-total {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-primary-dark, #8f071f);
+}
+
+.dept-legend {
+  display: grid;
+  gap: 8px;
+}
+
+.dept-legend-item {
+  display: grid;
+  grid-template-columns: 14px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.dept-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.dept-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dept-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dept-field label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.dept-field input,
+.dept-field select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.dept-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.dept-toolbar input,
+.dept-toolbar select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.dept-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dept-btn-soft {
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+}
+
+.dept-btn-danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.dept-table-wrap {
+  overflow-x: auto;
+}
+
+.dept-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dept-table th,
+.dept-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.dept-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.dept-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--color-text-muted);
+}
+
+body.dark .dept-mode-badge {
+  background: rgba(210, 10, 46, 0.22);
+  color: #ffb3c1;
+}
+
+body.dark .dept-pie-total {
+  color: #ff8fa3;
+}
+
+@media (max-width: 760px) {
+  .dept-summary-layout {
+    grid-template-columns: 1fr;
+  }
+}
