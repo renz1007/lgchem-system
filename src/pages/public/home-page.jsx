@@ -1,58 +1,97 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  BellRing,
+  Camera,
+  Eye,
+  Flame,
+  FlameKindling,
+  HardHat,
+  Menu,
+  Moon,
+  RefreshCw,
+  Shield,
+  Sun,
+  Target,
+} from 'lucide-react';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/homepage.css';
 
 const SERVICES = [
   {
-    icon: '🧯',
+    Icon: Flame,
     title: 'Fire Extinguisher',
     description:
       'Fire extinguisher products and solutions to support preparedness and first response.',
   },
   {
-    icon: '🔥',
+    Icon: FlameKindling,
     title: 'Fire Suppression',
     description:
       'Fire suppression solutions designed to help protect critical spaces and equipment.',
   },
   {
-    icon: '🔔',
+    Icon: BellRing,
     title: 'Fire Alarm System',
     description:
       'Fire alarm system solutions that help provide timely alerts and improve emergency awareness.',
   },
   {
-    icon: '📹',
+    Icon: Camera,
     title: 'CCTV & Emergency System',
     description:
       'Monitoring and emergency system solutions that support facility safety and security.',
   },
   {
-    icon: '🛠️',
+    Icon: RefreshCw,
     title: 'Refilling & Recharging Services',
     description:
       'Refilling and recharging services to help keep fire extinguishers ready for use.',
   },
   {
-    icon: '🦺',
+    Icon: HardHat,
     title: 'Safety Equipment & PPE',
     description:
       'Safety equipment and personal protective equipment for workplace protection.',
   },
 ];
 
+function readHomeTheme() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.HOME_THEME) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isDark, setIsDark] = useState(readHomeTheme);
   const year = new Date().getFullYear();
+
+  function toggleTheme() {
+    setIsDark((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(STORAGE_KEYS.HOME_THEME, next ? 'true' : 'false');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   function closeMenu() {
     setMenuOpen(false);
   }
 
   return (
-    <div className="homepage-page">
+    <div className={`homepage-page${isDark ? ' dark' : ''}`}>
       <div className="hp-topbar">
-        <span>🔥 Fire Protection Products &amp; Services</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Shield size={14} aria-hidden="true" />
+          Fire Protection Products &amp; Services
+        </span>
         <span>Committed to safety, quality, and continuous improvement</span>
       </div>
 
@@ -80,7 +119,7 @@ export function HomePage() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
           >
-            ☰
+            <Menu size={22} aria-hidden="true" />
           </button>
 
           <div
@@ -105,6 +144,19 @@ export function HomePage() {
             <Link to="/store" className="product-link" onClick={closeMenu}>
               Products
             </Link>
+            <button
+              type="button"
+              className="hp-theme-btn"
+              aria-label="Toggle dark mode"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+            >
+              {isDark ? (
+                <Sun size={16} aria-hidden="true" />
+              ) : (
+                <Moon size={16} aria-hidden="true" />
+              )}
+            </button>
           </div>
         </nav>
       </header>
@@ -150,11 +202,13 @@ export function HomePage() {
               </p>
             </div>
             <div className="hp-service-grid">
-              {SERVICES.map((service) => (
-                <article className="hp-service-card" key={service.title}>
-                  <div className="hp-service-icon">{service.icon}</div>
-                  <h3>{service.title}</h3>
-                  <p>{service.description}</p>
+              {SERVICES.map(({ Icon, title, description }) => (
+                <article className="hp-service-card" key={title}>
+                  <div className="hp-service-icon">
+                    <Icon size={24} aria-hidden="true" />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
                 </article>
               ))}
             </div>
@@ -203,7 +257,9 @@ export function HomePage() {
             </div>
             <div className="hp-value-grid">
               <article className="hp-value-card">
-                <div className="hp-symbol">◎</div>
+                <div className="hp-symbol">
+                  <Eye size={24} aria-hidden="true" />
+                </div>
                 <h3>Our Vision</h3>
                 <p>
                   Upgrading product quality and specializing in fire protection
@@ -211,7 +267,9 @@ export function HomePage() {
                 </p>
               </article>
               <article className="hp-value-card">
-                <div className="hp-symbol">✦</div>
+                <div className="hp-symbol">
+                  <Target size={24} aria-hidden="true" />
+                </div>
                 <h3>Our Mission</h3>
                 <p>
                   Surpassing customer requirements through effective resource

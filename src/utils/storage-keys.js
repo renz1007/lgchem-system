@@ -7,6 +7,8 @@
 export const STORAGE_KEYS = Object.freeze({
   // Theme (localStorage: 'true' | 'false')
   THEME: 'lgchem_theme',
+  HOME_THEME: 'lgchem_home_theme',
+  STORE_THEME: 'lgchem_store_theme',
 
   // Auth & Sessions (localStorage / sessionStorage)
   ACCOUNTS: 'lgchem_accounts',

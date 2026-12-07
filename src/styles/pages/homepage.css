@@ -622,3 +622,148 @@
     padding: 25px;
   }
 }
+
+/* Motion & Micro-interactions */
+.homepage-page section[id] {
+  scroll-margin-top: 84px;
+}
+
+.homepage-page .hp-hero-inner {
+  animation: lgchemFadeSlideUp 420ms var(--ease-out-smooth, ease) both;
+}
+
+.homepage-page .hp-service-card,
+.homepage-page .hp-value-card {
+  transition: transform var(--duration-normal, 260ms)
+      var(--ease-out-smooth, ease),
+    box-shadow var(--duration-normal, 260ms) ease,
+    border-color var(--duration-fast, 160ms) ease;
+}
+
+.homepage-page .hp-value-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover, 0 10px 26px rgba(143, 7, 31, 0.14));
+}
+
+.homepage-page .hp-navlinks.open {
+  animation: lgchemPopIn var(--duration-fast, 160ms)
+    var(--ease-out-smooth, ease) both;
+}
+
+.homepage-page a:active,
+.homepage-page button:active {
+  transform: scale(0.98);
+}
+
+.homepage-page .hp-theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #f0c5d0;
+  background: #fff4f6;
+  color: #a30824;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.homepage-page .hp-theme-btn:hover {
+  background: #fbe1e7;
+  border-color: #d20a2e;
+}
+
+/* Dark Mode */
+.homepage-page.dark {
+  background: #170b10;
+  color: #fff0f3;
+}
+
+.homepage-page.dark .hp-header {
+  background: #231016;
+  border-bottom-color: #56303a;
+}
+
+.homepage-page.dark .hp-brand strong,
+.homepage-page.dark .hp-navlinks a,
+.homepage-page.dark .hp-section-head h2,
+.homepage-page.dark .hp-service-card h3,
+.homepage-page.dark .hp-value-card h3,
+.homepage-page.dark .hp-about-copy h2 {
+  color: #fff0f3;
+}
+
+.homepage-page.dark .hp-brand small,
+.homepage-page.dark .hp-section-head p,
+.homepage-page.dark .hp-service-card p,
+.homepage-page.dark .hp-value-card p,
+.homepage-page.dark .hp-about-copy p {
+  color: #d9a8b4;
+}
+
+.homepage-page.dark .hp-navlinks .product-link {
+  color: #ffffff;
+}
+
+.homepage-page.dark .hp-theme-btn {
+  background: #351820;
+  border-color: #56303a;
+  color: #ffc1d0;
+}
+
+.homepage-page.dark .hp-section,
+.homepage-page.dark .hp-about {
+  background: #170b10;
+}
+
+.homepage-page.dark .hp-services,
+.homepage-page.dark .hp-values {
+  background: #1d0e13;
+}
+
+.homepage-page.dark .hp-service-card,
+.homepage-page.dark .hp-value-card {
+  background: #29151b;
+  border-color: #56303a;
+}
+
+.homepage-page.dark .hp-service-icon,
+.homepage-page.dark .hp-symbol {
+  background: #3a1a23;
+  color: #ff8fa3;
+  border-color: #56303a;
+}
+
+.homepage-page.dark .hp-checks li {
+  color: #f3d6dd;
+}
+
+.homepage-page.dark .hp-about-visual {
+  background: #29151b;
+  border-color: #56303a;
+}
+
+.homepage-page.dark .hp-menu-btn {
+  color: #fff0f3;
+}
+
+.homepage-page.dark .hp-navlinks a:hover {
+  color: #ff8fa3;
+}
+
+.homepage-page.dark .hp-cta {
+  background: #170b10;
+}
+
+.homepage-page.dark .hp-cta-panel {
+  border: 1px solid #56303a;
+}
+
+@media (max-width: 800px) {
+  .homepage-page.dark .hp-navlinks {
+    background: #231016;
+    border-top: 1px solid #56303a;
+  }
+}
