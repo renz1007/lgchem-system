@@ -1,11 +1,13 @@
 import { Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { DashboardView } from '@/pages/shared/dashboard-view';
-import { AttendanceView } from '@/pages/shared/attendance-view';
-import { DocumentsView } from '@/pages/shared/documents-view';
-import { CalendarView } from '@/pages/shared/calendar-view';
-import { ProfileView } from '@/pages/shared/profile-view';
-import { DivisionDashboardView } from '@/pages/shared/division-dashboard-view';
+import {
+  AttendanceView,
+  CalendarView,
+  DashboardView,
+  DivisionDashboardView,
+  DocumentsView,
+  ProfileView,
+} from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
 
 export function renderAccountingRoutes() {

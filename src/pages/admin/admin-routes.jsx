@@ -1,14 +1,26 @@
+import { lazy } from 'react';
 import { Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { DashboardView } from '@/pages/shared/dashboard-view';
-import { AttendanceView } from '@/pages/shared/attendance-view';
-import { DocumentsView } from '@/pages/shared/documents-view';
-import { CalendarView } from '@/pages/shared/calendar-view';
-import { ProfileView } from '@/pages/shared/profile-view';
-import { AccessAccountsPage } from './access-accounts-page';
-import { IdRegisterPage } from './id-register-page';
-import { LoginHistoryPage } from './login-history-page';
+import {
+  AttendanceView,
+  CalendarView,
+  DashboardView,
+  DocumentsView,
+  ProfileView,
+} from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+
+const AccessAccountsPage = lazy(() =>
+  import('./access-accounts-page').then((m) => ({
+    default: m.AccessAccountsPage,
+  }))
+);
+const IdRegisterPage = lazy(() =>
+  import('./id-register-page').then((m) => ({ default: m.IdRegisterPage }))
+);
+const LoginHistoryPage = lazy(() =>
+  import('./login-history-page').then((m) => ({ default: m.LoginHistoryPage }))
+);
 
 export function renderAdminRoutes() {
   const portal = PORTALS.admin;
