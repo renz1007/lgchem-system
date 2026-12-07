@@ -1,7 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  createCalendarRecord,
+  deleteCalendarRecord,
+  listCalendarRecords,
+  updateCalendarRecord,
+} from '@/services/calendar-service';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
 import '@/styles/pages/dashboard.css';
 import '@/styles/pages/calendar.css';
@@ -26,18 +31,8 @@ function formatDateLabel(value) {
   });
 }
 
-function loadRecords() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CALENDAR_RECORDS);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 export function CalendarView({ portalName = 'Administration' }) {
-  const [records, setRecords] = useState(loadRecords);
+  const [records, setRecords] = useState([]);
   const [viewMonth, setViewMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -56,14 +51,19 @@ export function CalendarView({ portalName = 'Administration' }) {
 
   const todayKey = toDateKey(new Date());
 
-  function persist(next) {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CALENDAR_RECORDS, JSON.stringify(next));
-      setRecords(next);
-    } catch {
-      window.alert('Unable to save calendar records.');
-    }
-  }
+  useEffect(() => {
+    let active = true;
+    listCalendarRecords()
+      .then((data) => {
+        if (active && Array.isArray(data)) setRecords(data);
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const calendarCells = useMemo(() => {
     const year = viewMonth.getFullYear();
@@ -106,7 +106,7 @@ export function CalendarView({ portalName = 'Administration' }) {
     [records, activeTab]
   );
 
-  function handleAddRecord(event) {
+  async function handleAddRecord(event) {
     event.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -127,20 +127,30 @@ export function CalendarView({ portalName = 'Administration' }) {
       createdAt: new Date().toISOString(),
     };
 
-    persist([entry, ...records]);
-    setTitle('');
-    setDescription('');
+    try {
+      const saved = await createCalendarRecord(entry);
+      setRecords((prev) => [saved, ...prev]);
+      setTitle('');
+      setDescription('');
+    } catch {
+      window.alert('Unable to save calendar records.');
+    }
   }
 
-  function handleToggleComplete(id) {
-    persist(
-      records.map((r) => (r.id === id ? { ...r, completed: !r.completed } : r))
+  async function handleToggleComplete(id) {
+    const target = records.find((r) => r.id === id);
+    if (!target) return;
+    const nextCompleted = !target.completed;
+    await updateCalendarRecord(id, { completed: nextCompleted });
+    setRecords((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, completed: nextCompleted } : r))
     );
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!window.confirm('Delete this calendar entry?')) return;
-    persist(records.filter((r) => r.id !== id));
+    await deleteCalendarRecord(id);
+    setRecords((prev) => prev.filter((r) => r.id !== id));
   }
 
   function handleExportPdf() {

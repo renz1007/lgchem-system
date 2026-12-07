@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import JsBarcode from 'jsbarcode';
-import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  createIdProfile,
+  deleteIdProfile,
+  listIdProfiles,
+} from '@/services/id-register-service';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
 import '@/styles/pages/dashboard.css';
 import '@/styles/pages/admin-modules.css';
@@ -15,16 +19,6 @@ const ROLES = [
   'Staff',
 ];
 
-function loadProfiles() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ID_REGISTER);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 function generateEmployeeId(existing) {
   let candidate = '';
   do {
@@ -36,10 +30,8 @@ function generateEmployeeId(existing) {
 }
 
 export function IdRegisterPage() {
-  const [profiles, setProfiles] = useState(loadProfiles);
-  const [employeeId, setEmployeeId] = useState(() =>
-    generateEmployeeId(loadProfiles())
-  );
+  const [profiles, setProfiles] = useState([]);
+  const [employeeId, setEmployeeId] = useState(() => generateEmployeeId([]));
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -50,6 +42,23 @@ export function IdRegisterPage() {
 
   const barcodeSvgRef = useRef(null);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    listIdProfiles()
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setProfiles(data);
+          setEmployeeId(generateEmployeeId(data));
+        }
+      })
+      .catch(() => {
+        if (active) setProfiles([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (barcodeSvgRef.current && employeeId) {
@@ -119,7 +128,7 @@ export function IdRegisterPage() {
     setEmployeeId(generateEmployeeId(nextProfiles));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const normEmail = email.trim().toLowerCase();
     if (!/^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test(normEmail)) {
@@ -154,16 +163,21 @@ export function IdRegisterPage() {
       dateRegistered: new Date().toISOString(),
     };
 
-    const next = [record, ...profiles];
-    if (persist(next)) {
+    try {
+      const saved = await createIdProfile(record);
+      const next = [saved, ...profiles];
+      setProfiles(next);
       resetForm(next);
       window.alert('Employee ID record saved successfully!');
+    } catch {
+      window.alert('Unable to save employee ID record.');
     }
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!window.confirm('Delete this registered employee ID?')) return;
-    persist(profiles.filter((p) => p.id !== id));
+    await deleteIdProfile(id);
+    setProfiles((prev) => prev.filter((p) => p.id !== id));
   }
 
   function handlePrintId(profile) {

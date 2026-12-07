@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  listAttendanceRecords,
+  recordTimeIn,
+  recordTimeOut,
+} from '@/services/attendance-service';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
 import '@/styles/pages/dashboard.css';
 import '@/styles/pages/attendance.css';
@@ -42,45 +46,28 @@ function calculateHours(timeIn, timeOut) {
   return (timeOut - timeIn) / 3600000;
 }
 
-function loadRecords() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ATTENDANCE_RECORDS);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (r) =>
-            r &&
-            typeof r === 'object' &&
-            typeof r.id === 'string' &&
-            typeof r.date === 'string' &&
-            typeof r.timeIn === 'number'
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 export function AttendanceView({ department = 'Administration' }) {
-  const [records, setRecords] = useState(loadRecords);
+  const [records, setRecords] = useState([]);
   const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let active = true;
+    listAttendanceRecords()
+      .then((data) => {
+        if (active && Array.isArray(data)) setRecords(data);
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-
-  function saveRecords(next) {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ATTENDANCE_RECORDS, JSON.stringify(next));
-      setRecords(next);
-      return true;
-    } catch {
-      window.alert('Unable to save attendance records.');
-      return false;
-    }
-  }
 
   const todayKey = getManilaDateKey();
   const todayRecords = useMemo(
@@ -109,7 +96,7 @@ export function AttendanceView({ department = 'Administration' }) {
     [records]
   );
 
-  function handleTimeIn() {
+  async function handleTimeIn() {
     if (openRecord) {
       window.alert('You already have an active Time In record.');
       return;
@@ -125,14 +112,18 @@ export function AttendanceView({ department = 'Administration' }) {
       timeOut: null,
       status: 'Present',
     };
-    if (saveRecords([...records, entry])) {
+    try {
+      const saved = await recordTimeIn(entry);
+      setRecords((prev) => [saved, ...prev]);
       window.alert(
         `Time In recorded successfully!\n\nPhilippine Time: ${formatManilaTime(timestamp)}`
       );
+    } catch {
+      window.alert('Unable to save attendance records.');
     }
   }
 
-  function handleTimeOut() {
+  async function handleTimeOut() {
     if (!openRecord) {
       window.alert('Please record your Time In first.');
       return;
@@ -142,13 +133,18 @@ export function AttendanceView({ department = 'Administration' }) {
       window.alert('Invalid Time Out.');
       return;
     }
-    const next = records.map((r) =>
-      r.id === openRecord.id ? { ...r, timeOut: timestamp } : r
-    );
-    if (saveRecords(next)) {
+    try {
+      const updated = await recordTimeOut(openRecord.id, timestamp);
+      setRecords((prev) =>
+        prev.map((r) =>
+          r.id === openRecord.id ? updated || { ...r, timeOut: timestamp } : r
+        )
+      );
       window.alert(
         `Time Out recorded successfully!\n\nTime Out: ${formatManilaTime(timestamp)}\nHours Worked: ${calculateHours(openRecord.timeIn, timestamp).toFixed(2)} hours`
       );
+    } catch {
+      window.alert('Unable to save attendance records.');
     }
   }
 
