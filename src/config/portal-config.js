@@ -32,6 +32,11 @@ export const PORTALS = {
         path: '/admin/documents',
       },
       {
+        label: 'Products',
+        icon: 'fa-solid fa-boxes-stacked',
+        path: '/admin/products',
+      },
+      {
         label: 'ID Register',
         icon: 'fa-solid fa-id-card',
         path: '/admin/id-register',

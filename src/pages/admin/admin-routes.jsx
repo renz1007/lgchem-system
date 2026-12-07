@@ -15,6 +15,9 @@ const AccessAccountsPage = lazy(() =>
     default: m.AccessAccountsPage,
   }))
 );
+const ProductsPage = lazy(() =>
+  import('./products-page').then((m) => ({ default: m.ProductsPage }))
+);
 const IdRegisterPage = lazy(() =>
   import('./id-register-page').then((m) => ({ default: m.IdRegisterPage }))
 );
@@ -45,6 +48,7 @@ export function renderAdminRoutes() {
         path="documents"
         element={<DocumentsView portalName="Administration" />}
       />
+      <Route path="products" element={<ProductsPage />} />
       <Route path="id-register" element={<IdRegisterPage />} />
       <Route
         path="calendar"
