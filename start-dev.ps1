@@ -4,21 +4,27 @@
 
 .DESCRIPTION
     By default (or with -All), starts `npm run dev` (if not already running) and opens
-    all main pages across the system:
+    all main pages across the system (entry pages + all 6 role pages):
       - /                   (Company Webpage)
       - /store              (E-Commerce Storefront)
       - /login              (Portal Login)
+      - /customer           (Customer Portal)
       - /admin              (Admin Portal)
       - /accounting         (Accounting Portal)
       - /sales              (Sales Portal)
       - /after-sales        (After-Sales Portal)
       - /credit-collection  (Credit & Collection Portal)
 
-    Pass one or more specific switches to open only those pages.
+    Pass -Roles to open only the 6 role pages, or pass specific switches to open
+    only those pages.
 
 .EXAMPLE
     ./start-dev.ps1
-    Starts the dev server and opens all 8 main pages.
+    Starts the dev server and opens all 9 pages (entry + all role pages).
+
+.EXAMPLE
+    ./start-dev.ps1 -Roles
+    Opens only the 6 role pages (/customer, /admin, /accounting, /sales, /after-sales, /credit-collection).
 
 .EXAMPLE
     ./start-dev.ps1 -Web -Store
@@ -40,6 +46,7 @@
 [CmdletBinding()]
 param(
     [switch]$All,
+    [switch]$Roles,
     [switch]$Web,
     [switch]$Store,
     [switch]$Internal,
@@ -79,18 +86,27 @@ function Test-PortOpen {
 # Build target route list based on switches
 $routes = New-Object System.Collections.Generic.List[string]
 
-$hasSpecificSwitch = $Web -or $Store -or $Internal -or $Admin -or $Login -or $Accounting -or $Sales -or $AfterSales -or $Credit -or $Customer
+$hasSpecificSwitch = $Roles -or $Web -or $Store -or $Internal -or $Admin -or $Login -or $Accounting -or $Sales -or $AfterSales -or $Credit -or $Customer
 
 if ($All -or -not $hasSpecificSwitch) {
     $routes.Add('/')
     $routes.Add('/store')
     $routes.Add('/login')
+    $routes.Add('/customer')
     $routes.Add('/admin')
     $routes.Add('/accounting')
     $routes.Add('/sales')
     $routes.Add('/after-sales')
     $routes.Add('/credit-collection')
 } else {
+    if ($Roles) {
+        $routes.Add('/customer')
+        $routes.Add('/admin')
+        $routes.Add('/accounting')
+        $routes.Add('/sales')
+        $routes.Add('/after-sales')
+        $routes.Add('/credit-collection')
+    }
     if ($Web)        { $routes.Add('/') }
     if ($Store)      { $routes.Add('/store') }
     if ($Login)      { $routes.Add('/login') }
