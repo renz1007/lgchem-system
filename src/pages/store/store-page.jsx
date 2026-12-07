@@ -1,5 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Camera,
+  Check,
+  Flame,
+  FlameKindling,
+  Gift,
+  HardHat,
+  Heart,
+  Mail,
+  Moon,
+  Package,
+  Phone,
+  Plus,
+  ShieldCheck,
+  ShoppingCart,
+  Star,
+  Sun,
+  Truck,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
   clearCurrentUser,
@@ -19,11 +40,11 @@ const DEAL_KEYS = {
 };
 
 const CATEGORIES = [
-  { key: 'Extinguishers', emoji: '🧯', label: 'Fire Extinguishers' },
-  { key: 'Suppression', emoji: '🔥', label: 'Fire Suppression' },
-  { key: 'CCTV', emoji: '📹', label: 'CCTV' },
-  { key: 'Safety & PPE', emoji: '🦺', label: 'Safety & PPE' },
-  { key: 'Services', emoji: '🔧', label: 'Refilling & Services' },
+  { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
+  { key: 'Suppression', Icon: FlameKindling, label: 'Fire Suppression' },
+  { key: 'CCTV', Icon: Camera, label: 'CCTV' },
+  { key: 'Safety & PPE', Icon: HardHat, label: 'Safety & PPE' },
+  { key: 'Services', Icon: Wrench, label: 'Refilling & Services' },
 ];
 
 const FILTERS = [
@@ -154,12 +175,19 @@ function ProductCard({
   onAddToCart,
 }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+
+  function handleAddClick() {
+    onAddToCart(index);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 900);
+  }
 
   return (
     <article className="st-product">
       <div className="st-product-art">
         <span className="st-product-fallback" aria-hidden="true">
-          {product.icon || '📦'}
+          <Package size={42} />
         </span>
         {product.image && !imgFailed && (
           <img
@@ -179,7 +207,11 @@ function ProductCard({
             aria-pressed={isLiked}
             onClick={() => onToggleWishlist(index)}
           >
-            {isLiked ? '♥' : '♡'}
+            <Heart
+              size={16}
+              fill={isLiked ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
           </button>
         )}
       </div>
@@ -190,27 +222,60 @@ function ProductCard({
           {product.old && <span className="st-old">{product.old}</span>}
         </div>
         <div className="st-meta">
-          <span>★ {product.rating || 'N/A'}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <Star size={12} fill="currentColor" aria-hidden="true" />{' '}
+            {product.rating || 'N/A'}
+          </span>
           <span>{product.sold || ''}</span>
         </div>
         <button
-          className="st-add"
+          className={`st-add${justAdded ? ' added' : ''}`}
           type="button"
-          onClick={() => onAddToCart(index)}
+          onClick={handleAddClick}
         >
-          ＋ ADD TO CART
+          {justAdded ? (
+            <>
+              <Check size={14} aria-hidden="true" /> ADDED
+            </>
+          ) : (
+            <>
+              <Plus size={14} aria-hidden="true" /> ADD TO CART
+            </>
+          )}
         </button>
       </div>
     </article>
   );
 }
 
+function readStoreTheme() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.STORE_THEME) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function StorePage() {
+  const [isDark, setIsDark] = useState(readStoreTheme);
   const [currentCustomer, setCurrentCustomer] = useState(loadCustomerSession);
+
+  function toggleTheme() {
+    setIsDark((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(STORAGE_KEYS.STORE_THEME, next ? 'true' : 'false');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
   const [cart, setCart] = useState(() =>
     loadStoreCart(Boolean(loadCustomerSession()))
   );
   const [activeFilter, setActiveFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('featured');
   const [query, setQuery] = useState('');
   const [wishlist, setWishlist] = useState(() => new Set());
   const [toast, setToast] = useState('');
@@ -243,6 +308,7 @@ export function StorePage() {
   const [verifyInput, setVerifyInput] = useState('');
 
   const toastTimerRef = useRef(null);
+  const headerRef = useRef(null);
   const productsRef = useRef(null);
   const selectAllRef = useRef(null);
   const year = new Date().getFullYear();
@@ -324,14 +390,34 @@ export function StorePage() {
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
-    return STORE_PRODUCTS.map((product, index) => ({ product, index })).filter(
+    const list = STORE_PRODUCTS.map((product, index) => ({
+      product,
+      index,
+    })).filter(
       ({ product }) =>
         productMatchesFilter(product, activeFilter) &&
         `${product.name} ${product.cat}`
           .toLocaleLowerCase()
           .includes(normalized)
     );
-  }, [activeFilter, query]);
+
+    if (sortBy === 'price-asc') {
+      return [...list].sort(
+        (a, b) => priceNumber(a.product) - priceNumber(b.product)
+      );
+    }
+    if (sortBy === 'price-desc') {
+      return [...list].sort(
+        (a, b) => priceNumber(b.product) - priceNumber(a.product)
+      );
+    }
+    if (sortBy === 'name-asc') {
+      return [...list].sort((a, b) =>
+        a.product.name.localeCompare(b.product.name)
+      );
+    }
+    return list;
+  }, [activeFilter, query, sortBy]);
 
   const cartQtyTotal = useMemo(
     () => (currentCustomer ? cart.reduce((sum, item) => sum + item.qty, 0) : 0),
@@ -460,16 +546,24 @@ export function StorePage() {
 
   function handleCustomerLogin(event) {
     event.preventDefault();
-    const email = loginEmail.trim().toLowerCase();
-    if (!isGmailAddress(email)) {
+    const identity = loginEmail.trim().toLowerCase();
+
+    if (identity === 'customer' && loginPassword === 'customer123') {
+      setLoginPassword('');
+      finishCustomerLogin({ name: 'Demo Customer', email: 'customer' });
+      return;
+    }
+
+    if (identity.includes('@') && !isGmailAddress(identity)) {
       showToast('Only valid @gmail.com addresses are accepted.');
       return;
     }
+
     const user = loadCustomerAccounts().find(
-      (a) => a.email === email && a.password === loginPassword
+      (a) => a.email === identity && a.password === loginPassword
     );
     if (!user) {
-      showToast('Incorrect email or password. Please sign up if new.');
+      showToast('Incorrect credentials. Try customer / customer123 or sign up.');
       return;
     }
     setLoginPassword('');
@@ -572,8 +666,22 @@ export function StorePage() {
     });
   }
 
+  function scrollToElement(target) {
+    if (!target) return;
+    const headerHeight =
+      headerRef.current?.getBoundingClientRect().height || 140;
+    const top =
+      target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
+  function scrollToSection(event, id) {
+    event.preventDefault();
+    scrollToElement(document.getElementById(id));
+  }
+
   function scrollToProducts() {
-    productsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToElement(productsRef.current);
   }
 
   function handleUpdateQty(productIndex, delta) {
@@ -624,15 +732,18 @@ export function StorePage() {
   }
 
   return (
-    <div className="store-page">
+    <div className={`store-page${isDark ? ' dark' : ''}`}>
       <div className="st-topline">
         <div className="st-topline-inner">
           <span>Welcome to LGChem Trading &amp; Manufacturing</span>
           <span>
             <Link to="/">Company Site</Link>
-            <a href="#about">About Us</a>
-            <a href="#contact">Contact</a>
-            <Link to="/login">Staff Portal</Link>
+            <a href="#about" onClick={(e) => scrollToSection(e, 'about')}>
+              About Us
+            </a>
+            <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
+              Contact
+            </a>
             <button
               className="st-account-link"
               id="accountLink"
@@ -643,11 +754,24 @@ export function StorePage() {
                 ? `Hi, ${currentCustomer.name} / Logout`
                 : 'Login / Sign Up'}
             </button>
+            <button
+              type="button"
+              className="st-theme-btn"
+              aria-label="Toggle dark mode"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+            >
+              {isDark ? (
+                <Sun size={14} aria-hidden="true" />
+              ) : (
+                <Moon size={14} aria-hidden="true" />
+              )}
+            </button>
           </span>
         </div>
       </div>
 
-      <header className="st-header">
+      <header className="st-header" ref={headerRef}>
         <div className="st-head-inner">
           <Link className="st-brand" to="/store">
             <img
@@ -701,7 +825,7 @@ export function StorePage() {
             }}
           >
             <span className="st-cart-icon" aria-hidden="true">
-              🛒
+              <ShoppingCart size={20} />
             </span>
             <span>
               Cart (<b id="cartCount">{cartQtyTotal}</b>)
@@ -710,11 +834,30 @@ export function StorePage() {
         </div>
 
         <nav className="st-nav" aria-label="Store navigation">
-          <Link to="/">Home</Link>
-          <a href="#categories">Categories</a>
-          <a href="#products">All Products</a>
-          <a href="#deals">Promotions</a>
-          <a href="#contact">Contact Us</a>
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            Home
+          </a>
+          <a
+            href="#categories"
+            onClick={(e) => scrollToSection(e, 'categories')}
+          >
+            Categories
+          </a>
+          <a href="#products" onClick={(e) => scrollToSection(e, 'products')}>
+            All Products
+          </a>
+          <a href="#deals" onClick={(e) => scrollToSection(e, 'deals')}>
+            Promotions
+          </a>
+          <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
+            Contact Us
+          </a>
         </nav>
       </header>
 
@@ -739,25 +882,33 @@ export function StorePage() {
 
         <div className="st-trust">
           <div className="st-trust-item">
-            <span className="st-trust-icon">🛡️</span>
+            <span className="st-trust-icon">
+              <ShieldCheck size={20} aria-hidden="true" />
+            </span>
             <span>
               <b>Fire Safety First</b>Protection you can rely on
             </span>
           </div>
           <div className="st-trust-item">
-            <span className="st-trust-icon">🚚</span>
+            <span className="st-trust-icon">
+              <Truck size={20} aria-hidden="true" />
+            </span>
             <span>
               <b>Convenient Ordering</b>Easy product browsing
             </span>
           </div>
           <div className="st-trust-item">
-            <span className="st-trust-icon">🔥</span>
+            <span className="st-trust-icon">
+              <Flame size={20} aria-hidden="true" />
+            </span>
             <span>
               <b>Safety Solutions</b>Equipment for every need
             </span>
           </div>
           <div className="st-trust-item">
-            <span className="st-trust-icon">☎️</span>
+            <span className="st-trust-icon">
+              <Phone size={20} aria-hidden="true" />
+            </span>
             <span>
               <b>Customer Support</b>We&apos;re here to help
             </span>
@@ -770,18 +921,20 @@ export function StorePage() {
             <span>Browse our safety essentials</span>
           </div>
           <div className="st-categories">
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.map(({ key, Icon, label }) => (
               <button
-                key={cat.key}
+                key={key}
                 type="button"
                 className="st-category"
                 onClick={() => {
-                  setActiveFilter(cat.key);
+                  setActiveFilter(key);
                   scrollToProducts();
                 }}
               >
-                <span className="st-emoji">{cat.emoji}</span>
-                <strong>{cat.label}</strong>
+                <span className="st-emoji">
+                  <Icon size={24} aria-hidden="true" />
+                </span>
+                <strong>{label}</strong>
               </button>
             ))}
           </div>
@@ -803,7 +956,9 @@ export function StorePage() {
         <section className="st-deal-section flash" id="flashDeals">
           <div className="st-deal-heading">
             <div>
-              <h2>⚡ FLASH DEALS</h2>
+              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Zap size={18} aria-hidden="true" /> FLASH DEALS
+              </h2>
               <div className="st-deal-label">
                 Limited-time featured deals · Products refresh when the
                 countdown ends
@@ -829,7 +984,9 @@ export function StorePage() {
         <section className="st-deal-section daily" id="dailyPromotions">
           <div className="st-deal-heading">
             <div>
-              <h2>🎁 PROMOTION PRODUCTS</h2>
+              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Gift size={18} aria-hidden="true" /> PROMOTION PRODUCTS
+              </h2>
               <div className="st-deal-label">
                 Daily promotional picks · Products refresh every 24 hours
               </div>
@@ -870,11 +1027,33 @@ export function StorePage() {
                 {filter}
               </button>
             ))}
+            <select
+              className="st-sort-select"
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="name-asc">Name: A–Z</option>
+            </select>
           </div>
           <div className="st-products" id="productGrid">
             {filteredProducts.length === 0 ? (
               <div className="st-empty">
-                No products found. Try another keyword or category.
+                <div>No products found. Try another keyword or category.</div>
+                <button
+                  type="button"
+                  className="st-empty-reset"
+                  onClick={() => {
+                    setQuery('');
+                    setActiveFilter('All');
+                    setSortBy('featured');
+                  }}
+                >
+                  Reset Search &amp; Filters
+                </button>
               </div>
             ) : (
               filteredProducts.map(({ product, index }) => (
@@ -985,9 +1164,9 @@ export function StorePage() {
             {authMode === 'login' && (
               <form className="st-auth-form" onSubmit={handleCustomerLogin}>
                 <input
-                  type="email"
-                  placeholder="Gmail address"
-                  autoComplete="email"
+                  type="text"
+                  placeholder="Username or Gmail address"
+                  autoComplete="username"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   required
@@ -1054,7 +1233,7 @@ export function StorePage() {
                 onSubmit={handleVerifySignup}
               >
                 <div className="st-verification-emblem" aria-hidden="true">
-                  ✉
+                  <Mail size={28} />
                 </div>
                 <div className="st-verification-eyebrow">ACCOUNT SECURITY</div>
                 <h3 className="st-verification-title">Verify your email</h3>
@@ -1107,7 +1286,12 @@ export function StorePage() {
             aria-labelledby="cartHeading"
           >
             <div className="st-cart-header">
-              <h2 id="cartHeading">🛒 Shopping Cart</h2>
+              <h2
+                id="cartHeading"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+              >
+                <ShoppingCart size={20} aria-hidden="true" /> Shopping Cart
+              </h2>
               <button
                 className="st-close-cart"
                 type="button"
@@ -1121,7 +1305,9 @@ export function StorePage() {
             <div className="st-cart-items" id="cartItems">
               {cart.length === 0 ? (
                 <div className="st-cart-empty">
-                  <div style={{ fontSize: 42 }}>🛒</div>
+                  <div style={{ color: 'var(--red)' }}>
+                    <ShoppingCart size={42} aria-hidden="true" />
+                  </div>
                   <strong>Your cart is empty.</strong>
                   <p>Add products to get started.</p>
                 </div>
