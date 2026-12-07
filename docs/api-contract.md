@@ -1,0 +1,47 @@
+# LGChem Management System — Backend REST API Contract
+
+This document defines the REST JSON endpoints expected by the React + Vite frontend (`src/services/api-client.js`) when `VITE_API_BASE_URL` is configured, mapped to the MySQL 8.0 schemas in `database/schemas/`.
+
+## General Conventions
+
+- **Base URL:** Configured via `VITE_API_BASE_URL` (e.g. `http://localhost:4000`).
+- **Content-Type:** `application/json` (except binary uploads using `multipart/form-data`).
+- **Session Header:** `X-Session-Id: <sessionId>` (or `HttpOnly` cookie session in production).
+- **Database:** `lgchem_management` (MySQL 8.0+, `utf8mb4_unicode_ci`).
+
+## 1. Authentication & Email MFA (`01_user_accounts.sql`, `02_users_and_profiles.sql`, `03_login_logout_history.sql`)
+
+- `POST /api/auth/login` — Authenticate username/email + password; returns `{ user, sessionId }` or `{ mfaRequired: true }`.
+- `POST /api/auth/register` — Self-register account (`role: 'user'`, `account_status: 'Pending'`).
+- `POST /api/auth/verify-otp` — Verify email MFA code.
+- `POST /api/auth/logout` — Record `LOGOUT` in `login_logout_history` and invalidate session.
+- `GET /api/admin/accounts` — List `user_accounts`.
+- `POST /api/admin/accounts` — Create account in `user_accounts` and log `ACCOUNT_CREATED`.
+- `PATCH /api/admin/accounts/:id` — Update role/status (`Active`, `Pending`, `Deactivated`).
+- `DELETE /api/admin/accounts/:id` — Remove account.
+- `GET /api/admin/login-history` — Query `login_logout_history`, `v_login_logout_totals`, and `v_active_sessions`.
+
+## 2. Department CRUD & Accounting Sales Summary (`10_department_records.sql`)
+
+Used by `src/services/department-records-service.js`:
+
+- `GET /api/departments/:portalKey/records?division=...` — List records for `accounting`, `sales`, `after-sales`, or `credit-collection`.
+- `POST /api/departments/:portalKey/records` — Create record (`title`, `category`, `referenceNo`, `amount`, `status`, `recordDate`, `division`, `notes`).
+- `PATCH /api/departments/:portalKey/records/:id` — Update status or fields.
+- `DELETE /api/departments/:portalKey/records/:id` — Delete record (`204 No Content` or `{ deleted: true, id }`).
+
+## 3. Products (`09_products.sql`)
+
+- `GET /api/products` — List from `product_inventory` view.
+- `GET /api/products/:id/image` — Stream `product_image` BLOB with `image_mime_type`.
+- `POST /api/products` — Create product (`product_name`, `sku`, `category`, `unit`, `cost_price`, `profit_margin`, `selling_price`, `profit_per_item`, `stock_quantity`, `product_status`, `description`, `product_image`).
+- `PATCH /api/products/:id` — Update product fields/image.
+- `DELETE /api/products/:id` — Delete product.
+
+## 4. Operational Modules (`04_announcements.sql` – `08_id_register.sql`)
+
+- **Announcements:** `GET/POST/DELETE /api/announcements`, `GET /api/announcements/:id/attachment`.
+- **Attendance:** `GET/POST /api/attendance`, `PATCH /api/attendance/:id/timeout`.
+- **Calendar:** `GET/POST/PATCH/DELETE /api/calendar`.
+- **Documents:** `GET /api/documents/types`, `GET/POST/DELETE /api/documents`, `GET /api/documents/:id/download`.
+- **ID Register:** `GET/POST/DELETE /api/id-register`, `GET /api/id-register/:employeeId/photo`.
