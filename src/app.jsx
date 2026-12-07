@@ -5,6 +5,7 @@ import { StorePage } from '@/pages/store/store-page';
 import { LoginPage } from '@/pages/auth/login-page';
 import { VerificationPage } from '@/pages/auth/verification-page';
 import { CustomerPage } from '@/pages/customer/customer-page';
+import { RequireRole } from '@/components/auth/require-role';
 import { renderAdminRoutes } from '@/pages/admin/admin-routes';
 import { renderAccountingRoutes } from '@/pages/accounting/accounting-routes';
 import { renderSalesRoutes } from '@/pages/sales/sales-routes';
@@ -24,8 +25,22 @@ export function App() {
       <Route path="/login" element={<LoginPage mode="login" />} />
       <Route path="/register" element={<LoginPage mode="register" />} />
       <Route path="/verify" element={<VerificationPage />} />
-      <Route path="/customer" element={<CustomerPage section="home" />} />
-      <Route path="/customer/referrals" element={<CustomerPage section="referrals" />} />
+      <Route
+        path="/customer"
+        element={
+          <RequireRole allowCustomerSession>
+            <CustomerPage section="home" />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/customer/referrals"
+        element={
+          <RequireRole allowCustomerSession>
+            <CustomerPage section="referrals" />
+          </RequireRole>
+        }
+      />
 
       {/* Internal Portals */}
       {renderAdminRoutes()}

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  clearCurrentUser,
+  getCurrentUser,
+  recordAuthEvent,
+} from '@/utils/auth-session';
 
 export function Topbar({
   profilePath,
@@ -36,12 +40,11 @@ export function Topbar({
 
   function handleLogout() {
     setIsProfileOpen(false);
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-      sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-    } catch {
-      // Ignore storage access errors
+    const currentUser = getCurrentUser();
+    if (currentUser) {
+      recordAuthEvent('LOGOUT', currentUser);
     }
+    clearCurrentUser();
     navigate('/login', { replace: true });
   }
 

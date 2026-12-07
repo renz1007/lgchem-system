@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { getPortalConfig } from '@/config/portal-config';
 import { useTheme } from '@/hooks/use-theme';
+import { RequireRole } from '@/components/auth/require-role';
 import { Topbar } from './topbar';
 import { Sidebar } from './sidebar';
 import { Footer } from './footer';
@@ -75,7 +76,7 @@ export function DashboardLayout({ portalKey }) {
   const isSidebarExpanded = isMobile ? isMobileOpen : !isCollapsed;
 
   return (
-    <>
+    <RequireRole portalKey={portalKey}>
       <Topbar
         profilePath={portalConfig.profilePath}
         isSidebarExpanded={isSidebarExpanded}
@@ -96,6 +97,6 @@ export function DashboardLayout({ portalKey }) {
         <Outlet />
         <Footer />
       </main>
-    </>
+    </RequireRole>
   );
 }
