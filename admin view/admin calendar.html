@@ -1,0 +1,2112 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>LG CHEM - Management System</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+<style> :root {     --green: #D20A2E;     --deep: #A80725;     --mint: #FBE4E9;     --page: #F7F0F2;     --card: #ffffff;     --ink: #3A2028;     --muted: #718078;     --line: #EAD5DA;     --shadow: 0 3px 12px rgba(210,10,46,.12); }
+
+* {     box-sizing: border-box; }
+
+html {     scroll-behavior: smooth; }
+
+body {     margin: 0;     background: var(--page);     color: var(--ink);     font: 14px/1.5 "Segoe UI", Arial, sans-serif; }
+
+button, input, select {     font: inherit; }
+
+button {     cursor: pointer; }
+
+/* TOPBAR */
+
+.topbar {     height: 62px;     position: fixed;     inset: 0 0 auto;     z-index: 100;     background: var(--card);     display: flex;     align-items: center;     gap: 18px;     padding: 0 24px;     box-shadow: var(--shadow);     border-bottom: 2px solid var(--green); }
+
+.brand {     font-size: 20px;     font-weight: 800;     color: var(--deep);     white-space: nowrap; }
+
+.brand span {     color: var(--green); }
+
+.system-name {     margin-left: 10px;     color: var(--green);     font-weight: 650; }
+
+.top-actions {     margin-left: auto;     display: flex;     align-items: center;     gap: 12px; }
+
+.icon-btn {     width: 36px;     height: 36px;     border: 0;     border-radius: 9px;     background: #F8DDE3;     color: var(--deep);     font-size: 17px; }
+
+.icon-btn:hover {     background: var(--mint); }
+
+/* PROFILE */
+
+.profile-container {     position: relative; }
+
+.profile-dropdown {     display: none;     position: absolute;     top: 46px;     right: 0;     width: 200px;     background: var(--card);     border: 1px solid var(--line);     border-radius: 10px;     box-shadow: 0 6px 20px rgba(0,0,0,.12);     z-index: 999;     overflow: hidden; }
+
+.profile-dropdown.show {     display: block; }
+
+.profile-dropdown hr {     border: 0;     border-top: 1px solid var(--line); }
+
+.dropdown-item {     display: block;     width: 100%;     padding: 12px 14px;     border: 0;     background: transparent;     color: var(--ink);     text-align: left;     text-decoration: none; }
+
+.dropdown-item:hover {     background: var(--mint); }
+
+.logout-btn {     color: #dc3545; }
+
+/* SIDEBAR */
+
+.sidebar {     position: fixed;     top: 62px;     bottom: 0;     left: 0;     width: 245px;     background: var(--mint);     padding: 22px 15px;     overflow-y: auto;     border-right: 1px solid #E9B7C1;     transition: transform .3s ease;     z-index: 90; }
+
+.school {     padding: 0 10px 18px;     border-bottom: 1px solid #E9C1C9; }
+
+.school strong {     display: block;     color: var(--deep);     font-family: Georgia, serif;     font-size: 17px; }
+
+.school .system {     font-size: 12px;     margin-top: 8px; }
+
+.nav-label {     padding: 12px 11px 5px;     color: #9A6873;     font-size: 10px;     font-weight: 800;     letter-spacing: 1.1px;     text-transform: uppercase; }
+
+.sidebar nav a {     display: flex;     align-items: center;     gap: 12px;     margin: 3px 0;     padding: 10px 11px;     border-radius: 9px;     color: var(--green);     text-decoration: none;     font-weight: 650;     font-size: 13px; }
+
+.nav-icon {     width: 19px;     text-align: center;     font-size: 16px; }
+
+.sidebar nav a:hover, .sidebar nav a.active {     background: var(--green);     color: white; }
+
+.sidebar.collapsed {     transform: translateX(-100%); }
+
+/* MAIN */
+
+.main {     margin-left: 245px;     padding: 86px 24px 35px;     min-height: 100vh;     transition: margin-left .3s ease; }
+
+.main.expanded {     margin-left: 0; }
+
+.layout {     max-width: 1500px;     margin: auto;     display: grid;     grid-template-columns: minmax(0,1fr) 300px;     gap: 22px;     align-items: start; }
+
+.feed {     min-width: 0; }
+
+/* WELCOME */
+
+.welcome {     min-height: 150px;     border-radius: 13px;     padding: 28px;     margin-bottom: 22px;     color: white;     text-align: center;     display: flex;     flex-direction: column;     justify-content: center;     align-items: center;     background: linear-gradient(120deg,#8F071F,#D20A2E);     box-shadow: var(--shadow); }
+
+.welcome h1 {     font-size: 30px;     font-weight: 400;     margin: 0 0 7px; }
+
+.welcome h1 strong {     font-weight: 800; }
+
+.welcome p {     margin: 0;     font-size: 15px;     opacity: .9; }
+
+/* GENERAL CARDS */
+
+.post, .side-card {     background: var(--card);     border: 1px solid var(--line);     border-radius: 13px;     box-shadow: var(--shadow); }
+
+.section-title {     font-size: 20px;     color: var(--deep);     margin: 0 0 15px; }
+
+.muted {     color: var(--muted);     font-size: 12px; }
+
+/* ATTENDANCE */
+
+.attendance-card {     padding: 22px;     margin-bottom: 20px; }
+
+.attendance-heading, .history-heading {     display: flex;     align-items: center;     justify-content: space-between;     flex-wrap: wrap;     gap: 12px;     margin-bottom: 18px; }
+
+.attendance-heading h3, .history-heading h3 {     color: var(--deep);     margin: 0;     font-size: 18px; }
+
+.pst-display {     display: flex;     align-items: center;     justify-content: space-between;     flex-wrap: wrap;     gap: 15px;     padding: 22px;     border-radius: 12px;     background: linear-gradient(120deg,#8F071F,#D20A2E);     color: white;     margin-bottom: 18px; }
+
+.pst-label {     font-size: 12px;     opacity: .9; }
+
+.pst-time {     font-size: clamp(30px,5vw,44px);     font-weight: 800;     letter-spacing: 2px;     line-height: 1.3; }
+
+.pst-date {     font-size: 14px;     text-align: right; }
+
+.attendance-summary {     display: grid;     grid-template-columns: repeat(3,minmax(0,1fr));     gap: 12px;     margin-bottom: 20px; }
+
+.attendance-stat {     padding: 15px;     border: 1px solid var(--line);     border-radius: 10px;     background: var(--page); }
+
+.attendance-stat span {     display: block;     color: var(--muted);     font-size: 12px;     margin-bottom: 7px; }
+
+.attendance-stat strong {     color: var(--deep);     font-size: 18px;     overflow-wrap: anywhere; }
+
+.time-action-grid {     display: grid;     grid-template-columns: repeat(2,minmax(0,1fr));     gap: 15px; }
+
+.time-action {     padding: 22px;     text-align: center;     border: 1px solid var(--line);     border-radius: 12px;     background: var(--card); }
+
+.action-icon {     width: 53px;     height: 53px;     margin: auto;     border-radius: 14px;     display: grid;     place-items: center;     font-size: 22px;     color: var(--deep);     background: var(--mint); }
+
+.time-action h3 {     margin: 12px 0 6px;     color: var(--deep); }
+
+.captured-time {     font-size: 13px;     color: var(--muted);     margin-bottom: 15px; }
+
+.time-button {     width: 100%;     padding: 12px;     border: 0;     border-radius: 8px;     background: var(--green);     color: white;     font-weight: 750;     transition: .2s; }
+
+.time-button:hover:not(:disabled) {     background: var(--deep); }
+
+.time-button:disabled {     background: #aeb5b0;     cursor: not-allowed;     opacity: .7; }
+
+/* EXPORT */
+
+.export-btn {     padding: 10px 15px;     border: 0;     border-radius: 8px;     color: white;     background: #0d6efd;     font-weight: 650; }
+
+.export-btn:hover {     background: #0a58ca; }
+
+/* ATTENDANCE TABLE */
+
+.table-wrap {     width: 100%;     overflow-x: auto; }
+
+.attendance-table {     width: 100%;     min-width: 750px;     border-collapse: collapse;     text-align: left; }
+
+.attendance-table th {     padding: 13px;     background: #F7EAED;     color: #73545C;     font-size: 12px;     white-space: nowrap; }
+
+.attendance-table td {     padding: 13px;     border-bottom: 1px solid var(--line);     font-size: 13px; }
+
+.attendance-table tbody tr:hover {     background: rgba(210,10,46,.05); }
+
+.empty-records {     text-align: center;     padding: 25px !important;     color: var(--muted); }
+
+.attendance-status {     display: inline-block;     padding: 5px 10px;     border-radius: 20px;     font-size: 11px;     font-weight: 700;     background: var(--mint);     color: var(--deep); }
+
+.attendance-footer {     margin-top: 14px;     font-size: 12px;     color: var(--muted); }
+
+/* RIGHT SIDEBAR */
+
+.right {     display: flex;     flex-direction: column;     gap: 18px;     min-width: 0; }
+
+.side-card {     padding: 17px; }
+
+.side-card h3 {     margin: 0 0 13px;     color: var(--deep);     font-size: 16px; }
+
+.weather-location {     color: var(--muted);     font-size: 12px;     margin: 0 0 12px; }
+
+/* DATE */
+
+.date-card {     min-height: 136px;     border: none;     background: linear-gradient(120deg,#D20A2E,#8F071F);     color: white;     display: flex;     flex-direction: column;     justify-content: space-between; }
+
+.date-card h3 {     color: white;     font-size: 14px;     margin: 0; }
+
+.date-year {     text-align: center;     font-size: 46px;     font-weight: 300;     line-height: 1.1; }
+
+.date-day {     text-align: right; }
+
+/* WEATHER */
+
+.weather-current {     display: flex;     align-items: center;     justify-content: space-between;     gap: 8px;     padding: 13px;     border-radius: 13px;     background: linear-gradient(135deg,#FCE8EC,#F8ECEF);     color: #A80725; }
+
+.weather-current-main {     display: flex;     align-items: center;     gap: 10px;     min-width: 0; }
+
+.weather-icon {     font-size: 36px; }
+
+.weather-temp {     font-size: 32px;     font-weight: 800; }
+
+.weather-condition {     font-size: 12px;     font-weight: 700; }
+
+.weather-feels {     font-size: 11px;     margin-top: 3px; }
+
+.weather-refresh {     border: 0;     border-radius: 8px;     padding: 9px;     background: white;     color: var(--deep); }
+
+.weather-refresh:disabled {     opacity: .5;     cursor: wait; }
+
+.weather-details {     display: grid;     grid-template-columns: repeat(3,1fr);     gap: 7px;     margin: 11px 0 14px; }
+
+.weather-detail {     padding: 9px 5px;     text-align: center;     background: #F8ECEF;     border-radius: 9px; }
+
+.weather-detail i {     display: block;     color: var(--green);     margin-bottom: 4px; }
+
+.weather-detail strong {     display: block;     font-size: 12px; }
+
+.weather-detail span {     color: var(--muted);     font-size: 10px; }
+
+.weather-forecast-title {     font-size: 12px;     font-weight: 800;     color: var(--deep); }
+
+.weather-forecast-list {     display: flex;     flex-direction: column; }
+
+.weather-forecast-day {     display: grid;     grid-template-columns: 1fr 30px auto;     align-items: center;     gap: 7px;     padding: 8px 2px;     border-bottom: 1px solid var(--line);     font-size: 12px; }
+
+.forecast-icon {     text-align: center;     font-size: 18px; }
+
+.forecast-temp {     font-weight: 750;     white-space: nowrap; }
+
+.weather-updated {     color: var(--muted);     font-size: 10px; }
+
+.weather-error, .news-error {     color: #b42318;     font-size: 12px; }
+
+/* MAP */
+
+.google-map-container {     width: 100%;     height: 280px;     overflow: hidden;     border-radius: 12px;     border: 1px solid var(--line); }
+
+.google-map-container iframe {     width: 100%;     height: 100%;     border: 0; }
+
+.map-open-link {     display: inline-flex;     gap: 7px;     margin-top: 10px;     color: var(--green);     font-size: 12px;     font-weight: 700;     text-decoration: none; }
+
+/* FIRE NEWS */
+
+.fire-news-list {     display: flex;     flex-direction: column;     gap: 12px; }
+
+.fire-news-item {     border-bottom: 1px solid var(--line);     padding-bottom: 12px; }
+
+.fire-news-item a {     color: var(--ink);     text-decoration: none;     font-size: 13px;     font-weight: 600; }
+
+.fire-news-item a:hover {     color: var(--green); }
+
+.fire-news-meta {     color: var(--muted);     font-size: 10px;     margin-top: 5px; }
+
+.news-loading, .no-news {     color: var(--muted);     font-size: 12px;     text-align: center;     padding: 15px 5px; }
+
+.view-all-fire-news {     display: block;     text-align: center;     background: var(--green);     color: white;     padding: 10px;     border-radius: 7px;     font-size: 12px;     text-decoration: none;     margin-top: 12px; }
+
+/* SOCIAL */
+
+.social-links {     display: flex;     flex-direction: column;     gap: 9px; }
+
+.social-link {     display: flex;     align-items: center;     gap: 11px;     padding: 11px;     border: 1px solid var(--line);     border-radius: 9px;     color: var(--ink);     text-decoration: none;     overflow-wrap: anywhere; }
+
+.social-link i {     width: 22px;     color: var(--green);     font-size: 17px; }
+
+.social-link:hover {     background: var(--mint); }
+
+/* FOOTER */
+
+.footer {     margin-top: 25px;     padding: 14px 0;     border-top: 1px solid var(--line);     color: var(--muted);     font-size: 11px; }
+
+/* DARK MODE */
+
+body.dark {     --page: #151c19;     --card: #24191D;     --ink: #e9f0ec;     --line: #4B3038;     --mint: #2C1820;     --muted: #aab7af; }
+
+body.dark .topbar {     background: #24191D; }
+
+body.dark .sidebar {     background: #2C1820;     border-color: var(--line); }
+
+body.dark .sidebar nav a {     color: #F3AAB8; }
+
+body.dark .sidebar nav a:hover, body.dark .sidebar nav a.active {     background: #4B202C;     color: white; }
+
+body.dark .icon-btn {     background: #4B202C;     color: #F7C9D2; }
+
+body.dark .section-title, body.dark .side-card h3, body.dark .attendance-heading h3, body.dark .history-heading h3 {     color: #F3AAB8; }
+
+body.dark .attendance-stat {     background: #332029;     border-color: var(--line); }
+
+body.dark .attendance-stat strong {     color: #F3AAB8; }
+
+body.dark .time-action {     background: #332029;     border-color: var(--line); }
+
+body.dark .time-action h3 {     color: #F3AAB8; }
+
+body.dark .attendance-table th {     background: #4B202C;     color: white; }
+
+body.dark .attendance-table tbody tr:hover {     background: #332029; }
+
+body.dark .weather-current {     background: linear-gradient(135deg,#48202B,#351A23);     color: #FBE4E9; }
+
+body.dark .weather-detail {     background: #332029; }
+
+body.dark .weather-forecast-title {     color: #F3AAB8; }
+
+body.dark .fire-news-item a, body.dark .social-link {     color: var(--ink); }
+
+body.dark .social-link {     background: #332029;     border-color: var(--line); }
+
+body.dark .dropdown-item {     color: var(--ink); }
+
+/* RESPONSIVE */
+
+@media(max-width:1150px) {     .layout {         grid-template-columns: minmax(0,1fr) 270px;     } }
+
+@media(max-width:900px) {     .sidebar {         width: 245px;         transform: translateX(-100%);     }
+
+    .sidebar.open {         transform: translateX(0);     }
+
+    .main,     .main.expanded {         margin-left: 0;         padding: 82px 18px 28px;     }
+
+    .layout {         grid-template-columns: 1fr;     }
+
+    .right {         display: grid;         grid-template-columns: repeat(2,minmax(0,1fr));         align-items: start;     } }
+
+@media(max-width:600px) {     .topbar {         padding: 0 12px;         gap: 9px;     }
+
+    .brand {         font-size: 15px;         white-space: normal;         line-height: 1.2;     }
+
+    .system-name {         display: none;     }
+
+    .main,     .main.expanded {         padding: 78px 8px 25px;     }
+
+    .welcome {         min-height: 140px;         padding: 20px;     }
+
+    .welcome h1 {         font-size: 23px;     }
+
+    .attendance-card {         padding: 14px;     }
+
+    .attendance-summary {         grid-template-columns: 1fr;     }
+
+    .time-action-grid {         grid-template-columns: 1fr;     }
+
+    .pst-display {         padding: 16px;     }
+
+    .pst-date {         text-align: left;     }
+
+    .right {         display: flex;     }
+
+    .google-map-container {         height: 260px;     } } 
+/* CALENDAR DASHBOARD */
+.dashboard-layout { max-width:1500px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:22px; align-items:start; }
+.primary-content { min-width:0; }
+.calendar-dashboard { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:13px; padding:22px; box-shadow:var(--shadow); }
+.section-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+.section-heading h2 { margin:0 0 5px; color:var(--deep); font-size:20px; }
+.section-heading p,.calendar-subheading p { margin:0; color:var(--muted); font-size:12px; }
+.calendar-add-btn,.calendar-export-btn,.calendar-today-btn,.calendar-nav-btn,.calendar-save-btn,.calendar-cancel-btn { border:0; border-radius:8px; padding:10px 14px; font-weight:700; cursor:pointer; }
+.calendar-add-btn,.calendar-save-btn { background:var(--green); color:white; }
+.calendar-export-btn { background:#b42318; color:white; }
+.calendar-tabs { display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin-bottom:18px; }
+.calendar-tab { border:0; background:transparent; color:var(--muted); padding:11px 14px; cursor:pointer; border-bottom:3px solid transparent; font-weight:700; }
+.calendar-tab.active { color:var(--deep); border-bottom-color:var(--green); }
+.calendar-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+.calendar-toolbar h3 { margin:0; color:var(--deep); }
+.calendar-nav-btn { background:var(--mint); color:var(--deep); padding:8px 12px; }
+.calendar-today-btn { background:var(--green); color:white; margin-left:5px; }
+.calendar-legend { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-bottom:12px; }
+.legend-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+.event-dot { background:#D20A2E; } .task-dot { background:#2878C8; } .birthday-dot { background:#D28B18; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.calendar-weekday { text-align:center; font-weight:800; color:var(--muted); padding:8px 2px; font-size:12px; }
+.calendar-day { min-height:92px; border:1px solid var(--line); border-radius:8px; padding:7px; cursor:pointer; overflow:hidden; background:var(--card); }
+.calendar-day:hover,.calendar-day.selected { border-color:var(--green); background:var(--mint); }
+.calendar-day.other-month { opacity:.45; }
+.calendar-day.today .day-number { background:var(--green); color:white; }
+.day-number { display:inline-grid; place-items:center; width:25px; height:25px; border-radius:50%; font-weight:800; margin-bottom:5px; }
+.day-event { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:10px; padding:2px 4px; border-radius:4px; margin-top:3px; background:#FBE4E9; color:#8F071F; }
+.day-event.task { background:#E5F0FC; color:#18558D; } .day-event.birthday { background:#FFF1D6; color:#865600; }
+.selected-date-section { margin-top:20px; border-top:1px solid var(--line); padding-top:14px; }
+.selected-date-section h3,.calendar-subheading h3 { color:var(--deep); margin:0 0 12px; }
+.selected-schedule-item,.task-item,.birthday-item { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:9px; margin:8px 0; }
+.schedule-icon,.birthday-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:9px; background:var(--mint); color:var(--deep); flex:none; }
+.schedule-details,.task-details,.birthday-details { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+.schedule-details span,.task-details span,.birthday-details span { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.schedule-delete,.task-delete { border:0; color:#b42318; background:transparent; padding:8px; }
+.calendar-modal[hidden], [hidden] { display:none !important; }
+.calendar-modal { position:fixed; inset:0; z-index:500; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.55); }
+.calendar-modal-content { width:min(520px,100%); max-height:90vh; overflow:auto; background:var(--card); color:var(--ink); border-radius:13px; padding:20px; box-shadow:0 15px 45px rgba(0,0,0,.25); }
+.calendar-modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.calendar-modal-header h3 { margin:0; color:var(--deep); }
+.modal-close { border:0; background:transparent; font-size:20px; color:var(--muted); }
+#calendarForm label { display:block; margin:12px 0 5px; font-weight:700; font-size:12px; }
+#calendarForm input,#calendarForm select,#calendarForm textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--ink); }
+.event-time-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.calendar-form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+.calendar-cancel-btn { background:var(--mint); color:var(--deep); }
+.form-hint,.empty-state { color:var(--muted); font-size:12px; padding:10px 0; }
+.task-summary { background:var(--mint); padding:12px; border-radius:8px; margin:12px 0; color:var(--deep); font-weight:700; }
+.task-item input { flex:none; }
+.task-item.completed .task-details strong { text-decoration:line-through; opacity:.65; }
+.task-priority { font-size:10px!important; font-weight:800; }
+.priority-urgent { color:#b42318!important; } .priority-important { color:#b7791f!important; }
+body.dark .calendar-dashboard,body.dark .calendar-modal-content { background:var(--card); color:var(--ink); }
+body.dark .calendar-day { background:#24191D; }
+@media(max-width:1150px) { .dashboard-layout { grid-template-columns:minmax(0,1fr) 270px; } }
+@media(max-width:900px) { .dashboard-layout { grid-template-columns:1fr; } }
+@media(max-width:600px) { .calendar-dashboard { padding:13px; } .calendar-day { min-height:65px; padding:4px; } .day-event { font-size:8px; } .calendar-toolbar { flex-wrap:wrap; } .event-time-fields { grid-template-columns:1fr; } }
+
+</style> 
+<style>
+
+/* ===== LG CHEM SHARED MODERN MOTION ===== */
+:root { --motion-ease: cubic-bezier(.22,1,.36,1); }
+html { scroll-behavior: smooth; }
+body { animation: lgPageEnter .65s var(--motion-ease) both; }
+@keyframes lgPageEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.topbar {
+  animation: lgTopbarEnter .7s var(--motion-ease) both;
+  transition: box-shadow .3s ease, background-color .3s ease;
+}
+@keyframes lgTopbarEnter {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sidebar {
+  transition: transform .38s var(--motion-ease), box-shadow .3s ease;
+}
+.sidebar nav a {
+  transition: color .22s ease, background-color .22s ease, transform .22s var(--motion-ease), padding-left .22s ease;
+}
+.sidebar nav a:hover { transform: translateX(4px); }
+.welcome {
+  animation: lgWelcomeEnter .85s .08s var(--motion-ease) both;
+  background-size: 180% 180%;
+  animation-name: lgWelcomeEnter, lgGradientFlow;
+  animation-duration: .85s, 12s;
+  animation-delay: .08s, 1s;
+  animation-timing-function: var(--motion-ease), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+}
+@keyframes lgWelcomeEnter {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lgGradientFlow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.motion-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s var(--motion-ease), transform .7s var(--motion-ease);
+  transition-delay: var(--motion-delay, 0ms);
+}
+.motion-reveal.is-visible { opacity: 1; transform: translateY(0); }
+.post, .side-card, .card, .profile-card, .attendance-card, .history-card,
+.summary-card, .summary-stat, .stat-card, .panel, .document-card,
+.registered-card, .account-stat, .calendar-card, .section-card,
+.profile-field, .form-section, .table-container {
+  transition: transform .28s var(--motion-ease), box-shadow .28s ease, border-color .28s ease;
+}
+.post:hover, .side-card:hover, .card:hover, .profile-card:hover,
+.attendance-card:hover, .history-card:hover, .summary-card:hover,
+.stat-card:hover, .panel:hover, .document-card:hover, .registered-card:hover,
+.account-stat:hover, .calendar-card:hover, .section-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(74,0,0,.12);
+}
+button, .btn, .action-btn, .profile-btn, .icon-btn, .category-btn {
+  transition: transform .2s var(--motion-ease), box-shadow .2s ease,
+              filter .2s ease, background-color .2s ease;
+}
+button:hover, .btn:hover, .action-btn:hover, .profile-btn:hover,
+.icon-btn:hover, .category-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+button:active, .btn:active, .action-btn:active, .profile-btn:active,
+.icon-btn:active, .category-btn:active {
+  transform: translateY(0) scale(.97);
+}
+input, select, textarea {
+  transition: border-color .22s ease, box-shadow .22s ease, background-color .22s ease;
+}
+.profile-dropdown { transform-origin: top right; }
+.profile-dropdown.show { animation: lgDropdownEnter .22s var(--motion-ease) both; }
+@keyframes lgDropdownEnter {
+  from { opacity: 0; transform: translateY(-7px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+img { transition: transform .45s var(--motion-ease), filter .3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .motion-reveal { opacity: 1 !important; transform: none !important; }
+}
+
+</style>
+
+<style>
+
+/* ===== CONSISTENT LG CHEM ADMIN THEME ===== */
+:root {
+  --green: #D20A2E !important;
+  --red: #D20A2E !important;
+  --deep: #A80725 !important;
+  --mint: #FBE4E9 !important;
+  --pale: #FBE4E9 !important;
+  --page: #F7F0F2 !important;
+  --card: #FFFFFF !important;
+  --ink: #3A2028 !important;
+  --muted: #806D73 !important;
+  --line: #EAD5DA !important;
+  --shadow: 0 3px 12px rgba(210,10,46,.12) !important;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--page) !important;
+  color: var(--ink) !important;
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.topbar {
+  height: 62px !important;
+  padding: 0 24px !important;
+  background: var(--card) !important;
+  border-bottom: 2px solid var(--green) !important;
+  box-shadow: var(--shadow) !important;
+}
+.brand { color: var(--deep) !important; font-weight: 800 !important; }
+.brand span, .system-name { color: var(--green) !important; }
+.icon-btn {
+  background: #F8DDE3 !important;
+  color: var(--deep) !important;
+  border-radius: 9px !important;
+}
+.sidebar {
+  top: 62px !important;
+  width: 245px !important;
+  background: var(--mint) !important;
+  border-right: 1px solid #E9B7C1 !important;
+}
+.school strong { color: var(--deep) !important; }
+.nav-label { color: #9A6873 !important; }
+.sidebar nav a { color: var(--green) !important; }
+.sidebar nav a:hover, .sidebar nav a.active {
+  background: var(--green) !important;
+  color: #FFFFFF !important;
+}
+.main { margin-left: 245px; padding: 86px 24px 35px !important; }
+.welcome {
+  border-radius: 13px !important;
+  background: linear-gradient(120deg, #8F071F, #D20A2E) !important;
+  box-shadow: var(--shadow) !important;
+}
+h1, h2, h3, h4, .section-title, .section-heading h2 {
+  color: var(--deep);
+}
+.post, .side-card, .card, .profile-card, .attendance-card,
+.history-card, .panel, .document-card, .registered-card,
+.calendar-card, .section-card, .account-stat, .summary-card {
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow) !important;
+}
+button, .btn, .action-btn, .profile-btn, .primary-btn,
+button[type="submit"] {
+  font-family: inherit;
+}
+.btn-primary, .profile-btn, .primary-btn, .refresh-btn,
+.sidebar nav a.active {
+  background-color: var(--green);
+}
+input, select, textarea {
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--green) !important;
+  outline-color: var(--green);
+}
+@media (max-width: 900px) {
+  .main { margin-left: 0 !important; }
+}
+
+</style>
+<style>
+
+/* =========================================================
+   LG CHEM SHARED DESIGN SYSTEM — CONSISTENT ACROSS ALL PAGES
+   ========================================================= */
+:root {
+  --lg-font: "Segoe UI", Arial, sans-serif;
+  --lg-section-heading-size: 16px;
+  --lg-content-heading-size: 20px;
+}
+html, body {
+  font-family: var(--lg-font) !important;
+}
+body { font-size: 14px; line-height: 1.5; }
+.topbar .brand { font-size: 20px !important; }
+.topbar .system-name { font-size: 13px !important; }
+.sidebar nav a { font-size: 13px !important; }
+.sidebar .nav-label { font-size: 10px !important; }
+
+/* Same welcome banner, title scale, and white heading on every page */
+.welcome {
+  min-height: 140px !important;
+  padding: 24px !important;
+  color: #fff !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+.welcome h1,
+.welcome h1 strong,
+.welcome h1 span {
+  color: #fff !important;
+  font-family: var(--lg-font) !important;
+  font-size: clamp(22px, 2vw, 27px) !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  margin: 0 0 7px !important;
+}
+.welcome p {
+  color: #fff !important;
+  font-family: var(--lg-font) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+
+/* Same heading typography for the four dashboard information cards */
+.side-card h3,
+.side-card h3 *,
+.weather-card h3,
+.social-media-card h3 {
+  font-family: var(--lg-font) !important;
+  font-size: var(--lg-section-heading-size) !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+.side-card h3 { margin: 0 0 12px !important; }
+.side-card .weather-location,
+.side-card .social-subtitle,
+.side-card .social-media-subtitle {
+  font-family: var(--lg-font) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.section-title,
+.section-heading h2,
+.section-heading h3 {
+  font-family: var(--lg-font) !important;
+  font-size: var(--lg-content-heading-size) !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+}
+
+/* Matching social/contact rows and icon containers */
+.social-links { display: flex !important; flex-direction: column !important; gap: 9px !important; }
+.social-link,
+.social-contact-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-height: 48px;
+  padding: 9px 11px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 9px !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  font-family: var(--lg-font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
+}
+.social-link i,
+.social-contact-icon {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 8px !important;
+  background: var(--mint, var(--pale)) !important;
+  color: var(--deep) !important;
+  font-size: 16px !important;
+}
+.social-contact-icon i { font-size: 16px !important; }
+.social-link:hover,
+.social-contact-link:hover { background: var(--mint, var(--pale)) !important; }
+.social-contact-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.social-contact-label { font-size: 11px !important; font-weight: 700 !important; }
+.social-contact-value { font-size: 12px !important; }
+.social-contact-arrow { margin-left: auto; font-size: 11px !important; }
+
+/* Consistent card padding and spacing for the shared information panel */
+.layout > aside .side-card,
+.dashboard-layout > aside .side-card,
+.layout .side-card {
+  padding: 16px !important;
+  margin-bottom: 14px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- TOP BAR -->
+
+<header class="topbar">
+
+<button class="icon-btn" id="sidebarToggle" type="button" aria-label="Toggle navigation"> <i class="fa-solid fa-bars"></i> </button>
+
+<div class="brand"> LG CHEM <span>Trading and Manufacturing</span> </div>
+
+<div class="system-name">Management System</div>
+
+<div class="top-actions">
+
+<button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle dark mode"> <i class="fa-solid fa-moon"></i> </button>
+
+<div class="profile-container">
+
+<button class="icon-btn" id="profileButton" type="button"> <i class="fa-solid fa-user"></i> </button>
+
+<div class="profile-dropdown" id="profileDropdown"> <a href="admin-Profile.html" class="dropdown-item"> <i class="fa-solid fa-user"></i> Profile </a>
+
+<button class="dropdown-item logout-btn" id="logoutButton" type="button"> <i class="fa-solid fa-right-from-bracket"></i> Logout </button> </div>
+
+</div> </div> </header>
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar" id="sidebar">     <div class="school">         <strong>LG CHEM</strong>         <div class="system">Management System</div>     </div>
+
+    <nav aria-label="Main navigation">         <div class="nav-label">Workspace</div>         <a  href="admin-main.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span>Homepage</a> <a class="active" href="admin attendance.html" aria-current="page"><span class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>Attendance</a>  <a             href="admin access account.html"            aria-current="page">             <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>             Create and Access Account         </a>             <a  href="admin-crud product.html"><span class="nav-icon"><i class="fa-solid fa-box-open"></i></span>Add Product</a>
+
+        <a href="admin-Documents_sales and accounting.html"><span class="nav-icon"><i class="fa-solid fa-folder"></i></span>Documents</a>  <a href="admin id register.html" aria-current="page"><span class="nav-icon"><i class="fa-solid fa-id-card"></i></span>ID Register</a>         <a href="admin-History login and logout account.html"><span class="nav-icon"><i class="fa-solid fa-clock"></i></span>History</a>         <a href="admin-Profile.html"><span class="nav-icon"><i class="fa-solid fa-user"></i></span>Profile</a>     </nav> </aside>
+
+<!-- MAIN CONTENT -->
+
+<main class="main" id="main">
+
+<div class="dashboard-layout">
+
+<div class="primary-content">
+
+<section class="welcome">
+
+<h1>Welcome to <strong>LG CHEM TRADING AND MANUFACTURING</strong></h1>
+
+<p>Trading and Manufacturing Management System</p>
+
+</section>
+
+<!-- CALENDAR -->
+
+<section class="card calendar-dashboard" style="margin-top:22px" aria-labelledby="calendarHeading">
+
+<div class="section-heading">
+
+<div> <h2 id="calendarHeading"> <i class="fa-solid fa-calendar-days"></i> Calendar & Schedule Management </h2>
+
+<p>Manage company events, appointments, tasks, and birthdays.</p> </div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="calendar-add-btn" id="addCalendarItem" type="button"><i class="fa-solid fa-plus"></i> Add New</button>
+    <button class="calendar-export-btn" id="addCalendarExport" type="button">         <i class="fa-solid fa-file-pdf"></i> Export PDF     </button>
+
+</div> </div>
+
+<div class="calendar-tabs">
+
+<button type="button" class="calendar-tab active" data-tab="calendar"> <i class="fa-solid fa-calendar"></i> Calendar </button>
+
+<button type="button" class="calendar-tab" data-tab="tasks"> <i class="fa-solid fa-list-check"></i> To-Do List </button>
+
+<button type="button" class="calendar-tab" data-tab="birthdays"> <i class="fa-solid fa-cake-candles"></i> Birthdays </button>
+
+</div>
+
+<!-- CALENDAR VIEW -->
+
+<div id="calendarView">
+
+<div class="calendar-toolbar">
+
+<div> <button class="calendar-nav-btn" id="previousMonth"> <i class="fa-solid fa-chevron-left"></i> </button>
+
+<button class="calendar-nav-btn" id="nextMonth"> <i class="fa-solid fa-chevron-right"></i> </button>
+
+<button class="calendar-today-btn" id="todayButton"> Today </button> </div>
+
+<h3 id="calendarMonthYear"></h3>
+
+</div>
+
+<div class="calendar-legend"> <span><i class="legend-dot event-dot"></i> Events</span> <span><i class="legend-dot task-dot"></i> Tasks</span> <span><i class="legend-dot birthday-dot"></i> Birthdays</span> </div>
+
+<div class="calendar-grid" id="calendarGrid"></div>
+
+<div class="selected-date-section">
+
+<h3 id="selectedDateHeading">Selected Date</h3>
+
+<div id="selectedDateItems"> <div class="empty-state">No scheduled events.</div> </div>
+
+</div> </div>
+
+<!-- TASKS -->
+
+<div id="tasksView" hidden>
+
+<div class="calendar-subheading"> <h3><i class="fa-solid fa-list-check"></i> My To-Do List</h3> <p>Manage your daily tasks and responsibilities.</p> </div>
+
+<div class="task-summary" id="taskSummary"></div>
+
+<div id="taskList"></div>
+
+</div>
+
+<!-- BIRTHDAYS -->
+
+<div id="birthdaysView" hidden>
+
+<div class="calendar-subheading"> <h3><i class="fa-solid fa-cake-candles"></i> Birthday Celebrants</h3> <p>Employee birthdays and upcoming celebrations.</p> </div>
+
+<div id="birthdayList"></div>
+
+</div>
+
+<!-- MODAL -->
+
+<div class="calendar-modal" id="calendarModal" hidden>
+
+<div class="calendar-modal-content">
+
+<div class="calendar-modal-header">
+
+<h3 id="calendarFormHeading">Add New Schedule</h3>
+
+<button type="button" id="closeCalendarModal" class="modal-close"> <i class="fa-solid fa-xmark"></i> </button>
+
+</div>
+
+<form id="calendarForm">
+
+<label for="itemType">Select Category</label>
+
+<select id="itemType" required> <option value="event">Calendar Event / Appointment</option> <option value="task">To-Do List / Task</option> <option value="birthday">Birthday Celebrant</option> </select>
+
+<label for="itemTitle" id="itemTitleLabel">Event Title</label>
+
+<input type="text" id="itemTitle" placeholder="Enter title or celebrant name" maxlength="120" required>
+
+<label for="itemDate" id="itemDateLabel">Event Date</label>
+
+<input type="date" id="itemDate">
+
+<div id="eventTimeFields" class="event-time-fields">
+
+<div> <label for="eventStart">Start Time</label> <input type="time" id="eventStart"> </div>
+
+<div> <label for="eventEnd">End Time</label> <input type="time" id="eventEnd"> </div>
+
+</div>
+
+<div id="birthdayFields" hidden>
+
+<label for="birthdayDepartment">Department</label>
+
+<input type="text" id="birthdayDepartment" placeholder="e.g. Accounting Department">
+
+<p class="form-hint"> Birthday celebrations automatically recur every year. </p>
+
+</div>
+
+<div id="taskFields" hidden>
+
+<label for="taskPriority">Task Priority</label>
+
+<select id="taskPriority"> <option value="normal">Normal</option> <option value="important">Important</option> <option value="urgent">Urgent</option> </select>
+
+<p class="form-hint"> Tasks do not require a fixed time slot. </p>
+
+</div>
+
+<label for="itemDescription">Description / Notes</label>
+
+<textarea id="itemDescription" rows="3" placeholder="Enter additional details..."></textarea>
+
+<div class="calendar-form-actions">
+
+<button type="button" id="cancelCalendarForm" class="calendar-cancel-btn"> Cancel </button>
+
+<button type="submit" class="calendar-save-btn"> <i class="fa-solid fa-floppy-disk"></i> Save </button>
+
+</div>
+
+</form> </div> </div>
+
+</section>
+
+<footer class="footer"> © <span id="footerYear"></span> LG CHEM Trading and Manufacturing. All rights reserved. </footer>
+
+</div>
+
+<!-- RIGHT SIDEBAR -->
+
+<aside class="right">
+
+<section class="side-card date-card">
+
+<h3><i class="fa-regular fa-calendar"></i> Today</h3>
+
+<div class="date-year" id="year">----</div>
+
+<div class="date-month" id="month">Loading...</div>
+
+<div class="date-day" id="day"></div>
+
+</section>
+
+<!-- WEATHER -->
+
+<section class="side-card">
+
+<h3><i class="fa-solid fa-cloud-sun"></i> Weather Forecast</h3>
+
+<p class="weather-location"> <i class="fa-solid fa-location-dot"></i> Imus, Cavite, Philippines </p>
+
+<div id="weatherCurrent" class="weather-current">
+
+<div class="weather-current-main"> <span class="weather-icon"> <i class="fa-solid fa-spinner fa-spin"></i> </span>
+
+<div> <div class="weather-temp">--°C</div> <div class="weather-condition">Loading weather...</div> </div> </div>
+
+<button class="weather-refresh" id="weatherRefresh" type="button" aria-label="Refresh weather"> <i class="fa-solid fa-rotate"></i> </button>
+
+</div>
+
+<div id="weatherDetails" class="weather-details"> <div class="weather-detail"><i class="fa-solid fa-droplet"></i><strong>--</strong><span>Humidity</span></div> <div class="weather-detail"><i class="fa-solid fa-wind"></i><strong>--</strong><span>Wind</span></div> <div class="weather-detail"><i class="fa-solid fa-cloud-rain"></i><strong>--</strong><span>Rain</span></div> </div>
+
+<p class="weather-forecast-title">5-Day Forecast</p>
+
+<div id="weatherForecast"> <p>Loading forecast...</p> </div>
+
+<p id="weatherUpdated" class="weather-updated"></p>
+
+</section>
+
+<!-- MAP -->
+
+<section class="side-card">
+
+<h3><i class="fa-solid fa-map-location-dot"></i> Company Location</h3>
+
+<p class="weather-location"> Find LG CHEM Trading and Manufacturing on Google Maps. </p>
+
+<div class="google-map-container">
+
+<iframe title="Company location" src="https://www.google.com/maps?q=LG%20CHEM%20Trading%20and%20Manufacturing%20Philippines&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen> </iframe>
+
+</div>
+
+<a class="map-open-link" href="https://www.google.com/maps/search/?api=1&query=LG%20CHEM%20Trading%20and%20Manufacturing%20Philippines" target="_blank" rel="noopener noreferrer">
+
+<i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Google Maps
+
+</a>
+
+</section>
+
+<!-- FIRE NEWS -->
+
+<section class="side-card">
+
+<h3><i class="fa-solid fa-fire" style="color:#e74c3c"></i> Daily Fire News</h3>
+
+<p class="weather-location"> Latest fire incidents, reports, and safety updates. </p>
+
+<div id="fireNewsList"> <p>Loading latest fire news...</p> </div>
+
+<a class="view-all" href="https://news.google.com/search?q=fire%20incidents%20OR%20wildfires%20OR%20fire%20safety&hl=en-PH&gl=PH&ceid=PH%3Aen" target="_blank" rel="noopener noreferrer">
+
+View All Fire News <i class="fa-solid fa-arrow-up-right-from-square"></i>
+
+</a>
+
+</section>
+
+<!-- CONTACTS -->
+
+<section class="side-card">
+
+<h3><i class="fa-solid fa-address-book"></i> Social Media & Contacts</h3>
+
+<p class="social-subtitle"> Connect with LG CHEM Trading and Manufacturing. </p>
+
+<div class="social-links">
+
+<a class="social-link" href="https://www.facebook.com/lgchemTrading/" target="_blank" rel="noopener noreferrer"> <i class="fa-brands fa-facebook-f"></i> <span>LG CHEM Trading - Facebook</span> </a>
+
+<a class="social-link" href="tel:+639171333207"> <i class="fa-solid fa-phone"></i> <span>0917 133 3207</span> </a>
+
+<a class="social-link" href="mailto:lgchemt@gmail.com"> <i class="fa-solid fa-envelope"></i> <span>lgchemt@gmail.com</span> </a>
+
+</div>
+
+</section>
+
+</aside>
+
+</div> </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+<script> 'use strict';
+
+/* =====================================    GENERAL HELPERS ===================================== */
+
+const $ = id => document.getElementById(id);
+
+function escapeHtml(value) {     return String(value ?? '').replace(/[&<>"']/g, char => ({         '&': '&amp;',         '<': '&lt;',         '>': '&gt;',         '"': '&quot;',         "'": '&#39;'     })[char]); }
+
+function safeStorageGet(key, fallback = '[]') {     try {         return localStorage.getItem(key) ?? fallback;     } catch (error) {         console.error('Storage read error:', error);         return fallback;     } }
+
+/* =====================================    ANNOUNCEMENTS ===================================== */
+
+const ANNOUNCEMENT_STORAGE = 'lgchem_company_announcements';
+
+const CATEGORY_LABELS = {     general:'General',     sales:'Sales Department',     accounting:'Accounting Department',     events:'Company Events',     important:'Important Notices' };
+
+let announcements = [];
+
+function formatAnnouncementDate(value) {     if (!value) return 'Date unavailable';
+
+    const date = new Date(value + 'T12:00:00');
+
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+    return date.toLocaleDateString('en-PH', {         year:'numeric',         month:'long',         day:'numeric'     }); }
+
+function loadAnnouncements() {     try {         const saved = JSON.parse(             safeStorageGet(ANNOUNCEMENT_STORAGE)         );
+
+        announcements = Array.isArray(saved)             ? saved.filter(item =>                 item &&                 typeof item.id === 'string' &&                 typeof item.title === 'string'             )             : [];
+
+    } catch (error) {         console.error('Announcement loading error:', error);         announcements = [];     }
+
+    renderAnnouncements(); }
+
+function renderAnnouncements() {
+    const grid = $('announcementsGrid');
+    const recent = $('recentAnnouncements');
+    if (!grid && !recent) return;
+
+    const published = announcements
+        .filter(item => item.status === 'published')
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    if (grid) {
+        grid.innerHTML = published.length
+            ? published.map(item => {
+                const priority = ['normal', 'important', 'urgent'].includes(item.priority)
+                    ? item.priority : 'normal';
+                return `
+                    <article class="announcement-card">
+                        <h4>${escapeHtml(item.title)}</h4>
+                        <span class="announcement-badge badge-${priority}">${escapeHtml(priority.toUpperCase())}</span>
+                        <span class="announcement-badge badge-published">PUBLISHED</span>
+                        <p>${escapeHtml(item.description || '')}</p>
+                        <div class="announcement-meta">
+                            <span><i class="fa-solid fa-building"></i> ${escapeHtml(CATEGORY_LABELS[item.category] || 'General')}</span>
+                            <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(formatAnnouncementDate(item.date))}</span>
+                        </div>
+                    </article>`;
+            }).join('')
+            : '<div class="empty-state">No published announcements available.</div>';
+    }
+
+    if (recent) {
+        recent.innerHTML = published.length
+            ? published.slice(0, 5).map(item => `
+                <div class="recent-item">
+                    <div class="recent-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="recent-info">
+                        <strong>${escapeHtml(item.title)}</strong>
+                        <span>${escapeHtml(CATEGORY_LABELS[item.category] || 'General')} · ${escapeHtml(formatAnnouncementDate(item.date))}</span>
+                    </div>
+                </div>`).join('')
+            : '<div class="empty-state">No recent announcements.</div>';
+    }
+}
+
+/* =====================================    SIDEBAR ===================================== */
+
+function toggleSidebar() {
+
+    const sidebar = $('sidebar');     const main = $('main');
+
+    if (window.innerWidth <= 900) {
+
+        sidebar.classList.toggle('open');
+
+    } else {
+
+        sidebar.classList.toggle('collapsed');         main.classList.toggle('expanded');
+
+    } }
+
+function closeMobileSidebar() {     if (window.innerWidth <= 900) {         $('sidebar').classList.remove('open');     } }
+
+/* =====================================    DARK MODE ===================================== */
+
+function applyTheme(enabled) {
+
+    document.body.classList.toggle('dark', enabled);
+
+    $('themeToggle').innerHTML = enabled         ? '<i class="fa-solid fa-sun"></i>'         : '<i class="fa-solid fa-moon"></i>'; }
+
+function toggleTheme() {
+
+    const enabled = !document.body.classList.contains('dark');
+
+    applyTheme(enabled);
+
+    try {         localStorage.setItem('lgchem_theme', String(enabled));     } catch (error) {         console.warn('Unable to save theme preference:', error);     } }
+
+/* =====================================    PROFILE MENU ===================================== */
+
+function toggleProfileMenu(event) {
+
+    event.stopPropagation();
+
+    const menu = $('profileDropdown');
+
+    menu.classList.toggle('show');
+
+    $('profileButton').setAttribute(         'aria-expanded',         String(menu.classList.contains('show'))     ); }
+
+function closeProfileMenu() {
+
+    $('profileDropdown').classList.remove('show');
+
+    $('profileButton').setAttribute('aria-expanded','false'); }
+
+/* =====================================    LOGOUT ===================================== */
+
+function logout() {
+
+    if (!confirm('Are you sure you want to log out?')) return;
+
+    try {         sessionStorage.removeItem('lgchem_current_user');     } catch (error) {         console.warn(error);     }
+
+    window.location.href = '../login/Login_and_sign-up.html'; }
+
+/* =====================================    DATE AND CLOCK ===================================== */
+
+function updateDate() {
+
+    const now = new Date();
+
+    const options = {timeZone:'Asia/Manila'};
+
+    $('year').textContent =         now.toLocaleDateString('en-PH',{             ...options,             year:'numeric'         });
+
+    $('month').textContent =         now.toLocaleDateString('en-PH',{             ...options,             month:'long',             day:'numeric'         });
+
+    $('day').textContent =         now.toLocaleDateString('en-PH',{             ...options,             weekday:'long'         });
+
+    $('footerYear').textContent =         now.toLocaleDateString('en-PH',{             ...options,             year:'numeric'         }); }
+
+/* =====================================    WEATHER ===================================== */
+
+function weatherDescription(code) {
+
+    const map = {         0:['Clear sky','fa-sun'],         1:['Mainly clear','fa-sun'],         2:['Partly cloudy','fa-cloud-sun'],         3:['Overcast','fa-cloud'],         45:['Fog','fa-smog'],         48:['Fog','fa-smog'],         51:['Light drizzle','fa-cloud-rain'],         53:['Drizzle','fa-cloud-rain'],         55:['Heavy drizzle','fa-cloud-showers-heavy'],         61:['Light rain','fa-cloud-rain'],         63:['Rain','fa-cloud-rain'],         65:['Heavy rain','fa-cloud-showers-heavy'],         80:['Rain showers','fa-cloud-showers-heavy'],         81:['Rain showers','fa-cloud-showers-heavy'],         82:['Heavy showers','fa-cloud-showers-heavy'],         95:['Thunderstorm','fa-cloud-bolt'],         96:['Thunderstorm','fa-cloud-bolt'],         99:['Severe thunderstorm','fa-cloud-bolt']     };
+
+    return map[code] || ['Weather conditions','fa-cloud']; }
+
+async function loadWeather() {
+
+    const box = $('weatherCurrent');     const forecast = $('weatherForecast');     const refresh = $('weatherRefresh');
+
+    refresh.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';     refresh.disabled = true;
+
+    const url =         'https://api.open-meteo.com/v1/forecast' +         '?latitude=14.4297' +         '&longitude=120.9367' +         '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m' +         '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +         '&forecast_days=5&timezone=Asia%2FManila';
+
+    try {
+
+        const response = await fetch(url);
+
+        if (!response.ok) throw new Error('Weather unavailable');
+
+        const data = await response.json();
+
+        if (!data.current || !data.daily) {             throw new Error('Incomplete weather data');         }
+
+        const c = data.current;         const condition = weatherDescription(c.weather_code);
+
+        box.querySelector('.weather-current-main').innerHTML = `             <span class="weather-icon">                 <i class="fa-solid ${                     c.is_day ? condition[1] : 'fa-moon'                 }"></i>             </span>
+
+            <div>                 <div class="weather-temp">                     ${Math.round(c.temperature_2m)}°C                 </div>
+
+                <div class="weather-condition">                     ${condition[0]}                 </div>
+
+                <div class="weather-feels">                     Feels like ${Math.round(c.apparent_temperature)}°C                 </div>             </div>         `;
+
+        $('weatherDetails').innerHTML = `
+
+            <div class="weather-detail">                 <i class="fa-solid fa-droplet"></i>                 <strong>${c.relative_humidity_2m}%</strong>                 <span>Humidity</span>             </div>
+
+            <div class="weather-detail">                 <i class="fa-solid fa-wind"></i>                 <strong>${Math.round(c.wind_speed_10m)} km/h</strong>                 <span>Wind</span>             </div>
+
+            <div class="weather-detail">                 <i class="fa-solid fa-cloud-rain"></i>                 <strong>${c.precipitation ?? 0} mm</strong>                 <span>Rain</span>             </div>         `;
+
+        forecast.replaceChildren();
+
+        data.daily.time.forEach((date,index) => {
+
+            const day = new Date(date + 'T12:00:00');
+
+            const desc = weatherDescription(                 data.daily.weather_code[index]             );
+
+            const item = document.createElement('div');
+
+            item.className = 'weather-forecast-day';
+
+            const label = document.createElement('span');
+
+            label.textContent = index === 0                 ? 'Today'                 : day.toLocaleDateString('en-PH',{                     weekday:'short',                     month:'short',                     day:'numeric'                 });
+
+            const icon = document.createElement('span');
+
+            icon.innerHTML =                 `<i class="fa-solid ${desc[1]}"></i>`;
+
+            icon.title = desc[0];
+
+            const temperature = document.createElement('span');
+
+            temperature.textContent =                 `${Math.round(data.daily.temperature_2m_max[index])}° / ${Math.round(data.daily.temperature_2m_min[index])}°`;
+
+            item.append(label,icon,temperature);
+
+            forecast.append(item);         });
+
+        $('weatherUpdated').textContent =             'Updated ' +             new Date(c.time).toLocaleTimeString('en-PH',{                 hour:'numeric',                 minute:'2-digit'             }) +             ' · Open-Meteo';
+
+    } catch(error) {
+
+        console.error('Weather error:',error);
+
+        box.querySelector('.weather-current-main').innerHTML = `             <span class="weather-icon">                 <i class="fa-solid fa-cloud"></i>             </span>             <div>                 <div class="weather-condition">Weather unavailable</div>                 <div class="weather-feels">Please try again.</div>             </div>         `;
+
+        forecast.textContent =             'Unable to load forecast. Check your internet connection.';
+
+        $('weatherUpdated').textContent =             'Weather data could not be retrieved.';
+
+    } finally {
+
+        refresh.innerHTML = '<i class="fa-solid fa-rotate"></i>';         refresh.disabled = false;     } }
+
+/* =====================================    FIRE NEWS ===================================== */
+
+async function loadFireNews() {
+
+    const container = $('fireNewsList');
+
+    const query = encodeURIComponent(         'fire incident OR fire accident OR wildfire OR fire safety OR fire prevention'     );
+
+    const rss =         'https://news.google.com/rss/search?q=' +         query +         '&hl=en-PH&gl=PH&ceid=PH:en';
+
+    const url =         'https://api.rss2json.com/v1/api.json?rss_url=' +         encodeURIComponent(rss);
+
+    try {
+
+        const response = await fetch(url);
+
+        if (!response.ok) throw new Error('News unavailable');
+
+        const data = await response.json();
+
+        if (data.status !== 'ok' ||             !Array.isArray(data.items) ||             !data.items.length) {             throw new Error('No articles available');         }
+
+        container.replaceChildren();
+
+        data.items.slice(0,5).forEach(article => {
+
+            const item = document.createElement('div');
+
+            item.className = 'fire-news-item';
+
+            const link = document.createElement('a');
+
+            try {                 const articleUrl = new URL(article.link);
+
+                if (!['http:','https:'].includes(articleUrl.protocol)) {                     return;                 }
+
+                link.href = articleUrl.href;
+
+            } catch {                 return;             }
+
+            link.target = '_blank';             link.rel = 'noopener noreferrer';             link.textContent = article.title || 'Open news article';
+
+            const meta = document.createElement('div');
+
+            meta.className = 'fire-news-meta';
+
+            const date = new Date(article.pubDate);
+
+            meta.textContent = Number.isNaN(date.getTime())                 ? 'Publication date unavailable'                 : date.toLocaleDateString('en-PH');
+
+            item.append(link,meta);
+
+            container.append(item);         });
+
+    } catch(error) {
+
+        console.error('Fire news error:',error);
+
+        container.textContent =             'Unable to load fire news right now.';     } }
+
+/* =====================================    CALENDAR MANAGEMENT ===================================== */
+
+const CALENDAR_STORAGE = 'lgchem_calendar_records';
+
+let calendarRecords = [];
+
+let calendarMonth = new Date();
+
+let selectedCalendarDate = getLocalDateString(new Date());
+
+function getLocalDateString(date) {
+
+    const year = date.getFullYear();
+
+    const month = String(date.getMonth()+1).padStart(2,'0');
+
+    const day = String(date.getDate()).padStart(2,'0');
+
+    return `${year}-${month}-${day}`; }
+
+function loadCalendarData() {
+
+    try {
+
+        const saved = JSON.parse(             safeStorageGet(CALENDAR_STORAGE)         );
+
+        calendarRecords = Array.isArray(saved)             ? saved.filter(item =>                 item &&                 typeof item.id === 'string' &&                 ['event','task','birthday'].includes(item.type) &&                 typeof item.title === 'string'             )             : [];
+
+    } catch(error) {
+
+        console.error('Calendar loading error:',error);
+
+        calendarRecords = [];     }
+
+    renderCalendar();     renderTasks();     renderBirthdays(); }
+
+function saveCalendarData() {
+
+    try {
+
+        localStorage.setItem(             CALENDAR_STORAGE,             JSON.stringify(calendarRecords)         );
+
+        return true;
+
+    } catch(error) {
+
+        console.error('Calendar storage error:',error);
+
+        alert('Unable to save. Browser storage may be unavailable or full.');
+
+        return false;     } }
+
+function formatCalendarDate(value) {
+
+    if (!value) return 'No target date';
+
+    const date = new Date(value + 'T12:00:00');
+
+    if (Number.isNaN(date.getTime())) {         return 'Invalid date';     }
+
+    return date.toLocaleDateString('en-PH',{         year:'numeric',         month:'long',         day:'numeric'     }); }
+
+function getRecordsForDate(date) {
+
+    return calendarRecords.filter(item => {
+
+        if (item.type === 'birthday') {             return item.date &&                 item.date.slice(5) === date.slice(5);         }
+
+        return item.date === date;     }); }
+
+/* =====================================    RENDER CALENDAR ===================================== */
+
+function renderCalendar() {
+
+    const grid = $('calendarGrid');
+
+    const year = calendarMonth.getFullYear();
+
+    const month = calendarMonth.getMonth();
+
+    $('calendarMonthYear').textContent =         calendarMonth.toLocaleDateString('en-PH',{             month:'long',             year:'numeric'         });
+
+    grid.replaceChildren();
+
+    const weekdays = [         'Sun','Mon','Tue','Wed','Thu','Fri','Sat'     ];
+
+    weekdays.forEach(day => {
+
+        const heading = document.createElement('div');
+
+        heading.className = 'calendar-weekday';
+
+        heading.textContent = day;
+
+        grid.append(heading);     });
+
+    const firstDay = new Date(year,month,1).getDay();
+
+    const daysInMonth = new Date(year,month+1,0).getDate();
+
+    const previousMonthDays = new Date(year,month,0).getDate();
+
+    const totalCells =         Math.ceil((firstDay+daysInMonth)/7)*7;
+
+    const today = getLocalDateString(new Date());
+
+    for(let i=0;i<totalCells;i++) {
+
+        let date;
+
+        let otherMonth = false;
+
+        if(i<firstDay) {
+
+            date = new Date(                 year,                 month-1,                 previousMonthDays-firstDay+i+1             );
+
+            otherMonth = true;
+
+        } else if(i>=firstDay+daysInMonth) {
+
+            date = new Date(                 year,                 month+1,                 i-firstDay-daysInMonth+1             );
+
+            otherMonth = true;
+
+        } else {
+
+            date = new Date(                 year,                 month,                 i-firstDay+1             );         }
+
+        const dateString = getLocalDateString(date);
+
+        const records = getRecordsForDate(dateString);
+
+        const cell = document.createElement('div');
+
+        cell.className = 'calendar-day';
+
+        if(otherMonth) cell.classList.add('other-month');
+
+        if(dateString===today) cell.classList.add('today');
+
+        if(dateString===selectedCalendarDate) {             cell.classList.add('selected');         }
+
+        const number = document.createElement('span');
+
+        number.className = 'day-number';
+
+        number.textContent = date.getDate();
+
+        cell.append(number);
+
+        records.slice(0,3).forEach(record => {
+
+            const label = document.createElement('span');
+
+            label.className = 'day-event ' + record.type;
+
+            const prefix = record.type === 'birthday'                 ? '🎂 '                 : record.type === 'task'                     ? '✓ '                     : '';
+
+            label.textContent = prefix + record.title;
+
+            label.title = record.title;
+
+            cell.append(label);         });
+
+        if(records.length>3) {
+
+            const more = document.createElement('span');
+
+            more.className = 'day-event';
+
+            more.textContent = `+${records.length-3} more`;
+
+            cell.append(more);         }
+
+        cell.addEventListener('click',() => {
+
+            selectedCalendarDate = dateString;
+
+            renderCalendar();         });
+
+        grid.append(cell);     }
+
+    renderSelectedDate(); }
+
+/* =====================================    SELECTED DATE ===================================== */
+
+function renderSelectedDate() {
+
+    const container = $('selectedDateItems');
+
+    $('selectedDateHeading').textContent =         formatCalendarDate(selectedCalendarDate);
+
+    const records = getRecordsForDate(selectedCalendarDate);
+
+    if(!records.length) {
+
+        container.innerHTML =             '<div class="empty-state">No scheduled events, tasks, or birthdays for this date.</div>';
+
+        return;     }
+
+    container.replaceChildren();
+
+    records.forEach(record => {
+
+        const item = document.createElement('div');
+
+        item.className = 'selected-schedule-item';
+
+        const icon = document.createElement('div');
+
+        icon.className = 'schedule-icon';
+
+        const icons = {             event:'fa-calendar-check',             task:'fa-list-check',             birthday:'fa-cake-candles'         };
+
+        icon.innerHTML =             `<i class="fa-solid ${icons[record.type]}"></i>`;
+
+        const details = document.createElement('div');
+
+        details.className = 'schedule-details';
+
+        const title = document.createElement('strong');
+
+        title.textContent = record.title;
+
+        const info = document.createElement('span');
+
+        if(record.type==='event') {
+
+            info.textContent =                 `Event · ${record.startTime || 'No start time'}${record.endTime ? ' – '+record.endTime : ''}`;
+
+        } else if(record.type==='birthday') {
+
+            info.textContent =                 `Birthday · Annual celebration${record.department ? ' · '+record.department : ''}`;
+
+        } else {
+
+            info.textContent =                 `Task · ${record.completed ? 'Completed' : 'Pending'} · ${record.priority || 'normal'}`;         }
+
+        details.append(title,info);
+
+        if(record.description) {
+
+            const description = document.createElement('span');
+
+            description.textContent = record.description;
+
+            details.append(description);         }
+
+        const remove = document.createElement('button');
+
+        remove.className = 'schedule-delete';
+
+        remove.type = 'button';
+
+        remove.title = 'Delete record';
+
+        remove.innerHTML = '<i class="fa-solid fa-trash"></i>';
+
+        remove.addEventListener('click',() =>             deleteCalendarRecord(record.id)         );
+
+        item.append(icon,details,remove);
+
+        container.append(item);     }); }
+
+/* =====================================    MONTH NAVIGATION ===================================== */
+
+$('previousMonth').addEventListener('click',() => {
+
+    calendarMonth.setDate(1);
+
+    calendarMonth.setMonth(calendarMonth.getMonth()-1);
+
+    renderCalendar(); });
+
+$('nextMonth').addEventListener('click',() => {
+
+    calendarMonth.setDate(1);
+
+    calendarMonth.setMonth(calendarMonth.getMonth()+1);
+
+    renderCalendar(); });
+
+$('todayButton').addEventListener('click',() => {
+
+    calendarMonth = new Date();
+
+    selectedCalendarDate = getLocalDateString(new Date());
+
+    renderCalendar(); });
+
+/* =====================================    TAB NAVIGATION ===================================== */
+
+document.querySelectorAll('.calendar-tab').forEach(tab => {
+
+    tab.addEventListener('click',() => {
+
+        document.querySelectorAll('.calendar-tab')             .forEach(button => button.classList.remove('active'));
+
+        tab.classList.add('active');
+
+        $('calendarView').hidden =             tab.dataset.tab !== 'calendar';
+
+        $('tasksView').hidden =             tab.dataset.tab !== 'tasks';
+
+        $('birthdaysView').hidden =             tab.dataset.tab !== 'birthdays';
+
+        if(tab.dataset.tab==='tasks') renderTasks();
+
+        if(tab.dataset.tab==='birthdays') renderBirthdays();     }); });
+
+/* =====================================    FORM CATEGORY ===================================== */
+
+function updateCalendarFormFields() {
+
+    const type = $('itemType').value;
+
+    $('eventTimeFields').hidden = type !== 'event';
+
+    $('taskFields').hidden = type !== 'task';
+
+    $('birthdayFields').hidden = type !== 'birthday';
+
+    $('eventStart').required = type === 'event';
+
+    $('eventEnd').required = type === 'event';
+
+    $('itemDate').required = type !== 'task';
+
+    $('itemTitleLabel').textContent =         type==='birthday' ? 'Birthday Celebrant Name'         : type==='task' ? 'Task Title'         : 'Event Title';
+
+    $('itemDateLabel').textContent =         type==='birthday' ? 'Birthday Date'         : type==='task' ? 'Target Date (Optional)'         : 'Event Date';
+
+    $('calendarFormHeading').textContent =         type==='birthday' ? 'Add Birthday Celebrant'         : type==='task' ? 'Add New Task'         : 'Add Calendar Event'; }
+
+$('itemType').addEventListener('change',updateCalendarFormFields);
+
+/* =====================================    MODAL ===================================== */
+
+function openCalendarModal(type='event') {
+
+    $('calendarForm').reset();
+
+    $('itemType').value = type;
+
+    $('itemDate').value = selectedCalendarDate;
+
+    updateCalendarFormFields();
+
+    $('calendarModal').hidden = false;
+
+    $('itemTitle').focus(); }
+
+function closeCalendarModal() {
+
+    $('calendarModal').hidden = true; }
+
+$('addCalendarItem').addEventListener('click',() =>     openCalendarModal() );
+
+$('closeCalendarModal').addEventListener('click',closeCalendarModal);
+
+$('cancelCalendarForm').addEventListener('click',closeCalendarModal);
+
+$('calendarModal').addEventListener('click',event => {
+
+    if(event.target === $('calendarModal')) {         closeCalendarModal();     } });
+
+/* =====================================    SAVE RECORD ===================================== */
+
+$('calendarForm').addEventListener('submit',event => {
+
+    event.preventDefault();
+
+    const type = $('itemType').value;
+
+    const title = $('itemTitle').value.trim();
+
+    const date = $('itemDate').value;
+
+    const startTime = $('eventStart').value;
+
+    const endTime = $('eventEnd').value;
+
+    if(!title) {         alert('Please enter a title.');         return;     }
+
+    if(type!=='task' && !date) {         alert('Please select a date.');         return;     }
+
+    if(type==='event') {
+
+        if(!startTime || !endTime) {             alert('Please enter the start and end times.');             return;         }
+
+        if(endTime<=startTime) {             alert('End time must be later than start time.');             return;         }     }
+
+    const record = {
+
+        id:'cal_'+Date.now()+'_'+             Math.random().toString(36).slice(2,8),
+
+        type,
+
+        title,
+
+        date:date || '',
+
+        startTime:type==='event' ? startTime : '',
+
+        endTime:type==='event' ? endTime : '',
+
+        description:$('itemDescription').value.trim(),
+
+        department:type==='birthday'             ? $('birthdayDepartment').value.trim()             : '',
+
+        priority:type==='task'             ? $('taskPriority').value             : '',
+
+        completed:false,
+
+        createdAt:new Date().toISOString()     };
+
+    calendarRecords.push(record);
+
+    if(!saveCalendarData()) {
+
+        calendarRecords.pop();
+
+        return;     }
+
+    if(record.date) {
+
+        selectedCalendarDate = record.date;
+
+        calendarMonth = new Date(record.date+'T12:00:00');     }
+
+    closeCalendarModal();
+
+    renderCalendar();
+
+    renderTasks();
+
+    renderBirthdays();
+
+     });
+
+/* =====================================    DELETE RECORD ===================================== */
+
+function deleteCalendarRecord(id) {
+
+    const previousRecords = calendarRecords;
+
+    calendarRecords = calendarRecords.filter(         item => item.id !== id     );
+
+    if(!saveCalendarData()) {
+
+        calendarRecords = previousRecords;
+
+        return;     }
+
+    renderCalendar();
+
+    renderTasks();
+
+    renderBirthdays(); }
+
+/* =====================================    TASK MANAGEMENT ===================================== */
+
+function renderTasks() {
+
+    const container = $('taskList');
+
+    const tasks = calendarRecords         .filter(item => item.type==='task')         .sort((a,b) => {
+
+            if(a.completed!==b.completed) {                 return a.completed ? 1 : -1;             }
+
+            return (a.date || '9999-12-31')                 .localeCompare(b.date || '9999-12-31');         });
+
+    const completed = tasks.filter(         task => task.completed     ).length;
+
+    const pending = tasks.length-completed;
+
+    $('taskSummary').textContent =         `Total Tasks: ${tasks.length} | Pending: ${pending} | Completed: ${completed}`;
+
+    if(!tasks.length) {
+
+        container.innerHTML =             '<div class="empty-state">No tasks yet. Click Add New to create your first task.</div>';
+
+        return;     }
+
+    container.replaceChildren();
+
+    tasks.forEach(task => {
+
+        const item = document.createElement('div');
+
+        item.className =             'task-item'+(task.completed ? ' completed' : '');
+
+        const checkbox = document.createElement('input');
+
+        checkbox.type = 'checkbox';
+
+        checkbox.className = 'task-checkbox';
+
+        checkbox.checked = Boolean(task.completed);
+
+        checkbox.setAttribute(             'aria-label',             'Mark task completed'         );
+
+        checkbox.addEventListener('change',() => {
+
+            const previous = task.completed;
+
+            task.completed = checkbox.checked;
+
+            if(!saveCalendarData()) {
+
+                task.completed = previous;
+
+                checkbox.checked = previous;
+
+                return;             }
+
+            renderTasks();
+
+            renderCalendar();         });
+
+        const details = document.createElement('div');
+
+        details.className = 'task-details';
+
+        const title = document.createElement('strong');
+
+        title.textContent = task.title;
+
+        const info = document.createElement('span');
+
+        info.textContent = task.date             ? 'Target date: '+formatCalendarDate(task.date)             : 'No target date assigned';
+
+        const priority = document.createElement('span');
+
+        const validPriority = [             'normal','important','urgent'         ].includes(task.priority)             ? task.priority             : 'normal';
+
+        priority.className =             'task-priority priority-'+validPriority;
+
+        priority.textContent = validPriority.toUpperCase();
+
+        details.append(title,info,priority);
+
+        if(task.description) {
+
+            const note = document.createElement('span');
+
+            note.textContent = task.description;
+
+            details.append(note);         }
+
+        const remove = document.createElement('button');
+
+        remove.className = 'task-delete';
+
+        remove.type = 'button';
+
+        remove.title = 'Delete task';
+
+        remove.innerHTML =             '<i class="fa-solid fa-trash"></i>';
+
+        remove.addEventListener('click',() =>             deleteCalendarRecord(task.id)         );
+
+        item.append(checkbox,details,remove);
+
+        container.append(item);     }); }
+
+/* =====================================    BIRTHDAY MANAGEMENT ===================================== */
+
+function renderBirthdays() {
+
+    const container = $('birthdayList');
+
+    const birthdays = calendarRecords         .filter(item =>             item.type==='birthday' && item.date         )         .sort((a,b) =>             a.date.slice(5).localeCompare(b.date.slice(5))         );
+
+    if(!birthdays.length) {
+
+        container.innerHTML =             '<div class="empty-state">No birthday celebrants registered yet.</div>';
+
+        return;     }
+
+    container.replaceChildren();
+
+    const today = getLocalDateString(new Date());
+
+    const todayMonthDay = today.slice(5);
+
+    birthdays.forEach(person => {
+
+        const item = document.createElement('div');
+
+        item.className = 'birthday-item';
+
+        const icon = document.createElement('div');
+
+        icon.className = 'birthday-icon';
+
+        icon.innerHTML =             '<i class="fa-solid fa-cake-candles"></i>';
+
+        const details = document.createElement('div');
+
+        details.className = 'birthday-details';
+
+        const name = document.createElement('strong');
+
+        name.textContent = person.title;
+
+        const date = document.createElement('span');
+
+        date.textContent = formatCalendarDate(person.date);
+
+        const department = document.createElement('span');
+
+        department.textContent =             person.department || 'Department not specified';
+
+        const status = document.createElement('span');
+
+        status.textContent =             person.date.slice(5)===todayMonthDay                 ? '🎉 Birthday Today!'                 : 'Annual Birthday Celebration';
+
+        details.append(name,date,department,status);
+
+        const remove = document.createElement('button');
+
+        remove.className = 'schedule-delete';
+
+        remove.type = 'button';
+
+        remove.title = 'Delete birthday';
+
+        remove.innerHTML =             '<i class="fa-solid fa-trash"></i>';
+
+        remove.addEventListener('click',() =>             deleteCalendarRecord(person.id)         );
+
+        item.append(icon,details,remove);
+
+        container.append(item);     }); }
+
+/* =====================================    INITIALIZATION ===================================== */
+
+document.addEventListener('DOMContentLoaded',() => {
+
+    // Restore saved theme     try {         applyTheme(             localStorage.getItem('lgchem_theme') === 'true'         );     } catch(error) {         applyTheme(false);     }
+
+    // Restore dashboard information     loadAnnouncements();
+
+    updateDate();
+
+    loadCalendarData();
+
+    // Navigation     $('sidebarToggle').addEventListener(         'click',         toggleSidebar     );
+
+    $('themeToggle').addEventListener(         'click',         toggleTheme     );
+
+    // Profile     $('profileButton').addEventListener(         'click',         toggleProfileMenu     );
+
+    $('logoutButton').addEventListener(         'click',         logout     );
+
+    // Weather     $('weatherRefresh').addEventListener(         'click',         loadWeather     );
+
+    // Close menus when clicking outside.
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.profile-container')) closeProfileMenu();
+
+        if (
+            window.innerWidth <= 900 &&
+            $('sidebar').classList.contains('open') &&
+            !event.target.closest('#sidebar') &&
+            !event.target.closest('#sidebarToggle')
+        ) {
+            closeMobileSidebar();
+        }
+    });
+
+    // Keyboard shortcuts.
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeProfileMenu();
+            closeMobileSidebar();
+            closeCalendarModal();
+        }
+    });
+
+    // Mobile navigation     document.querySelectorAll('#sidebar nav a')         .forEach(link => {             link.addEventListener('click',closeMobileSidebar);         });
+
+    // Initial external data     loadWeather();
+
+    loadFireNews();
+
+    // Automatic refresh     setInterval(updateDate,60000);
+
+    setInterval(loadWeather,15*60*1000);
+
+    setInterval(loadFireNews,15*60*1000);
+
+}); /* ==========================================    EXPORT CALENDAR TO PDF ========================================== */
+
+function exportCalendarPDF() {
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {         alert('PDF library is unavailable. Please check your internet connection.');         return;     }
+
+    const { jsPDF } = window.jspdf;
+
+    const doc = new jsPDF({         orientation: 'landscape',         unit: 'mm',         format: 'a4'     });
+
+    if (typeof doc.autoTable !== 'function') {
+        alert('The PDF table plugin is unavailable. Please refresh the page and check your internet connection.');
+        return;
+    }
+
+    const today = new Date();
+
+    const events = calendarRecords.filter(item =>         item.type === 'event'     );
+
+    const tasks = calendarRecords.filter(item =>         item.type === 'task'     );
+
+    const birthdays = calendarRecords.filter(item =>         item.type === 'birthday'     );
+
+    const green = [210, 10, 46];
+
+    // COMPANY HEADER     doc.setFillColor(...green);     doc.rect(0, 0, 297, 35, 'F');
+
+    doc.setTextColor(255, 255, 255);     doc.setFontSize(19);     doc.setFont('helvetica', 'bold');
+
+    doc.text('LG CHEM TRADING AND MANUFACTURING', 14, 15);
+
+    doc.setFontSize(11);     doc.setFont('helvetica', 'normal');
+
+    doc.text('Calendar & Schedule Management Report', 14, 24);
+
+    doc.setFontSize(9);     doc.text(         'Generated: ' + today.toLocaleDateString('en-PH'),         280,         24,         { align: 'right' }     );
+
+    // SUMMARY     doc.setTextColor(35, 53, 42);     doc.setFontSize(12);     doc.setFont('helvetica', 'bold');
+
+    doc.text('REPORT SUMMARY', 14, 46);
+
+    doc.setFontSize(10);     doc.setFont('helvetica', 'normal');
+
+    doc.text('Total Events: ' + events.length, 14, 54);     doc.text('Total Tasks: ' + tasks.length, 85, 54);     doc.text('Completed Tasks: ' + tasks.filter(t => t.completed).length, 150, 54);     doc.text('Total Birthdays: ' + birthdays.length, 225, 54);
+
+    // EVENTS TABLE     let currentY = 66;
+
+    doc.setFontSize(13);     doc.setFont('helvetica', 'bold');     doc.text('1. COMPANY EVENTS AND APPOINTMENTS', 14, currentY);
+
+    doc.autoTable({         startY: currentY + 5,         head: [[             'Event Title',             'Date',             'Start Time',             'End Time',             'Description'         ]],         body: events.length             ? events.map(item => [                 item.title,                 formatCalendarDate(item.date),                 item.startTime || '-',                 item.endTime || '-',                 item.description || '-'             ])             : [['No events recorded', '-', '-', '-', '-']],         theme: 'grid',         headStyles: {             fillColor: green,             textColor: 255         },         styles: {             fontSize: 8,             cellPadding: 3,             overflow: 'linebreak'         },         margin: { left: 14, right: 14 }     });
+
+    // TASKS TABLE     currentY = doc.lastAutoTable.finalY + 13;
+
+    if (currentY > 170) {         doc.addPage();         currentY = 20;     }
+
+    doc.setFontSize(13);     doc.setFont('helvetica', 'bold');     doc.text('2. TO-DO LIST AND TASKS', 14, currentY);
+
+    doc.autoTable({         startY: currentY + 5,         head: [[             'Task Title',             'Target Date',             'Priority',             'Status',             'Description'         ]],         body: tasks.length             ? tasks.map(item => [                 item.title,                 item.date ? formatCalendarDate(item.date) : 'No target date',                 (item.priority || 'normal').toUpperCase(),                 item.completed ? 'Completed' : 'Pending',                 item.description || '-'             ])             : [['No tasks recorded', '-', '-', '-', '-']],         theme: 'grid',         headStyles: {             fillColor: green,             textColor: 255         },         styles: {             fontSize: 8,             cellPadding: 3,             overflow: 'linebreak'         },         margin: { left: 14, right: 14 }     });
+
+    // BIRTHDAYS TABLE     currentY = doc.lastAutoTable.finalY + 13;
+
+    if (currentY > 170) {         doc.addPage();         currentY = 20;     }
+
+    doc.setFontSize(13);     doc.setFont('helvetica', 'bold');     doc.text('3. EMPLOYEE BIRTHDAYS', 14, currentY);
+
+    doc.autoTable({         startY: currentY + 5,         head: [[             'Employee / Celebrant',             'Birthday',             'Department',             'Schedule'         ]],         body: birthdays.length             ? birthdays.map(item => [                 item.title,                 formatCalendarDate(item.date),                 item.department || 'Not specified',                 'Annual Celebration'             ])             : [['No birthdays recorded', '-', '-', '-']],         theme: 'grid',         headStyles: {             fillColor: green,             textColor: 255         },         styles: {             fontSize: 8,             cellPadding: 3,             overflow: 'linebreak'         },         margin: { left: 14, right: 14 }     });
+
+    // PAGE FOOTERS     const pageCount = doc.internal.getNumberOfPages();
+
+    for (let i = 1; i <= pageCount; i++) {         doc.setPage(i);
+
+        doc.setFontSize(8);         doc.setTextColor(110, 120, 115);
+
+        doc.text(             'LG CHEM Trading and Manufacturing | Confidential Company Report',             14,             202         );
+
+        doc.text(             `Page ${i} of ${pageCount}`,             283,             202,             { align: 'right' }         );     }
+
+    // DOWNLOAD PDF     const filename =         'LGCHEM_Calendar_Report_' +         today.toISOString().slice(0, 10) +         '.pdf';
+
+    doc.save(filename); }
+
+// EXPORT PDF BUTTON EVENT
+document.addEventListener('DOMContentLoaded', function () {
+    const exportButton = document.getElementById('addCalendarExport');
+    if (exportButton) {
+        exportButton.addEventListener('click', exportCalendarPDF);
+    }
+});
+
+</script>
+
+
+
+</body> </html>

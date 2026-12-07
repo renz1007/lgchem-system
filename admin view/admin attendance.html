@@ -1,0 +1,3662 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LG CHEM Trading and Manufacturing Management System - Attendance</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+<style>
+:root {
+    --green: #D20A2E;
+    --deep: #A80725;
+    --mint: #FBE4E9;
+    --page: #F7F0F2;
+    --card: #ffffff;
+    --ink: #3A2028;
+    --muted: #718078;
+    --line: #EAD5DA;
+    --shadow: 0 3px 12px rgba(210,10,46,.12);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* TOPBAR */
+
+.topbar {
+    height: 62px;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 24px;
+    box-shadow: var(--shadow);
+    border-bottom: 2px solid var(--green);
+}
+
+.brand {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--deep);
+    white-space: nowrap;
+}
+
+.brand span {
+    color: var(--green);
+}
+
+.system-name {
+    margin-left: 10px;
+    color: var(--green);
+    font-weight: 650;
+}
+
+.top-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.icon-btn {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: #F8DDE3;
+    color: var(--deep);
+    font-size: 17px;
+}
+
+.icon-btn:hover {
+    background: var(--mint);
+}
+
+/* PROFILE */
+
+.profile-container {
+    position: relative;
+}
+
+.profile-dropdown {
+    display: none;
+    position: absolute;
+    top: 46px;
+    right: 0;
+    width: 200px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.12);
+    z-index: 999;
+    overflow: hidden;
+}
+
+.profile-dropdown.show {
+    display: block;
+}
+
+.profile-dropdown hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+.dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+}
+
+.dropdown-item:hover {
+    background: var(--mint);
+}
+
+.logout-btn {
+    color: #dc3545;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    position: fixed;
+    top: 62px;
+    bottom: 0;
+    left: 0;
+    width: 245px;
+    background: var(--mint);
+    padding: 22px 15px;
+    overflow-y: auto;
+    border-right: 1px solid #E9B7C1;
+    transition: transform .3s ease;
+    z-index: 90;
+}
+
+.school {
+    padding: 0 10px 18px;
+    border-bottom: 1px solid #E9C1C9;
+}
+
+.school strong {
+    display: block;
+    color: var(--deep);
+    font-family: Georgia, serif;
+    font-size: 17px;
+}
+
+.school .system {
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.nav-label {
+    padding: 12px 11px 5px;
+    color: #9A6873;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 3px 0;
+    padding: 10px 11px;
+    border-radius: 9px;
+    color: var(--green);
+    text-decoration: none;
+    font-weight: 650;
+    font-size: 13px;
+}
+
+.nav-icon {
+    width: 19px;
+    text-align: center;
+    font-size: 16px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: var(--green);
+    color: white;
+}
+
+.sidebar.collapsed {
+    transform: translateX(-100%);
+}
+
+/* MAIN */
+
+.main {
+    margin-left: 245px;
+    padding: 86px 24px 35px;
+    min-height: 100vh;
+    transition: margin-left .3s ease;
+}
+
+.main.expanded {
+    margin-left: 0;
+}
+
+.layout {
+    max-width: 1500px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 300px;
+    gap: 22px;
+    align-items: start;
+}
+
+.feed {
+    min-width: 0;
+}
+
+/* WELCOME */
+
+.welcome {
+    min-height: 150px;
+    border-radius: 13px;
+    padding: 28px;
+    margin-bottom: 22px;
+    color: white;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(120deg,#8F071F,#D20A2E);
+    box-shadow: var(--shadow);
+}
+
+.welcome h1 {
+    font-size: 30px;
+    font-weight: 400;
+    margin: 0 0 7px;
+}
+
+.welcome h1 strong {
+    font-weight: 800;
+}
+
+.welcome p {
+    margin: 0;
+    font-size: 15px;
+    opacity: .9;
+}
+
+/* GENERAL CARDS */
+
+.post,
+.side-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    box-shadow: var(--shadow);
+}
+
+.section-title {
+    font-size: 20px;
+    color: var(--deep);
+    margin: 0 0 15px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ATTENDANCE */
+
+.attendance-card {
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+.attendance-heading,
+.history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.attendance-heading h3,
+.history-heading h3 {
+    color: var(--deep);
+    margin: 0;
+    font-size: 18px;
+}
+
+.pst-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 22px;
+    border-radius: 12px;
+    background: linear-gradient(120deg,#8F071F,#D20A2E);
+    color: white;
+    margin-bottom: 18px;
+}
+
+.pst-label {
+    font-size: 12px;
+    opacity: .9;
+}
+
+.pst-time {
+    font-size: clamp(30px,5vw,44px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    line-height: 1.3;
+}
+
+.pst-date {
+    font-size: 14px;
+    text-align: right;
+}
+
+.attendance-summary {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.attendance-stat {
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--page);
+}
+
+.attendance-stat span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.attendance-stat strong {
+    color: var(--deep);
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.time-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 15px;
+}
+
+.time-action {
+    padding: 22px;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.action-icon {
+    width: 53px;
+    height: 53px;
+    margin: auto;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    color: var(--deep);
+    background: var(--mint);
+}
+
+.time-action h3 {
+    margin: 12px 0 6px;
+    color: var(--deep);
+}
+
+.captured-time {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 15px;
+}
+
+.time-button {
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--green);
+    color: white;
+    font-weight: 750;
+    transition: .2s;
+}
+
+.time-button:hover:not(:disabled) {
+    background: var(--deep);
+}
+
+.time-button:disabled {
+    background: #aeb5b0;
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+/* EXPORT */
+
+.export-btn {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 8px;
+    color: white;
+    background: #0d6efd;
+    font-weight: 650;
+}
+
+.export-btn:hover {
+    background: #0a58ca;
+}
+
+/* ATTENDANCE TABLE */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.attendance-table {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.attendance-table th {
+    padding: 13px;
+    background: #F7EAED;
+    color: #73545C;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.attendance-table td {
+    padding: 13px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+
+.attendance-table tbody tr:hover {
+    background: rgba(210,10,46,.05);
+}
+
+.empty-records {
+    text-align: center;
+    padding: 25px !important;
+    color: var(--muted);
+}
+
+.attendance-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--mint);
+    color: var(--deep);
+}
+
+.attendance-footer {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* RIGHT SIDEBAR */
+
+.right {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.side-card {
+    padding: 17px;
+}
+
+.side-card h3 {
+    margin: 0 0 13px;
+    color: var(--deep);
+    font-size: 16px;
+}
+
+.weather-location {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0 0 12px;
+}
+
+/* DATE */
+
+.date-card {
+    min-height: 136px;
+    border: none;
+    background: linear-gradient(120deg,#D20A2E,#8F071F);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.date-card h3 {
+    color: white;
+    font-size: 14px;
+    margin: 0;
+}
+
+.date-year {
+    text-align: center;
+    font-size: 46px;
+    font-weight: 300;
+    line-height: 1.1;
+}
+
+.date-day {
+    text-align: right;
+}
+
+/* WEATHER */
+
+.weather-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 13px;
+    border-radius: 13px;
+    background: linear-gradient(135deg,#FCE8EC,#F8ECEF);
+    color: #A80725;
+}
+
+.weather-current-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.weather-icon {
+    font-size: 36px;
+}
+
+.weather-temp {
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.weather-condition {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.weather-feels {
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.weather-refresh {
+    border: 0;
+    border-radius: 8px;
+    padding: 9px;
+    background: white;
+    color: var(--deep);
+}
+
+.weather-refresh:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+.weather-details {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 7px;
+    margin: 11px 0 14px;
+}
+
+.weather-detail {
+    padding: 9px 5px;
+    text-align: center;
+    background: #F8ECEF;
+    border-radius: 9px;
+}
+
+.weather-detail i {
+    display: block;
+    color: var(--green);
+    margin-bottom: 4px;
+}
+
+.weather-detail strong {
+    display: block;
+    font-size: 12px;
+}
+
+.weather-detail span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.weather-forecast-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--deep);
+}
+
+.weather-forecast-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.weather-forecast-day {
+    display: grid;
+    grid-template-columns: 1fr 30px auto;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 2px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+}
+
+.forecast-icon {
+    text-align: center;
+    font-size: 18px;
+}
+
+.forecast-temp {
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.weather-updated {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.weather-error,
+.news-error {
+    color: #b42318;
+    font-size: 12px;
+}
+
+/* MAP */
+
+.google-map-container {
+    width: 100%;
+    height: 280px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+
+.google-map-container iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.map-open-link {
+    display: inline-flex;
+    gap: 7px;
+    margin-top: 10px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* FIRE NEWS */
+
+.fire-news-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.fire-news-item {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+}
+
+.fire-news-item a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fire-news-item a:hover {
+    color: var(--green);
+}
+
+.fire-news-meta {
+    color: var(--muted);
+    font-size: 10px;
+    margin-top: 5px;
+}
+
+.news-loading,
+.no-news {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 15px 5px;
+}
+
+.view-all-fire-news {
+    display: block;
+    text-align: center;
+    background: var(--green);
+    color: white;
+    padding: 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    text-decoration: none;
+    margin-top: 12px;
+}
+
+/* SOCIAL */
+
+.social-links {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.social-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.social-link i {
+    width: 22px;
+    color: var(--green);
+    font-size: 17px;
+}
+
+.social-link:hover {
+    background: var(--mint);
+}
+
+/* FOOTER */
+
+.footer {
+    margin-top: 25px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+/* DARK MODE */
+
+body.dark {
+    --page: #151c19;
+    --card: #24191D;
+    --ink: #e9f0ec;
+    --line: #4B3038;
+    --mint: #2C1820;
+    --muted: #aab7af;
+}
+
+body.dark .topbar {
+    background: #24191D;
+}
+
+body.dark .sidebar {
+    background: #2C1820;
+    border-color: var(--line);
+}
+
+body.dark .sidebar nav a {
+    color: #F3AAB8;
+}
+
+body.dark .sidebar nav a:hover,
+body.dark .sidebar nav a.active {
+    background: #4B202C;
+    color: white;
+}
+
+body.dark .icon-btn {
+    background: #4B202C;
+    color: #F7C9D2;
+}
+
+body.dark .section-title,
+body.dark .side-card h3,
+body.dark .attendance-heading h3,
+body.dark .history-heading h3 {
+    color: #F3AAB8;
+}
+
+body.dark .attendance-stat {
+    background: #332029;
+    border-color: var(--line);
+}
+
+body.dark .attendance-stat strong {
+    color: #F3AAB8;
+}
+
+body.dark .time-action {
+    background: #332029;
+    border-color: var(--line);
+}
+
+body.dark .time-action h3 {
+    color: #F3AAB8;
+}
+
+body.dark .attendance-table th {
+    background: #4B202C;
+    color: white;
+}
+
+body.dark .attendance-table tbody tr:hover {
+    background: #332029;
+}
+
+body.dark .weather-current {
+    background: linear-gradient(135deg,#48202B,#351A23);
+    color: #FBE4E9;
+}
+
+body.dark .weather-detail {
+    background: #332029;
+}
+
+body.dark .weather-forecast-title {
+    color: #F3AAB8;
+}
+
+body.dark .fire-news-item a,
+body.dark .social-link {
+    color: var(--ink);
+}
+
+body.dark .social-link {
+    background: #332029;
+    border-color: var(--line);
+}
+
+body.dark .dropdown-item {
+    color: var(--ink);
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1150px) {
+    .layout {
+        grid-template-columns: minmax(0,1fr) 270px;
+    }
+}
+
+@media(max-width:900px) {
+    .sidebar {
+        width: 245px;
+        transform: translateX(-100%);
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .main,
+    .main.expanded {
+        margin-left: 0;
+        padding: 82px 18px 28px;
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .right {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        align-items: start;
+    }
+}
+
+@media(max-width:600px) {
+    .topbar {
+        padding: 0 12px;
+        gap: 9px;
+    }
+
+    .brand {
+        font-size: 15px;
+        white-space: normal;
+        line-height: 1.2;
+    }
+
+    .system-name {
+        display: none;
+    }
+
+    .main,
+    .main.expanded {
+        padding: 78px 8px 25px;
+    }
+
+    .welcome {
+        min-height: 140px;
+        padding: 20px;
+    }
+
+    .welcome h1 {
+        font-size: 23px;
+    }
+
+    .attendance-card {
+        padding: 14px;
+    }
+
+    .attendance-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .time-action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pst-display {
+        padding: 16px;
+    }
+
+    .pst-date {
+        text-align: left;
+    }
+
+    .right {
+        display: flex;
+    }
+
+    .google-map-container {
+        height: 260px;
+    }
+}
+
+
+/* =========================================
+   MODERN MOTION & MICRO-INTERACTIONS
+========================================= */
+
+:root {
+    --motion-fast: 180ms;
+    --motion-medium: 320ms;
+    --motion-slow: 650ms;
+    --ease-smooth: cubic-bezier(.22, 1, .36, 1);
+}
+
+body {
+    animation: pageEnter .65s var(--ease-smooth) both;
+}
+
+@keyframes pageEnter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.topbar {
+    animation: topbarDrop .65s var(--ease-smooth) both;
+}
+
+@keyframes topbarDrop {
+    from { opacity: 0; transform: translateY(-18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.brand {
+    transition: transform var(--motion-medium) var(--ease-smooth);
+}
+
+.brand:hover {
+    transform: translateY(-2px);
+}
+
+.icon-btn {
+    transition:
+        transform var(--motion-fast) var(--ease-smooth),
+        background var(--motion-fast) ease,
+        box-shadow var(--motion-fast) ease;
+}
+
+.icon-btn:hover {
+    transform: translateY(-2px) rotate(-3deg);
+    box-shadow: 0 6px 14px rgba(168, 7, 37, .16);
+}
+
+.icon-btn:active {
+    transform: scale(.92);
+}
+
+.sidebar {
+    transition:
+        transform .38s var(--ease-smooth),
+        box-shadow .38s ease;
+}
+
+.sidebar nav a {
+    position: relative;
+    overflow: hidden;
+    transition:
+        color var(--motion-fast) ease,
+        background var(--motion-fast) ease,
+        transform var(--motion-fast) var(--ease-smooth),
+        padding-left var(--motion-fast) var(--ease-smooth);
+}
+
+.sidebar nav a::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: #fff;
+    transform: scaleY(0);
+    transition: transform var(--motion-fast) var(--ease-smooth);
+}
+
+.sidebar nav a:hover {
+    transform: translateX(4px);
+    padding-left: 15px;
+}
+
+.sidebar nav a.active::before,
+.sidebar nav a:hover::before {
+    transform: scaleY(1);
+}
+
+.main {
+    transition:
+        margin-left .38s var(--ease-smooth),
+        opacity .35s ease;
+}
+
+.welcome {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    animation: welcomeRise .85s .12s var(--ease-smooth) both;
+    background-size: 200% 200%;
+    animation:
+        welcomeRise .85s .12s var(--ease-smooth) both,
+        gradientFlow 9s ease-in-out infinite;
+}
+
+.welcome::before,
+.welcome::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.welcome::before {
+    width: 230px;
+    height: 230px;
+    right: -65px;
+    top: -125px;
+    background: rgba(255,255,255,.10);
+    animation: floatOrb 7s ease-in-out infinite;
+}
+
+.welcome::after {
+    width: 150px;
+    height: 150px;
+    left: -55px;
+    bottom: -100px;
+    background: rgba(255,255,255,.08);
+    animation: floatOrb 8s ease-in-out infinite reverse;
+}
+
+@keyframes welcomeRise {
+    from { opacity: 0; transform: translateY(24px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gradientFlow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes floatOrb {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(-16px, 14px, 0); }
+}
+
+.section-title {
+    animation: contentEnter .7s .18s var(--ease-smooth) both;
+}
+
+.post,
+.side-card {
+    transition:
+        transform .32s var(--ease-smooth),
+        box-shadow .32s ease,
+        border-color .32s ease;
+    will-change: transform;
+}
+
+.post:hover,
+.side-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(105, 13, 35, .11);
+    border-color: rgba(210, 10, 46, .24);
+}
+
+.attendance-card {
+    animation: contentEnter .75s .22s var(--ease-smooth) both;
+}
+
+@keyframes contentEnter {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.pst-display {
+    position: relative;
+    overflow: hidden;
+    background-size: 200% 200%;
+    animation: gradientFlow 10s ease-in-out infinite;
+}
+
+.pst-display::after {
+    content: "";
+    position: absolute;
+    top: -70%;
+    left: -45%;
+    width: 35%;
+    height: 240%;
+    transform: rotate(25deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.13), transparent);
+    animation: lightSweep 7s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes lightSweep {
+    0%, 55% { left: -45%; }
+    100% { left: 125%; }
+}
+
+.pst-time {
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 16px rgba(0,0,0,.14);
+    transition: opacity .2s ease;
+}
+
+.attendance-stat {
+    transition:
+        transform .28s var(--ease-smooth),
+        background .28s ease,
+        border-color .28s ease;
+}
+
+.attendance-stat:hover {
+    transform: translateY(-5px);
+    border-color: var(--green);
+    background: var(--mint);
+}
+
+.attendance-stat strong {
+    display: inline-block;
+    transition: transform .25s var(--ease-smooth);
+}
+
+.attendance-stat:hover strong {
+    transform: scale(1.04);
+}
+
+.time-action {
+    transition:
+        transform .3s var(--ease-smooth),
+        box-shadow .3s ease,
+        border-color .3s ease;
+}
+
+.time-action:hover {
+    transform: translateY(-5px);
+    border-color: rgba(210,10,46,.35);
+    box-shadow: 0 10px 24px rgba(105,13,35,.09);
+}
+
+.action-icon {
+    transition:
+        transform .35s var(--ease-smooth),
+        background .3s ease;
+}
+
+.time-action:hover .action-icon {
+    transform: translateY(-3px) rotate(-6deg) scale(1.06);
+    background: #F7CDD7;
+}
+
+.action-icon i {
+    transition: transform .35s var(--ease-smooth);
+}
+
+.time-action:hover .action-icon i {
+    transform: scale(1.12);
+}
+
+.time-button,
+.export-btn,
+.view-all-fire-news {
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform .22s var(--ease-smooth),
+        background .22s ease,
+        box-shadow .22s ease;
+}
+
+.time-button:hover:not(:disabled),
+.export-btn:hover,
+.view-all-fire-news:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(168,7,37,.2);
+}
+
+.time-button:active:not(:disabled),
+.export-btn:active,
+.view-all-fire-news:active {
+    transform: scale(.97);
+}
+
+.time-button:disabled {
+    transition: opacity .2s ease, background .2s ease;
+}
+
+.profile-dropdown {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-9px) scale(.97);
+    transform-origin: top right;
+    pointer-events: none;
+    transition:
+        opacity .2s ease,
+        transform .25s var(--ease-smooth),
+        visibility .2s;
+}
+
+.profile-dropdown.show {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.dropdown-item {
+    transition: background .18s ease, padding-left .18s var(--ease-smooth);
+}
+
+.dropdown-item:hover {
+    padding-left: 19px;
+}
+
+.date-card {
+    animation: contentEnter .7s .3s var(--ease-smooth) both;
+}
+
+.date-year {
+    animation: datePop .65s .45s var(--ease-smooth) both;
+}
+
+@keyframes datePop {
+    from { opacity: 0; transform: scale(.82); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.weather-card,
+.fire-news-card,
+.right > .side-card:not(.date-card) {
+    animation: contentEnter .7s .35s var(--ease-smooth) both;
+}
+
+.weather-icon {
+    display: inline-block;
+    animation: weatherFloat 3.5s ease-in-out infinite;
+}
+
+@keyframes weatherFloat {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-5px) rotate(5deg); }
+}
+
+.weather-refresh:hover i {
+    animation: rotateRefresh .7s ease;
+}
+
+@keyframes rotateRefresh {
+    to { transform: rotate(360deg); }
+}
+
+.weather-detail,
+.social-link {
+    transition:
+        transform .25s var(--ease-smooth),
+        background .25s ease,
+        border-color .25s ease;
+}
+
+.weather-detail:hover {
+    transform: translateY(-3px);
+}
+
+.social-link:hover {
+    transform: translateX(4px);
+    border-color: rgba(210,10,46,.35);
+}
+
+.social-link i {
+    transition: transform .25s var(--ease-smooth);
+}
+
+.social-link:hover i {
+    transform: scale(1.16);
+}
+
+.fire-news-item {
+    transition: padding-left .22s var(--ease-smooth);
+}
+
+.fire-news-item:hover {
+    padding-left: 5px;
+}
+
+.attendance-table tbody tr {
+    transition: background .2s ease, transform .2s var(--ease-smooth);
+}
+
+.attendance-table tbody tr:hover {
+    transform: translateX(2px);
+}
+
+.attendance-status {
+    transition: transform .2s var(--ease-smooth);
+}
+
+.attendance-table tbody tr:hover .attendance-status {
+    transform: scale(1.04);
+}
+
+.google-map-container {
+    transition: box-shadow .3s ease, transform .3s var(--ease-smooth);
+}
+
+.google-map-container:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 20px rgba(0,0,0,.12);
+}
+
+.footer {
+    transition: color .25s ease;
+}
+
+/* Scroll reveal is activated by JavaScript below. */
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+        opacity .7s var(--ease-smooth),
+        transform .7s var(--ease-smooth);
+}
+
+.reveal-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.ripple-effect {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    background: rgba(255,255,255,.42);
+    pointer-events: none;
+    animation: rippleExpand .6s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+    to {
+        transform: scale(3.5);
+        opacity: 0;
+    }
+}
+
+@media (hover: none) {
+    .post:hover,
+    .side-card:hover,
+    .time-action:hover,
+    .attendance-stat:hover {
+        transform: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .welcome::before { width: 160px; height: 160px; }
+    .post:hover,
+    .side-card:hover { transform: none; }
+    .reveal-on-scroll {
+        transform: translateY(14px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+
+    .reveal-on-scroll {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+</style>
+
+<style>
+
+/* ===== LG CHEM SHARED MODERN MOTION ===== */
+:root { --motion-ease: cubic-bezier(.22,1,.36,1); }
+html { scroll-behavior: smooth; }
+body { animation: lgPageEnter .65s var(--motion-ease) both; }
+@keyframes lgPageEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.topbar {
+  animation: lgTopbarEnter .7s var(--motion-ease) both;
+  transition: box-shadow .3s ease, background-color .3s ease;
+}
+@keyframes lgTopbarEnter {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sidebar {
+  transition: transform .38s var(--motion-ease), box-shadow .3s ease;
+}
+.sidebar nav a {
+  transition: color .22s ease, background-color .22s ease, transform .22s var(--motion-ease), padding-left .22s ease;
+}
+.sidebar nav a:hover { transform: translateX(4px); }
+.welcome {
+  animation: lgWelcomeEnter .85s .08s var(--motion-ease) both;
+  background-size: 180% 180%;
+  animation-name: lgWelcomeEnter, lgGradientFlow;
+  animation-duration: .85s, 12s;
+  animation-delay: .08s, 1s;
+  animation-timing-function: var(--motion-ease), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+}
+@keyframes lgWelcomeEnter {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lgGradientFlow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.motion-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s var(--motion-ease), transform .7s var(--motion-ease);
+  transition-delay: var(--motion-delay, 0ms);
+}
+.motion-reveal.is-visible { opacity: 1; transform: translateY(0); }
+.post, .side-card, .card, .profile-card, .attendance-card, .history-card,
+.summary-card, .summary-stat, .stat-card, .panel, .document-card,
+.registered-card, .account-stat, .calendar-card, .section-card,
+.profile-field, .form-section, .table-container {
+  transition: transform .28s var(--motion-ease), box-shadow .28s ease, border-color .28s ease;
+}
+.post:hover, .side-card:hover, .card:hover, .profile-card:hover,
+.attendance-card:hover, .history-card:hover, .summary-card:hover,
+.stat-card:hover, .panel:hover, .document-card:hover, .registered-card:hover,
+.account-stat:hover, .calendar-card:hover, .section-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(74,0,0,.12);
+}
+button, .btn, .action-btn, .profile-btn, .icon-btn, .category-btn {
+  transition: transform .2s var(--motion-ease), box-shadow .2s ease,
+              filter .2s ease, background-color .2s ease;
+}
+button:hover, .btn:hover, .action-btn:hover, .profile-btn:hover,
+.icon-btn:hover, .category-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+button:active, .btn:active, .action-btn:active, .profile-btn:active,
+.icon-btn:active, .category-btn:active {
+  transform: translateY(0) scale(.97);
+}
+input, select, textarea {
+  transition: border-color .22s ease, box-shadow .22s ease, background-color .22s ease;
+}
+.profile-dropdown { transform-origin: top right; }
+.profile-dropdown.show { animation: lgDropdownEnter .22s var(--motion-ease) both; }
+@keyframes lgDropdownEnter {
+  from { opacity: 0; transform: translateY(-7px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+img { transition: transform .45s var(--motion-ease), filter .3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .motion-reveal { opacity: 1 !important; transform: none !important; }
+}
+
+</style>
+
+<style>
+
+/* ===== CONSISTENT LG CHEM ADMIN THEME ===== */
+:root {
+  --green: #D20A2E !important;
+  --red: #D20A2E !important;
+  --deep: #A80725 !important;
+  --mint: #FBE4E9 !important;
+  --pale: #FBE4E9 !important;
+  --page: #F7F0F2 !important;
+  --card: #FFFFFF !important;
+  --ink: #3A2028 !important;
+  --muted: #806D73 !important;
+  --line: #EAD5DA !important;
+  --shadow: 0 3px 12px rgba(210,10,46,.12) !important;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--page) !important;
+  color: var(--ink) !important;
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.topbar {
+  height: 62px !important;
+  padding: 0 24px !important;
+  background: var(--card) !important;
+  border-bottom: 2px solid var(--green) !important;
+  box-shadow: var(--shadow) !important;
+}
+.brand { color: var(--deep) !important; font-weight: 800 !important; }
+.brand span, .system-name { color: var(--green) !important; }
+.icon-btn {
+  background: #F8DDE3 !important;
+  color: var(--deep) !important;
+  border-radius: 9px !important;
+}
+.sidebar {
+  top: 62px !important;
+  width: 245px !important;
+  background: var(--mint) !important;
+  border-right: 1px solid #E9B7C1 !important;
+}
+.school strong { color: var(--deep) !important; }
+.nav-label { color: #9A6873 !important; }
+.sidebar nav a { color: var(--green) !important; }
+.sidebar nav a:hover, .sidebar nav a.active {
+  background: var(--green) !important;
+  color: #FFFFFF !important;
+}
+.main { margin-left: 245px; padding: 86px 24px 35px !important; }
+.welcome {
+  border-radius: 13px !important;
+  background: linear-gradient(120deg, #8F071F, #D20A2E) !important;
+  box-shadow: var(--shadow) !important;
+}
+h1, h2, h3, h4, .section-title, .section-heading h2 {
+  color: var(--deep);
+}
+.post, .side-card, .card, .profile-card, .attendance-card,
+.history-card, .panel, .document-card, .registered-card,
+.calendar-card, .section-card, .account-stat, .summary-card {
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow) !important;
+}
+button, .btn, .action-btn, .profile-btn, .primary-btn,
+button[type="submit"] {
+  font-family: inherit;
+}
+.btn-primary, .profile-btn, .primary-btn, .refresh-btn,
+.sidebar nav a.active {
+  background-color: var(--green);
+}
+input, select, textarea {
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--green) !important;
+  outline-color: var(--green);
+}
+@media (max-width: 900px) {
+  .main { margin-left: 0 !important; }
+}
+
+</style>
+<style>
+
+/* =========================================================
+   LG CHEM SHARED DESIGN SYSTEM — CONSISTENT ACROSS ALL PAGES
+   ========================================================= */
+:root {
+  --lg-font: "Segoe UI", Arial, sans-serif;
+  --lg-section-heading-size: 16px;
+  --lg-content-heading-size: 20px;
+}
+html, body {
+  font-family: var(--lg-font) !important;
+}
+body { font-size: 14px; line-height: 1.5; }
+.topbar .brand { font-size: 20px !important; }
+.topbar .system-name { font-size: 13px !important; }
+.sidebar nav a { font-size: 13px !important; }
+.sidebar .nav-label { font-size: 10px !important; }
+
+/* Same welcome banner, title scale, and white heading on every page */
+.welcome {
+  min-height: 140px !important;
+  padding: 24px !important;
+  color: #fff !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+.welcome h1,
+.welcome h1 strong,
+.welcome h1 span {
+  color: #fff !important;
+  font-family: var(--lg-font) !important;
+  font-size: clamp(22px, 2vw, 27px) !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  margin: 0 0 7px !important;
+}
+.welcome p {
+  color: #fff !important;
+  font-family: var(--lg-font) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+
+/* Same heading typography for the four dashboard information cards */
+.side-card h3,
+.side-card h3 *,
+.weather-card h3,
+.social-media-card h3 {
+  font-family: var(--lg-font) !important;
+  font-size: var(--lg-section-heading-size) !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+.side-card h3 { margin: 0 0 12px !important; }
+.side-card .weather-location,
+.side-card .social-subtitle,
+.side-card .social-media-subtitle {
+  font-family: var(--lg-font) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.section-title,
+.section-heading h2,
+.section-heading h3 {
+  font-family: var(--lg-font) !important;
+  font-size: var(--lg-content-heading-size) !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+}
+
+/* Matching social/contact rows and icon containers */
+.social-links { display: flex !important; flex-direction: column !important; gap: 9px !important; }
+.social-link,
+.social-contact-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-height: 48px;
+  padding: 9px 11px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 9px !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  font-family: var(--lg-font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
+}
+.social-link i,
+.social-contact-icon {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 8px !important;
+  background: var(--mint, var(--pale)) !important;
+  color: var(--deep) !important;
+  font-size: 16px !important;
+}
+.social-contact-icon i { font-size: 16px !important; }
+.social-link:hover,
+.social-contact-link:hover { background: var(--mint, var(--pale)) !important; }
+.social-contact-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.social-contact-label { font-size: 11px !important; font-weight: 700 !important; }
+.social-contact-value { font-size: 12px !important; }
+.social-contact-arrow { margin-left: auto; font-size: 11px !important; }
+
+/* Consistent card padding and spacing for the shared information panel */
+.layout > aside .side-card,
+.dashboard-layout > aside .side-card,
+.layout .side-card {
+  padding: 16px !important;
+  margin-bottom: 14px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+
+<header class="topbar">
+
+    <button class="icon-btn"
+            id="sidebarToggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="true">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <div class="brand">
+        LG CHEM <span>Trading and Manufacturing</span>
+    </div>
+
+    <div class="system-name">Management System</div>
+
+    <div class="top-actions">
+
+        <button class="icon-btn"
+                id="themeToggle"
+                type="button"
+                aria-label="Toggle dark mode"
+                title="Dark mode">
+            <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <div class="profile-container">
+
+            <button class="icon-btn"
+                    id="profileButton"
+                    type="button"
+                    aria-label="Profile"
+                    aria-expanded="false">
+                <i class="fa-solid fa-user"></i>
+            </button>
+
+            <div class="profile-dropdown" id="profileDropdown">
+
+                <a href="admin-Profile.html" class="dropdown-item">
+                    <i class="fa-solid fa-user"></i> Profile
+                </a>
+
+                <hr>
+
+                <button class="dropdown-item logout-btn"
+                        id="logoutButton"
+                        type="button">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    Logout
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
+
+<!-- SIDEBAR -->
+
+
+<aside class="sidebar" id="sidebar">
+    <div class="school">
+        <strong>LG CHEM</strong>
+        <div class="system">Management System</div>
+    </div>
+
+    <nav aria-label="Main navigation">
+        <div class="nav-label">Workspace</div>
+        <a  href="admin-main.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span>Homepage</a>
+<a class="active" href="admin attendance.html" aria-current="page"><span class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>Attendance</a>
+ <a 
+           href="admin access account.html"
+           aria-current="page">
+            <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
+            Create and Access Account
+        </a>        
+    <a  href="admin-crud product.html"><span class="nav-icon"><i class="fa-solid fa-box-open"></i></span>Add Product</a>
+
+        <a href="admin-Documents_sales and accounting.html"><span class="nav-icon"><i class="fa-solid fa-folder"></i></span>Documents</a>
+ <a href="admin id register.html" aria-current="page"><span class="nav-icon"><i class="fa-solid fa-id-card"></i></span>ID Register</a>
+        <a href="admin-History login and logout account.html"><span class="nav-icon"><i class="fa-solid fa-clock"></i></span>History</a>
+        <a href="admin-Profile.html"><span class="nav-icon"><i class="fa-solid fa-user"></i></span>Profile</a>
+    </nav>
+</aside>
+
+<!-- MAIN -->
+
+<main class="main" id="main">
+
+<div class="layout">
+
+<section class="feed">
+
+    <!-- WELCOME -->
+
+    <section class="welcome">
+        <h1>Welcome to <strong>LG CHEM TRADING AND MANUFACTURING</strong></h1>
+        <p>Management System Dashboard</p>
+    </section>
+
+    <!-- ATTENDANCE -->
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-business-time"></i>
+        Employee Timekeeping
+    </h2>
+
+    <article class="post attendance-card">
+
+        <div class="attendance-heading">
+            <div>
+                <h3>
+                    <i class="fa-solid fa-clock"></i>
+                    Attendance Tracker
+                </h3>
+                <p class="muted">Record your daily attendance.</p>
+            </div>
+        </div>
+
+        <!-- PHILIPPINE TIME -->
+
+        <div class="pst-display">
+
+            <div>
+                <div class="pst-label">
+                    <i class="fa-solid fa-clock"></i>
+                    Philippine Standard Time
+                </div>
+
+                <div class="pst-time" id="philippineTime">
+                    --:--:-- --
+                </div>
+            </div>
+
+            <div class="pst-date" id="philippineDate">
+                Loading date...
+            </div>
+
+        </div>
+
+        <!-- SUMMARY -->
+
+        <div class="attendance-summary">
+
+            <div class="attendance-stat">
+                <span>
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    Latest Time In
+                </span>
+                <strong id="todayTimeIn">Not recorded</strong>
+            </div>
+
+            <div class="attendance-stat">
+                <span>
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    Latest Time Out
+                </span>
+                <strong id="todayTimeOut">Not recorded</strong>
+            </div>
+
+            <div class="attendance-stat">
+                <span>
+                    <i class="fa-solid fa-hourglass-half"></i>
+                    Total Hours Today
+                </span>
+                <strong id="todayHours">0.00 hours</strong>
+            </div>
+
+        </div>
+
+        <!-- TIME ACTIONS -->
+
+        <div class="time-action-grid">
+
+            <section class="time-action">
+
+                <div class="action-icon">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                </div>
+
+                <h3>Time In</h3>
+
+                <div class="captured-time" id="pendingTimeIn">
+                    No time recorded
+                </div>
+
+                <button type="button"
+                        class="time-button"
+                        id="timeInButton">
+                    <i class="fa-solid fa-clock"></i>
+                    Time In
+                </button>
+
+            </section>
+
+            <section class="time-action">
+
+                <div class="action-icon">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </div>
+
+                <h3>Time Out</h3>
+
+                <div class="captured-time" id="pendingTimeOut">
+                    No time recorded
+                </div>
+
+                <button type="button"
+                        class="time-button"
+                        id="timeOutButton"
+                        disabled>
+                    <i class="fa-solid fa-clock"></i>
+                    Time Out
+                </button>
+
+            </section>
+
+        </div>
+
+    </article>
+
+    <!-- ATTENDANCE HISTORY -->
+
+    <article class="post attendance-card">
+
+        <div class="history-heading">
+
+            <div>
+                <h3>
+                    <i class="fa-solid fa-calendar-check"></i>
+                    Attendance Records
+                </h3>
+
+                <p class="muted">
+                    Your saved attendance history.
+                </p>
+            </div>
+
+            <button type="button"
+                    class="export-btn"
+                    id="exportAttendanceButton">
+                <i class="fa-solid fa-file-arrow-down"></i>
+                Export Records
+            </button>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table class="attendance-table">
+
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Department</th>
+                        <th>Session</th>
+                        <th>Time In</th>
+                        <th>Time Out</th>
+                        <th>Hours Worked</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="attendanceTableBody">
+
+                    <tr>
+                        <td colspan="7" class="empty-records">
+                            No attendance records saved yet.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="attendance-footer" id="attendanceCount">
+            Showing 0 attendance records
+        </div>
+
+    </article>
+
+    <footer class="footer">
+        © <span id="footerYear">2026</span>
+        LG CHEM Management System. All Rights Reserved.
+    </footer>
+
+</section>
+
+<!-- RIGHT SIDEBAR -->
+
+<aside class="right">
+
+    <!-- DATE -->
+
+    <section class="side-card date-card">
+
+        <h3 id="month"></h3>
+
+        <div class="date-year" id="year"></div>
+
+        <div class="date-day" id="day"></div>
+
+    </section>
+
+    <!-- WEATHER -->
+
+    <section class="side-card weather-card">
+
+        <h3>
+            <i class="fa-solid fa-cloud-sun"></i>
+            Weather Forecast
+        </h3>
+
+        <p class="weather-location">
+            <i class="fa-solid fa-location-dot"></i>
+            Alabang, Muntinlupa City, Philippines
+        </p>
+
+        <div id="weatherCurrent" class="weather-current">
+
+            <div class="weather-current-main">
+
+                <span class="weather-icon">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                </span>
+
+                <div>
+                    <div class="weather-temp">--°C</div>
+                    <div class="weather-condition">Loading weather...</div>
+                </div>
+
+            </div>
+
+            <button class="weather-refresh"
+                    type="button"
+                    id="weatherRefresh"
+                    aria-label="Refresh weather">
+                <i class="fa-solid fa-rotate"></i>
+            </button>
+
+        </div>
+
+        <div id="weatherDetails" class="weather-details">
+
+            <div class="weather-detail">
+                <i class="fa-solid fa-droplet"></i>
+                <strong>--%</strong>
+                <span>Humidity</span>
+            </div>
+
+            <div class="weather-detail">
+                <i class="fa-solid fa-wind"></i>
+                <strong>-- km/h</strong>
+                <span>Wind</span>
+            </div>
+
+            <div class="weather-detail">
+                <i class="fa-solid fa-cloud-rain"></i>
+                <strong>-- mm</strong>
+                <span>Precipitation</span>
+            </div>
+
+        </div>
+
+        <p class="weather-forecast-title">5-Day Forecast</p>
+
+        <div id="weatherForecast" class="weather-forecast-list">
+            <p class="news-loading">Loading forecast...</p>
+        </div>
+
+        <p id="weatherUpdated" class="weather-updated">
+            Weather data updates automatically.
+        </p>
+
+    </section>
+
+    <!-- COMPANY LOCATION -->
+
+    <section class="side-card">
+
+        <h3>
+            <i class="fa-solid fa-map-location-dot"></i>
+            Company Location
+        </h3>
+
+        <p class="weather-location">
+            LG CHEM Trading and Manufacturing Company
+            <br>
+            Address: West Service Road, Alabang,
+            Muntinlupa, Metro Manila
+        </p>
+
+        <div class="google-map-container">
+
+            <iframe
+                title="LG CHEM Company Location"
+                src="https://www.google.com/maps?q=14.424624,121.045152&z=18&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen>
+            </iframe>
+
+        </div>
+
+        <a class="map-open-link"
+           href="https://maps.app.goo.gl/XUumrzyfrPjsm6Vq8"
+           target="_blank"
+           rel="noopener noreferrer">
+
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            Open Location in Google Maps
+
+        </a>
+
+    </section>
+
+    <!-- FIRE NEWS -->
+
+    <section class="side-card fire-news-card">
+
+        <h3>
+            <i class="fa-solid fa-fire"></i>
+            Daily Fire News
+        </h3>
+
+        <p class="weather-location">
+            Latest updates and reports about fire incidents.
+        </p>
+
+        <div id="fireNewsList" class="fire-news-list">
+
+            <p class="news-loading">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                Loading latest fire news...
+            </p>
+
+        </div>
+
+        <a href="https://news.google.com/search?q=fire%20incidents%20OR%20wildfires%20OR%20fire%20safety&hl=en-PH&gl=PH&ceid=PH%3Aen"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="view-all-fire-news">
+
+            View All Fire News
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+
+        </a>
+
+    </section>
+
+    <!-- SOCIAL CONTACTS -->
+
+    <section class="side-card">
+
+        <h3>
+            <i class="fa-solid fa-address-book"></i>
+            Social Media & Contacts
+        </h3>
+
+        <p class="weather-location">
+            Connect with LG CHEM Trading and Manufacturing.
+        </p>
+
+        <div class="social-links">
+
+            <a class="social-link"
+               href="https://www.facebook.com/lgchemTrading/"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                <i class="fa-brands fa-facebook-f"></i>
+                <span>LG CHEM Trading - Facebook</span>
+
+            </a>
+
+            <a class="social-link" href="tel:+639171333207">
+
+                <i class="fa-solid fa-phone"></i>
+                <span>0917 133 3207</span>
+
+            </a>
+
+            <a class="social-link"
+               href="https://mail.google.com/mail/?view=cm&fs=1&to=lgchemt@gmail.com"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                <i class="fa-solid fa-envelope"></i>
+                <span>lgchemt@gmail.com</span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+</aside>
+
+</div>
+
+</main>
+
+<script>
+
+/* =========================================
+   CONFIGURATION
+========================================= */
+
+const ATTENDANCE_KEY = "lgchem_attendance_records";
+const THEME_KEY = "lgchem_theme";
+
+const LOGIN_PAGE = "../login/Login_and_sign-up.html";
+
+const DEPARTMENT = "Administration";
+
+/* =========================================
+   ELEMENT HELPERS
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+/* =========================================
+   PHILIPPINE TIME
+========================================= */
+
+function getPhilippineDateParts() {
+
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const values = {};
+
+    parts.forEach(part => {
+        values[part.type] = part.value;
+    });
+
+    return {
+        year: values.year,
+        month: values.month,
+        day: values.day,
+        key: `${values.year}-${values.month}-${values.day}`
+    };
+}
+
+function getPhilippineTime() {
+
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    }).format(new Date());
+}
+
+function getPhilippineDateTime() {
+
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    }).format(new Date());
+}
+
+function getTimeInMinutes(timestamp) {
+
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Manila",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+    }).formatToParts(new Date(timestamp));
+
+    const hour = Number(
+        parts.find(p => p.type === "hour").value
+    );
+
+    const minute = Number(
+        parts.find(p => p.type === "minute").value
+    );
+
+    return hour * 60 + minute;
+}
+
+/* =========================================
+   ATTENDANCE STORAGE
+========================================= */
+
+function loadAttendance() {
+
+    try {
+
+        const data = localStorage.getItem(ATTENDANCE_KEY);
+
+        if (!data) return [];
+
+        const records = JSON.parse(data);
+
+        if (!Array.isArray(records)) return [];
+
+        return records.filter(record =>
+            record &&
+            typeof record === "object" &&
+            typeof record.id === "string" &&
+            typeof record.date === "string" &&
+            typeof record.timeIn === "number"
+        );
+
+    } catch (error) {
+
+        console.error("Attendance loading error:", error);
+
+        alert("Unable to load attendance records.");
+
+        return [];
+    }
+}
+
+let attendanceRecords = loadAttendance();
+
+function saveAttendance() {
+
+    try {
+
+        localStorage.setItem(
+            ATTENDANCE_KEY,
+            JSON.stringify(attendanceRecords)
+        );
+
+        return true;
+
+    } catch (error) {
+
+        console.error("Attendance saving error:", error);
+
+        alert("Unable to save attendance records.");
+
+        return false;
+    }
+}
+
+/* =========================================
+   FORMAT TIME
+========================================= */
+
+function formatTime(timestamp) {
+
+    if (!timestamp) return "Not recorded";
+
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    }).format(new Date(timestamp));
+}
+
+function calculateHours(timeIn, timeOut) {
+
+    if (!timeIn || !timeOut || timeOut < timeIn) {
+        return 0;
+    }
+
+    return (timeOut - timeIn) / 3600000;
+}
+
+function formatHours(hours) {
+
+    return hours.toFixed(2) + " hours";
+}
+
+/* =========================================
+   CLOCK
+========================================= */
+
+function updateClock() {
+
+    $("philippineTime").textContent =
+        getPhilippineTime();
+
+    $("philippineDate").textContent =
+        getPhilippineDateTime();
+}
+
+/* =========================================
+   DATE CARD
+========================================= */
+
+function updateDate() {
+
+    const now = new Date();
+
+    $("month").textContent =
+        new Intl.DateTimeFormat("en-PH", {
+            timeZone: "Asia/Manila",
+            month: "long",
+            day: "numeric"
+        }).format(now);
+
+    $("year").textContent =
+        new Intl.DateTimeFormat("en-PH", {
+            timeZone: "Asia/Manila",
+            year: "numeric"
+        }).format(now);
+
+    $("day").textContent =
+        new Intl.DateTimeFormat("en-PH", {
+            timeZone: "Asia/Manila",
+            weekday: "long"
+        }).format(now);
+
+    $("footerYear").textContent =
+        new Intl.DateTimeFormat("en-PH", {
+            timeZone: "Asia/Manila",
+            year: "numeric"
+        }).format(now);
+}
+
+/* =========================================
+   TODAY'S ATTENDANCE
+========================================= */
+
+function getTodayRecords() {
+
+    const today = getPhilippineDateParts().key;
+
+    return attendanceRecords.filter(record =>
+        record.date === today
+    );
+}
+
+function getOpenAttendance() {
+
+    const todayRecords = getTodayRecords();
+
+    return todayRecords.find(record =>
+        !record.timeOut
+    ) || null;
+}
+
+function updateAttendanceSummary() {
+
+    const todayRecords = getTodayRecords();
+
+    const latest = todayRecords.length
+        ? todayRecords[todayRecords.length - 1]
+        : null;
+
+    const openRecord = getOpenAttendance();
+
+    $("todayTimeIn").textContent =
+        latest ? formatTime(latest.timeIn) : "Not recorded";
+
+    $("todayTimeOut").textContent =
+        latest && latest.timeOut
+            ? formatTime(latest.timeOut)
+            : "Not recorded";
+
+    let totalHours = 0;
+
+    todayRecords.forEach(record => {
+
+        if (record.timeOut) {
+
+            totalHours += calculateHours(
+                record.timeIn,
+                record.timeOut
+            );
+        }
+
+    });
+
+    // Include currently running session in the live total.
+    if (openRecord) {
+
+        totalHours += calculateHours(
+            openRecord.timeIn,
+            Date.now()
+        );
+    }
+
+    $("todayHours").textContent =
+        formatHours(totalHours);
+
+    $("pendingTimeIn").textContent =
+        latest
+            ? formatTime(latest.timeIn)
+            : "No time recorded";
+
+    $("pendingTimeOut").textContent =
+        latest && latest.timeOut
+            ? formatTime(latest.timeOut)
+            : "No time recorded";
+
+    $("timeInButton").disabled = !!openRecord;
+
+    $("timeOutButton").disabled = !openRecord;
+}
+
+/* =========================================
+   TIME IN
+========================================= */
+
+function timeIn() {
+
+    const today = getPhilippineDateParts().key;
+
+    if (getOpenAttendance()) {
+
+        alert("You already have an active Time In record.");
+
+        return;
+    }
+
+    const now = Date.now();
+
+    const record = {
+
+        id: window.crypto?.randomUUID
+            ? crypto.randomUUID()
+            : "attendance-" + now + "-" + Math.random(),
+
+        date: today,
+
+        department: DEPARTMENT,
+
+        timeIn: now,
+
+        timeOut: null,
+
+        status: "Present"
+
+    };
+
+    attendanceRecords.push(record);
+
+    if (!saveAttendance()) {
+
+        attendanceRecords.pop();
+
+        return;
+    }
+
+    renderAttendance();
+
+    alert(
+        "Time In recorded successfully!\n\n" +
+        "Philippine Time: " + formatTime(now)
+    );
+}
+
+/* =========================================
+   TIME OUT
+========================================= */
+
+function timeOut() {
+
+    const record = getOpenAttendance();
+
+    if (!record) {
+
+        alert("Please record your Time In first.");
+
+        return;
+    }
+
+    const now = Date.now();
+
+    if (now < record.timeIn) {
+
+        alert("Invalid Time Out.");
+
+        return;
+    }
+
+    const previousTimeOut = record.timeOut;
+
+    record.timeOut = now;
+
+    if (!saveAttendance()) {
+
+        record.timeOut = previousTimeOut;
+
+        return;
+    }
+
+    renderAttendance();
+
+    alert(
+        "Time Out recorded successfully!\n\n" +
+        "Time Out: " + formatTime(now) +
+        "\nHours Worked: " +
+        formatHours(calculateHours(record.timeIn, now))
+    );
+}
+
+/* =========================================
+   ATTENDANCE TABLE
+========================================= */
+
+function renderAttendance() {
+
+    const tbody = $("attendanceTableBody");
+
+    tbody.replaceChildren();
+
+    const records = [...attendanceRecords].sort(
+        (a, b) => b.timeIn - a.timeIn
+    );
+
+    if (records.length === 0) {
+
+        const row = document.createElement("tr");
+
+        const cell = document.createElement("td");
+
+        cell.colSpan = 7;
+
+        cell.className = "empty-records";
+
+        cell.textContent =
+            "No attendance records saved yet.";
+
+        row.appendChild(cell);
+
+        tbody.appendChild(row);
+
+    } else {
+
+        records.forEach(record => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+
+                record.date,
+
+                record.department || DEPARTMENT,
+
+                record.id.slice(0, 8),
+
+                formatTime(record.timeIn),
+
+                record.timeOut
+                    ? formatTime(record.timeOut)
+                    : "Pending",
+
+                record.timeOut
+                    ? formatHours(
+                        calculateHours(
+                            record.timeIn,
+                            record.timeOut
+                        )
+                    )
+                    : "In progress",
+
+                record.timeOut
+                    ? "Completed"
+                    : "Active"
+
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement("td");
+
+                if (index === 6) {
+
+                    const badge = document.createElement("span");
+
+                    badge.className = "attendance-status";
+
+                    badge.textContent = value;
+
+                    cell.appendChild(badge);
+
+                } else {
+
+                    cell.textContent = value;
+
+                }
+
+                row.appendChild(cell);
+
+            });
+
+            tbody.appendChild(row);
+
+        });
+
+    }
+
+    $("attendanceCount").textContent =
+        "Showing " + records.length +
+        " attendance records";
+
+    updateAttendanceSummary();
+}
+
+/* =========================================
+   EXPORT ATTENDANCE CSV
+========================================= */
+
+function exportAttendance() {
+
+    if (attendanceRecords.length === 0) {
+
+        alert("There are no attendance records to export.");
+
+        return;
+    }
+
+    const headers = [
+
+        "Date",
+        "Department",
+        "Session ID",
+        "Time In",
+        "Time Out",
+        "Hours Worked",
+        "Status"
+
+    ];
+
+    function escapeCSV(value) {
+
+        return '"' +
+            String(value ?? "").replace(/"/g, '""') +
+            '"';
+    }
+
+    const rows = attendanceRecords.map(record => [
+
+        record.date,
+
+        record.department || DEPARTMENT,
+
+        record.id,
+
+        formatTime(record.timeIn),
+
+        record.timeOut
+            ? formatTime(record.timeOut)
+            : "Pending",
+
+        record.timeOut
+            ? calculateHours(
+                record.timeIn,
+                record.timeOut
+            ).toFixed(2)
+            : "In progress",
+
+        record.timeOut ? "Completed" : "Active"
+
+    ]);
+
+    const csv = [headers, ...rows]
+        .map(row => row.map(escapeCSV).join(","))
+        .join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csv],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "LG_CHEM_Attendance_" +
+        getPhilippineDateParts().key +
+        ".csv";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+function toggleSidebar() {
+
+    const sidebar = $("sidebar");
+
+    const main = $("main");
+
+    const button = $("sidebarToggle");
+
+    if (window.innerWidth <= 900) {
+
+        sidebar.classList.toggle("open");
+
+        button.setAttribute(
+            "aria-expanded",
+            sidebar.classList.contains("open")
+        );
+
+    } else {
+
+        sidebar.classList.toggle("collapsed");
+
+        main.classList.toggle("expanded");
+
+        button.setAttribute(
+            "aria-expanded",
+            !sidebar.classList.contains("collapsed")
+        );
+    }
+}
+
+$("sidebarToggle").addEventListener(
+    "click",
+    toggleSidebar
+);
+
+document.addEventListener("click", event => {
+
+    const sidebar = $("sidebar");
+
+    if (
+        window.innerWidth <= 900 &&
+        sidebar.classList.contains("open") &&
+        !sidebar.contains(event.target) &&
+        !$("sidebarToggle").contains(event.target)
+    ) {
+
+        sidebar.classList.remove("open");
+
+        $("sidebarToggle").setAttribute(
+            "aria-expanded",
+            "false"
+        );
+    }
+});
+
+$("sidebar").querySelectorAll("nav a").forEach(link => {
+
+    link.addEventListener("click", () => {
+
+        if (window.innerWidth <= 900) {
+
+            $("sidebar").classList.remove("open");
+
+            $("sidebarToggle").setAttribute(
+                "aria-expanded",
+                "false"
+            );
+        }
+    });
+
+});
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+function applyTheme(isDark) {
+
+    document.body.classList.toggle("dark", isDark);
+
+    const icon = $("themeToggle").querySelector("i");
+
+    icon.className = isDark
+        ? "fa-solid fa-sun"
+        : "fa-solid fa-moon";
+
+    $("themeToggle").title = isDark
+        ? "Light mode"
+        : "Dark mode";
+}
+
+function toggleTheme() {
+
+    const isDark =
+        !document.body.classList.contains("dark");
+
+    applyTheme(isDark);
+
+    try {
+
+        localStorage.setItem(
+            THEME_KEY,
+            String(isDark)
+        );
+
+    } catch (error) {
+
+        console.error("Theme error:", error);
+    }
+}
+
+$("themeToggle").addEventListener(
+    "click",
+    toggleTheme
+);
+
+try {
+
+    applyTheme(
+        localStorage.getItem(THEME_KEY) === "true"
+    );
+
+} catch (error) {
+
+    applyTheme(false);
+}
+
+/* =========================================
+   PROFILE DROPDOWN
+========================================= */
+
+function closeProfileMenu() {
+
+    $("profileDropdown").classList.remove("show");
+
+    $("profileButton").setAttribute(
+        "aria-expanded",
+        "false"
+    );
+}
+
+$("profileButton").addEventListener("click", event => {
+
+    event.stopPropagation();
+
+    const dropdown = $("profileDropdown");
+
+    dropdown.classList.toggle("show");
+
+    $("profileButton").setAttribute(
+        "aria-expanded",
+        dropdown.classList.contains("show")
+    );
+});
+
+document.addEventListener("click", event => {
+
+    if (!event.target.closest(".profile-container")) {
+
+        closeProfileMenu();
+    }
+});
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+function logout() {
+
+    if (!confirm("Are you sure you want to logout?")) {
+        return;
+    }
+
+    try {
+
+        sessionStorage.removeItem("lgchem_current_user");
+
+    } catch (error) {
+
+        console.error("Session error:", error);
+    }
+
+    window.location.replace(LOGIN_PAGE);
+}
+
+$("logoutButton").addEventListener("click", logout);
+
+/* =========================================
+   KEYBOARD
+========================================= */
+
+document.addEventListener("keydown", event => {
+
+    if (event.key === "Escape") {
+
+        closeProfileMenu();
+
+        $("sidebar").classList.remove("open");
+
+        $("sidebarToggle").setAttribute(
+            "aria-expanded",
+            "false"
+        );
+    }
+});
+
+/* =========================================
+   WEATHER FORECAST
+   OPEN-METEO API
+========================================= */
+
+function weatherDescription(code) {
+
+    const conditions = {
+
+        0: ["Clear sky", "fa-sun"],
+        1: ["Mainly clear", "fa-sun"],
+        2: ["Partly cloudy", "fa-cloud-sun"],
+        3: ["Overcast", "fa-cloud"],
+        45: ["Fog", "fa-smog"],
+        48: ["Rime fog", "fa-smog"],
+        51: ["Light drizzle", "fa-cloud-rain"],
+        53: ["Drizzle", "fa-cloud-rain"],
+        55: ["Heavy drizzle", "fa-cloud-showers-heavy"],
+        61: ["Light rain", "fa-cloud-rain"],
+        63: ["Rain", "fa-cloud-rain"],
+        65: ["Heavy rain", "fa-cloud-showers-heavy"],
+        71: ["Light snow", "fa-snowflake"],
+        73: ["Snow", "fa-snowflake"],
+        75: ["Heavy snow", "fa-snowflake"],
+        80: ["Rain showers", "fa-cloud-showers-heavy"],
+        81: ["Rain showers", "fa-cloud-showers-heavy"],
+        82: ["Heavy showers", "fa-cloud-showers-heavy"],
+        95: ["Thunderstorm", "fa-cloud-bolt"],
+        96: ["Thunderstorm with hail", "fa-cloud-bolt"],
+        99: ["Severe thunderstorm", "fa-cloud-bolt"]
+
+    };
+
+    return conditions[code] || [
+        "Weather conditions",
+        "fa-cloud"
+    ];
+}
+
+async function loadWeather() {
+
+    const currentBox = $("weatherCurrent");
+
+    const forecastBox = $("weatherForecast");
+
+    const detailsBox = $("weatherDetails");
+
+    const updatedBox = $("weatherUpdated");
+
+    const refreshButton = $("weatherRefresh");
+
+    refreshButton.disabled = true;
+
+    refreshButton.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+    const url =
+        "https://api.open-meteo.com/v1/forecast?" +
+        "latitude=14.424624&longitude=121.045152" +
+        "&current=temperature_2m,relative_humidity_2m," +
+        "apparent_temperature,is_day,precipitation," +
+        "weather_code,wind_speed_10m" +
+        "&daily=weather_code,temperature_2m_max," +
+        "temperature_2m_min,precipitation_probability_max" +
+        "&forecast_days=5&timezone=Asia%2FManila";
+
+    try {
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Weather service unavailable.");
+        }
+
+        const data = await response.json();
+
+        if (!data.current || !data.daily) {
+            throw new Error("Incomplete weather data.");
+        }
+
+        const current = data.current;
+
+        const condition = weatherDescription(
+            current.weather_code
+        );
+
+        const icon = current.is_day
+            ? condition[1]
+            : "fa-moon";
+
+        const main = currentBox.querySelector(
+            ".weather-current-main"
+        );
+
+        main.replaceChildren();
+
+        const iconElement = document.createElement("span");
+
+        iconElement.className = "weather-icon";
+
+        const weatherIcon = document.createElement("i");
+
+        weatherIcon.className = "fa-solid " + icon;
+
+        iconElement.appendChild(weatherIcon);
+
+        const information = document.createElement("div");
+
+        const temperature = document.createElement("div");
+
+        temperature.className = "weather-temp";
+
+        temperature.textContent =
+            Math.round(current.temperature_2m) + "°C";
+
+        const description = document.createElement("div");
+
+        description.className = "weather-condition";
+
+        description.textContent = condition[0];
+
+        const feels = document.createElement("div");
+
+        feels.className = "weather-feels";
+
+        feels.textContent =
+            "Feels like " +
+            Math.round(current.apparent_temperature) +
+            "°C";
+
+        information.append(
+            temperature,
+            description,
+            feels
+        );
+
+        main.append(iconElement, information);
+
+        /* DETAILS */
+
+        const details = [
+
+            {
+                icon: "fa-droplet",
+                value: current.relative_humidity_2m + "%",
+                label: "Humidity"
+            },
+
+            {
+                icon: "fa-wind",
+                value: Math.round(current.wind_speed_10m) + " km/h",
+                label: "Wind"
+            },
+
+            {
+                icon: "fa-cloud-rain",
+                value: (current.precipitation ?? 0) + " mm",
+                label: "Precipitation"
+            }
+
+        ];
+
+        detailsBox.replaceChildren();
+
+        details.forEach(item => {
+
+            const box = document.createElement("div");
+
+            box.className = "weather-detail";
+
+            const icon = document.createElement("i");
+
+            icon.className = "fa-solid " + item.icon;
+
+            const value = document.createElement("strong");
+
+            value.textContent = item.value;
+
+            const label = document.createElement("span");
+
+            label.textContent = item.label;
+
+            box.append(icon, value, label);
+
+            detailsBox.appendChild(box);
+
+        });
+
+        /* FIVE DAY FORECAST */
+
+        forecastBox.replaceChildren();
+
+        data.daily.time.forEach((date, index) => {
+
+            const day = new Date(date + "T12:00:00");
+
+            const label = index === 0
+                ? "Today"
+                : day.toLocaleDateString("en-PH", {
+                    weekday: "short",
+                    timeZone: "Asia/Manila"
+                });
+
+            const forecastCondition = weatherDescription(
+                data.daily.weather_code[index]
+            );
+
+            const item = document.createElement("div");
+
+            item.className = "weather-forecast-day";
+
+            const dayName = document.createElement("span");
+
+            dayName.textContent = index === 0
+                ? label
+                : label + " · " +
+                    day.toLocaleDateString("en-PH", {
+                        month: "short",
+                        day: "numeric",
+                        timeZone: "Asia/Manila"
+                    });
+
+            const weatherIconElement =
+                document.createElement("span");
+
+            weatherIconElement.className = "forecast-icon";
+
+            weatherIconElement.title = forecastCondition[0];
+
+            const icon = document.createElement("i");
+
+            icon.className =
+                "fa-solid " + forecastCondition[1];
+
+            weatherIconElement.appendChild(icon);
+
+            const temperature = document.createElement("span");
+
+            temperature.className = "forecast-temp";
+
+            temperature.textContent =
+                Math.round(data.daily.temperature_2m_max[index]) +
+                "° / " +
+                Math.round(data.daily.temperature_2m_min[index]) +
+                "°";
+
+            item.append(
+                dayName,
+                weatherIconElement,
+                temperature
+            );
+
+            const rain =
+                data.daily.precipitation_probability_max[index];
+
+            if (rain !== null && rain !== undefined) {
+                item.title = "Rain chance: " + rain + "%";
+            }
+
+            forecastBox.appendChild(item);
+
+        });
+
+        updatedBox.textContent =
+            "Updated " +
+            new Date(current.time).toLocaleTimeString("en-PH", {
+                hour: "numeric",
+                minute: "2-digit",
+                timeZone: "Asia/Manila"
+            }) +
+            " · Forecast by Open-Meteo";
+
+    } catch (error) {
+
+        console.error("Weather error:", error);
+
+        currentBox.querySelector(
+            ".weather-current-main"
+        ).innerHTML = `
+            <span class="weather-icon">
+                <i class="fa-solid fa-cloud"></i>
+            </span>
+            <div>
+                <div class="weather-condition">
+                    Weather unavailable
+                </div>
+                <div class="weather-feels">
+                    Please try again.
+                </div>
+            </div>
+        `;
+
+        forecastBox.innerHTML = `
+            <p class="weather-error">
+                Unable to load weather forecast.
+                Please check your internet connection.
+            </p>
+        `;
+
+        updatedBox.textContent =
+            "Weather data could not be retrieved.";
+
+    } finally {
+
+        refreshButton.disabled = false;
+
+        refreshButton.innerHTML =
+            '<i class="fa-solid fa-rotate"></i>';
+    }
+}
+
+$("weatherRefresh").addEventListener(
+    "click",
+    loadWeather
+);
+
+/* =========================================
+   DAILY FIRE NEWS
+========================================= */
+
+async function loadFireNews() {
+
+    const container = $("fireNewsList");
+
+    container.innerHTML = `
+        <p class="news-loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            Loading latest fire news...
+        </p>
+    `;
+
+    const query = encodeURIComponent(
+        "fire incident OR fire accident OR wildfire OR " +
+        "fire safety OR fire prevention OR fire department"
+    );
+
+    const rssUrl =
+        "https://news.google.com/rss/search?q=" +
+        query +
+        "&hl=en-PH&gl=PH&ceid=PH:en";
+
+    const apiUrl =
+        "https://api.rss2json.com/v1/api.json?rss_url=" +
+        encodeURIComponent(rssUrl);
+
+    try {
+
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve news.");
+        }
+
+        const data = await response.json();
+
+        if (
+            data.status !== "ok" ||
+            !Array.isArray(data.items) ||
+            data.items.length === 0
+        ) {
+            throw new Error("No articles available.");
+        }
+
+        container.replaceChildren();
+
+        data.items.slice(0, 5).forEach(article => {
+
+            const item = document.createElement("div");
+
+            item.className = "fire-news-item";
+
+            const link = document.createElement("a");
+
+            link.href = article.link;
+
+            link.target = "_blank";
+
+            link.rel = "noopener noreferrer";
+
+            link.textContent =
+                article.title || "Untitled article";
+
+            const meta = document.createElement("div");
+
+            meta.className = "fire-news-meta";
+
+            const date = new Date(article.pubDate);
+
+            meta.textContent = isNaN(date.getTime())
+                ? "Publication date unavailable"
+                : date.toLocaleString("en-PH", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "Asia/Manila"
+                });
+
+            item.append(link, meta);
+
+            container.appendChild(item);
+
+        });
+
+    } catch (error) {
+
+        console.error("Fire news error:", error);
+
+        container.innerHTML = `
+            <p class="news-error">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                Unable to load fire news right now.
+                Check your internet connection.
+            </p>
+        `;
+    }
+}
+
+/* =========================================
+   EVENT LISTENERS
+========================================= */
+
+$("timeInButton").addEventListener(
+    "click",
+    timeIn
+);
+
+$("timeOutButton").addEventListener(
+    "click",
+    timeOut
+);
+
+$("exportAttendanceButton").addEventListener(
+    "click",
+    exportAttendance
+);
+
+/* =========================================
+   INITIALIZE
+========================================= */
+
+function initializePage() {
+
+    updateClock();
+
+    updateDate();
+
+    renderAttendance();
+
+    loadWeather();
+
+    loadFireNews();
+
+    // Refresh clock and live working hours.
+    setInterval(() => {
+
+        updateClock();
+
+        updateAttendanceSummary();
+
+    }, 1000);
+
+    // Refresh weather every 15 minutes.
+    setInterval(loadWeather, 15 * 60 * 1000);
+
+    // Refresh fire news every 15 minutes.
+    setInterval(loadFireNews, 15 * 60 * 1000);
+}
+
+initializePage();
+
+
+
+/* =========================================
+   MODERN ANIMATION CONTROLS
+========================================= */
+
+function initializeModernAnimations() {
+    const reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Reveal major content as it enters the viewport.
+    const revealTargets = document.querySelectorAll(
+        ".attendance-card, .right > .side-card, .footer"
+    );
+
+    if (!reduceMotion && "IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("is-visible");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.08,
+            rootMargin: "0px 0px -35px 0px"
+        });
+
+        revealTargets.forEach(element => {
+            element.classList.add("reveal-on-scroll");
+            revealObserver.observe(element);
+        });
+    } else {
+        revealTargets.forEach(element => {
+            element.classList.add("is-visible");
+        });
+    }
+
+    // Add a subtle ripple to interactive buttons.
+    document.querySelectorAll(
+        ".time-button, .export-btn, .icon-btn, .weather-refresh, .view-all-fire-news"
+    ).forEach(button => {
+        button.addEventListener("click", event => {
+            if (reduceMotion) return;
+
+            const rect = button.getBoundingClientRect();
+            const ripple = document.createElement("span");
+            const size = Math.max(rect.width, rect.height);
+
+            ripple.className = "ripple-effect";
+            ripple.style.width = size + "px";
+            ripple.style.height = size + "px";
+            ripple.style.left = (event.clientX - rect.left - size / 2) + "px";
+            ripple.style.top = (event.clientY - rect.top - size / 2) + "px";
+
+            button.appendChild(ripple);
+            ripple.addEventListener("animationend", () => ripple.remove(), {
+                once: true
+            });
+        });
+    });
+
+    // Animate newly rendered attendance rows.
+    const tableBody = $("attendanceTableBody");
+    if (tableBody && !reduceMotion && "MutationObserver" in window) {
+        const tableObserver = new MutationObserver(() => {
+            Array.from(tableBody.children).forEach((row, index) => {
+                row.animate(
+                    [
+                        { opacity: 0, transform: "translateY(9px)" },
+                        { opacity: 1, transform: "translateY(0)" }
+                    ],
+                    {
+                        duration: 360,
+                        delay: Math.min(index * 45, 270),
+                        easing: "cubic-bezier(.22, 1, .36, 1)",
+                        fill: "both"
+                    }
+                );
+            });
+        });
+
+        tableObserver.observe(tableBody, { childList: true });
+    }
+}
+
+
+initializeModernAnimations();
+
+</script>
+
+
+
+</body>
+</html>
