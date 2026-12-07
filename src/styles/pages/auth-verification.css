@@ -417,3 +417,45 @@
     border-radius: 10px;
   }
 }
+
+/* Dark Mode */
+body.dark .auth-verify-page {
+  background: #170b10;
+  color: #fff0f3;
+}
+
+body.dark .auth-verify-page .av-card,
+body.dark .auth-verify-page .av-header {
+  background: #231016;
+  border-color: #56303a;
+  color: #fff0f3;
+}
+
+body.dark .auth-verify-page .av-brand-copy strong,
+body.dark .auth-verify-page h1,
+body.dark .auth-verify-page h2 {
+  color: #fff0f3;
+}
+
+body.dark .auth-verify-page .av-brand-copy span,
+body.dark .auth-verify-page .av-resend-row,
+body.dark .auth-verify-page p {
+  color: #d9a8b4;
+}
+
+body.dark .auth-verify-page .av-otp input {
+  background: #2d161d;
+  border-color: #56303a;
+  color: #fff0f3;
+}
+
+body.dark .auth-verify-page .av-demo-note {
+  background: #351820;
+  border-color: #e6b94f;
+  color: #ffe8b3;
+}
+
+body.dark .auth-verify-page .av-demo-code {
+  background: #231016;
+  color: #ff8fa3;
+}

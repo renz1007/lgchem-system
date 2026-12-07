@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { useTheme } from '@/hooks/use-theme';
+import {
+  clearCurrentUser,
+  getCurrentUser,
+  recordAuthEvent,
+} from '@/utils/auth-session';
 
 function readCustomer() {
   try {
@@ -28,9 +35,25 @@ function readCartCount() {
 
 export function CustomerPage({ section = 'home' }) {
   const isReferrals = section === 'referrals';
+  const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
   const [customer] = useState(readCustomer);
   const [cartCount] = useState(readCartCount);
   const [copied, setCopied] = useState(false);
+
+  function handleLogout() {
+    const currentUser = getCurrentUser();
+    if (currentUser) {
+      recordAuthEvent('LOGOUT', currentUser);
+    }
+    clearCurrentUser();
+    try {
+      localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
+    } catch {
+      // Ignore storage errors
+    }
+    navigate('/login', { replace: true });
+  }
 
   const referralCode = customer?.username
     ? `LGCHEM-${customer.username.toUpperCase().slice(0, 8)}`
@@ -89,6 +112,26 @@ export function CustomerPage({ section = 'home' }) {
             <Link to="/" className="page-placeholder__btn">
               Company Site
             </Link>
+            <button
+              type="button"
+              className="page-placeholder__btn"
+              aria-label="Toggle dark mode"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+            >
+              {isDark ? (
+                <Sun size={15} aria-hidden="true" />
+              ) : (
+                <Moon size={15} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="page-placeholder__btn"
+              onClick={handleLogout}
+            >
+              <LogOut size={15} aria-hidden="true" /> Logout
+            </button>
           </nav>
         </header>
 

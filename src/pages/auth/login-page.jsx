@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  BellRing,
+  Camera,
+  Flame,
+  FlameKindling,
+  HardHat,
+  RefreshCw,
+} from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
   getDefaultDestination,
@@ -54,12 +62,12 @@ const DEMO_ACCOUNTS = {
 };
 
 const HIGHLIGHTS = [
-  { icon: '♨', label: 'Fire Extinguisher' },
-  { icon: '♨', label: 'Fire Suppression' },
-  { icon: '◉', label: 'Fire Alarm System' },
-  { icon: '▣', label: 'CCTV & Emergency System' },
-  { icon: '↻', label: 'Refilling & Recharging' },
-  { icon: '⬟', label: 'Safety Equipment & PPE' },
+  { Icon: Flame, label: 'Fire Extinguisher' },
+  { Icon: FlameKindling, label: 'Fire Suppression' },
+  { Icon: BellRing, label: 'Fire Alarm System' },
+  { Icon: Camera, label: 'CCTV & Emergency System' },
+  { Icon: RefreshCw, label: 'Refilling & Recharging' },
+  { Icon: HardHat, label: 'Safety Equipment & PPE' },
 ];
 
 function getSavedAccounts() {
@@ -375,9 +383,12 @@ export function LoginPage({ mode = 'login' }) {
               workplaces, facilities, and communities.
             </p>
             <div className="al-services">
-              {HIGHLIGHTS.map((item) => (
-                <div className="al-service" key={item.label}>
-                  <span>{item.icon}</span> {item.label}
+              {HIGHLIGHTS.map(({ Icon, label }) => (
+                <div className="al-service" key={label}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    <Icon size={15} aria-hidden="true" />
+                  </span>{' '}
+                  {label}
                 </div>
               ))}
             </div>
