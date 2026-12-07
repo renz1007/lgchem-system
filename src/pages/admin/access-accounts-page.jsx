@@ -1,15 +1,23 @@
 import { useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { normalizeRole } from '@/utils/auth-session';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
 import '@/styles/pages/dashboard.css';
 import '@/styles/pages/admin-modules.css';
 
-const VALID_ROLES = ['Administrator', 'Manager', 'Staff', 'Employee'];
+const ROLE_OPTIONS = [
+  { value: 'admin', label: 'Administrator' },
+  { value: 'accounting', label: 'Accounting' },
+  { value: 'sales', label: 'Sales' },
+  { value: 'aftersales', label: 'After-Sales' },
+  { value: 'credit', label: 'Credit & Collection' },
+  { value: 'customer', label: 'Customer' },
+];
 const VALID_STATUSES = ['Active', 'Pending', 'Deactivated'];
 
-function loadAccounts() {
+function loadJsonArray(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_ACCOUNTS);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((a) => a && typeof a === 'object');
@@ -18,8 +26,27 @@ function loadAccounts() {
   }
 }
 
+function loadAllAccounts() {
+  const adminManaged = loadJsonArray(STORAGE_KEYS.USER_ACCOUNTS).map((a) => ({
+    ...a,
+    _source: 'admin',
+  }));
+  const selfRegistered = loadJsonArray(STORAGE_KEYS.ACCOUNTS).map((a, idx) => ({
+    id: a.id || `signup-${a.username || idx}`,
+    fullName: a.fullName || a.name || a.username || 'User',
+    username: a.username || '',
+    email: a.email || '',
+    password: a.password || '',
+    role: normalizeRole(a.role),
+    status: a.status || (normalizeRole(a.role) === 'user' ? 'Pending' : 'Active'),
+    dateCreated: a.dateCreated || 'Self-Registered',
+    _source: 'signup',
+  }));
+  return [...adminManaged, ...selfRegistered];
+}
+
 export function AccessAccountsPage() {
-  const [accounts, setAccounts] = useState(loadAccounts);
+  const [accounts, setAccounts] = useState(loadAllAccounts);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -28,13 +55,24 @@ export function AccessAccountsPage() {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('Employee');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('sales');
   const [status, setStatus] = useState('Active');
 
-  function persist(next) {
+  function persist(nextAll) {
     try {
-      localStorage.setItem(STORAGE_KEYS.USER_ACCOUNTS, JSON.stringify(next));
-      setAccounts(next);
+      const adminRows = nextAll
+        .filter((a) => a._source !== 'signup')
+        .map(({ _source, ...rest }) => rest);
+      const signupRows = nextAll
+        .filter((a) => a._source === 'signup')
+        .map(({ _source, fullName: fn, ...rest }) => ({
+          ...rest,
+          name: fn,
+        }));
+      localStorage.setItem(STORAGE_KEYS.USER_ACCOUNTS, JSON.stringify(adminRows));
+      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(signupRows));
+      setAccounts(nextAll);
     } catch {
       window.alert('Unable to save account information.');
     }
@@ -45,7 +83,12 @@ export function AccessAccountsPage() {
     const trimmedName = fullName.trim();
     const trimmedUser = username.trim();
     const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedName || !trimmedUser || !trimmedEmail) return;
+    if (!trimmedName || !trimmedUser || !trimmedEmail || password.length < 8) {
+      window.alert(
+        'Please complete all fields (password must be at least 8 characters).'
+      );
+      return;
+    }
 
     const duplicate = accounts.some(
       (a) =>
@@ -64,6 +107,7 @@ export function AccessAccountsPage() {
       fullName: trimmedName,
       username: trimmedUser,
       email: trimmedEmail,
+      password,
       role,
       status,
       dateCreated: new Date().toLocaleDateString('en-PH', {
@@ -72,14 +116,29 @@ export function AccessAccountsPage() {
         month: 'short',
         day: 'numeric',
       }),
+      _source: 'admin',
     };
 
     persist([entry, ...accounts]);
     setFullName('');
     setUsername('');
     setEmail('');
-    setRole('Employee');
+    setPassword('');
+    setRole('sales');
     setStatus('Active');
+  }
+
+  function handleRoleChange(id, nextRole) {
+    persist(
+      accounts.map((a) => {
+        if (a.id !== id) return a;
+        return {
+          ...a,
+          role: nextRole,
+          status: a.status === 'Pending' ? 'Active' : a.status,
+        };
+      })
+    );
   }
 
   function handleToggleStatus(id) {
@@ -105,7 +164,7 @@ export function AccessAccountsPage() {
         .toLowerCase();
       return (
         (!q || text.includes(q)) &&
-        (roleFilter === 'all' || a.role === roleFilter) &&
+        (roleFilter === 'all' || normalizeRole(a.role) === roleFilter) &&
         (statusFilter === 'all' || a.status === statusFilter)
       );
     });
@@ -183,20 +242,32 @@ export function AccessAccountsPage() {
                   />
                 </div>
                 <div className="am-field">
-                  <label htmlFor="accRole">Role</label>
+                  <label htmlFor="accPassword">Initial Password</label>
+                  <input
+                    id="accPassword"
+                    type="password"
+                    placeholder="At least 8 characters"
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="am-field">
+                  <label htmlFor="accRole">Portal Role</label>
                   <select
                     id="accRole"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
                   >
-                    {VALID_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
+                    {ROLE_OPTIONS.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div className="am-field full">
+                <div className="am-field">
                   <label htmlFor="accStatus">Initial Status</label>
                   <select
                     id="accStatus"
@@ -239,9 +310,9 @@ export function AccessAccountsPage() {
                 onChange={(e) => setRoleFilter(e.target.value)}
               >
                 <option value="all">All Roles</option>
-                {VALID_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
                   </option>
                 ))}
               </select>
@@ -287,7 +358,22 @@ export function AccessAccountsPage() {
                         <td>{acc.username}</td>
                         <td>{acc.email}</td>
                         <td>
-                          <span className="am-badge">{acc.role}</span>
+                          <select
+                            aria-label={`Role for ${acc.username}`}
+                            value={normalizeRole(acc.role)}
+                            onChange={(e) =>
+                              handleRoleChange(acc.id, e.target.value)
+                            }
+                          >
+                            {normalizeRole(acc.role) === 'user' && (
+                              <option value="user">Pending Role</option>
+                            )}
+                            {ROLE_OPTIONS.map((r) => (
+                              <option key={r.value} value={r.value}>
+                                {r.label}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td>
                           <span

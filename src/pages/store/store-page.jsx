@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  clearCurrentUser,
+  getCurrentUser,
+  normalizeRole,
+  setCurrentUser,
+} from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
 import '@/styles/pages/store.css';
 
@@ -398,6 +404,15 @@ export function StorePage() {
     } catch {
       // Ignore
     }
+    setCurrentUser(
+      {
+        name: customer.name,
+        username: customer.email,
+        email: customer.email,
+        role: 'customer',
+      },
+      true
+    );
     setAuthOpen(false);
     showToast(`Welcome, ${session.name}!`);
 
@@ -425,6 +440,10 @@ export function StorePage() {
       localStorage.removeItem(STORAGE_KEYS.STORE_CART);
     } catch {
       // Ignore
+    }
+    const currentUser = getCurrentUser();
+    if (currentUser && normalizeRole(currentUser.role) === 'customer') {
+      clearCurrentUser();
     }
     showToast('Logged out.');
   }

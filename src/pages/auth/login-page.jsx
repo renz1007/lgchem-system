@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import {
+  getDefaultDestination,
+  normalizeRole,
+  recordAuthEvent,
+  setCurrentUser,
+} from '@/utils/auth-session';
 import '@/styles/pages/auth-login.css';
 
 /*
@@ -66,6 +72,16 @@ function getSavedAccounts() {
   }
 }
 
+function getAdminManagedAccounts() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.USER_ACCOUNTS);
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function saveAccounts(accounts) {
   try {
     localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
@@ -75,18 +91,11 @@ function saveAccounts(accounts) {
   }
 }
 
-function startSession(account) {
-  const sessionUser = {
-    name: account.name || account.username,
-    username: account.username,
-    role: account.role,
-  };
-  try {
-    sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(sessionUser));
-    return true;
-  } catch {
-    return false;
-  }
+function startSession(account, rememberMe) {
+  const sessionUser = setCurrentUser(account, rememberMe);
+  if (!sessionUser) return null;
+  recordAuthEvent('LOGIN', sessionUser);
+  return sessionUser;
 }
 
 export function LoginPage({ mode = 'login' }) {
@@ -152,7 +161,7 @@ export function LoginPage({ mode = 'login' }) {
     );
 
     if (staffAccount) {
-      if (!startSession(staffAccount)) {
+      if (!startSession(staffAccount, rememberMe)) {
         setNotice({
           text: 'Login succeeded, but a browser session could not be created.',
           type: 'error',
@@ -171,12 +180,16 @@ export function LoginPage({ mode = 'login' }) {
       return;
     }
 
-    const registeredAccount = getSavedAccounts().find((account) => {
+    const matchByIdentityAndPassword = (account) => {
       const usernameMatch =
         String(account.username || '').toLowerCase() === identity;
       const emailMatch = String(account.email || '').toLowerCase() === identity;
       return (usernameMatch || emailMatch) && account.password === loginPassword;
-    });
+    };
+
+    const registeredAccount =
+      getAdminManagedAccounts().find(matchByIdentityAndPassword) ||
+      getSavedAccounts().find(matchByIdentityAndPassword);
 
     if (!registeredAccount) {
       setNotice({
@@ -186,7 +199,16 @@ export function LoginPage({ mode = 'login' }) {
       return;
     }
 
-    if (!startSession(registeredAccount)) {
+    const accountStatus = String(registeredAccount.status || 'Active');
+    if (accountStatus === 'Deactivated' || accountStatus === 'Pending') {
+      setNotice({
+        text: `Your account is currently ${accountStatus}. Please contact an administrator.`,
+        type: 'error',
+      });
+      return;
+    }
+
+    if (!startSession(registeredAccount, rememberMe)) {
       setNotice({
         text: 'Login succeeded, but a browser session could not be created.',
         type: 'error',
@@ -198,11 +220,22 @@ export function LoginPage({ mode = 'login' }) {
     setLoginPassword('');
     setShowLoginPass(false);
 
+    const normalizedRole = normalizeRole(registeredAccount.role);
+    const destination = getDefaultDestination(normalizedRole);
+
+    if (destination) {
+      setNotice({
+        text: `Login successful. Redirecting to the ${normalizedRole} dashboard...`,
+        type: 'success',
+      });
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate(destination);
+      }, 600);
+      return;
+    }
+
     setNotice({
-      text:
-        registeredAccount.role === 'user'
-          ? `Welcome, ${registeredAccount.name || registeredAccount.username}! Your account is verified — please contact the administrator for dashboard access.`
-          : `Login successful. Welcome, ${registeredAccount.name || registeredAccount.username}!`,
+      text: `Welcome, ${registeredAccount.fullName || registeredAccount.name || registeredAccount.username}! Your account is verified — please contact the administrator for dashboard access.`,
       type: 'success',
     });
   }
@@ -256,7 +289,8 @@ export function LoginPage({ mode = 'login' }) {
     );
 
     const accounts = getSavedAccounts();
-    const duplicate = accounts.some(
+    const adminAccounts = getAdminManagedAccounts();
+    const duplicate = [...accounts, ...adminAccounts].some(
       (account) =>
         String(account.username || '').toLowerCase() ===
           trimmedUser.toLowerCase() ||
