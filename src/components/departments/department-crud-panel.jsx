@@ -165,7 +165,10 @@ export function DepartmentCrudPanel({
           <Database size={18} aria-hidden="true" /> {schema.label}
           {divisionTitle ? ` — ${divisionTitle}` : ''}
         </h3>
-        <span className="dept-mode-badge">
+        <span
+          className="dept-mode-badge"
+          data-connected={isApiConfigured() ? 'true' : 'false'}
+        >
           <Plug size={12} aria-hidden="true" />
           {isApiConfigured() ? 'REST API Connected' : 'Local Demo Store (API-Ready)'}
         </span>

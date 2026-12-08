@@ -332,9 +332,10 @@
 }
 
 .auth-login-page .al-notice.success {
-  background: #ffe8ed;
-  color: #a80725;
-  border: 1px solid #f2b9c5;
+  background: #edfaf3;
+  color: #176a43;
+  border: 1px solid #cceedd;
+  font-weight: 600;
 }
 
 .auth-login-page .al-smallprint {
