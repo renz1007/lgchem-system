@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { FileSpreadsheet, FileText, PieChart } from 'lucide-react';
 import {
   exportDepartmentRecordsCsv,
   summarizeAccountingSales,
@@ -59,21 +62,88 @@ function buildPieSlices(breakdown) {
 export function AccountingSalesSummary({ records }) {
   const [period, setPeriod] = useState('monthly');
 
-  const summary = useMemo(
-    () => summarizeAccountingSales(records, period),
-    [records, period]
+  const dailySummary = useMemo(
+    () => summarizeAccountingSales(records, 'daily'),
+    [records]
   );
+  const monthlySummary = useMemo(
+    () => summarizeAccountingSales(records, 'monthly'),
+    [records]
+  );
+  const yearlySummary = useMemo(
+    () => summarizeAccountingSales(records, 'yearly'),
+    [records]
+  );
+
+  const summary =
+    period === 'daily'
+      ? dailySummary
+      : period === 'yearly'
+        ? yearlySummary
+        : monthlySummary;
 
   const slices = useMemo(
     () => buildPieSlices(summary.breakdown),
     [summary.breakdown]
   );
 
+  function handleExportPdf() {
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+    const periodLabel = PERIODS.find((p) => p.key === period)?.label || period;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(163, 8, 36);
+    doc.text('LGChem Trading & Manufacturing — Sales Summary', 14, 18);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(90, 90, 90);
+    doc.text(
+      `Period: ${periodLabel} | Generated: ${new Date().toLocaleString('en-PH')}`,
+      14,
+      25
+    );
+
+    autoTable(doc, {
+      startY: 32,
+      head: [['Category', 'Total (PHP)', 'Share (%)']],
+      body: summary.breakdown.map((item) => [
+        item.category,
+        Number(item.total).toLocaleString('en-PH', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
+        `${item.percentage.toFixed(1)}%`,
+      ]),
+      foot: [
+        [
+          `Total (${summary.count} records)`,
+          Number(summary.grandTotal).toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }),
+          '100.0%',
+        ],
+      ],
+      headStyles: { fillColor: [210, 10, 46] },
+      footStyles: { fillColor: [251, 225, 231], textColor: [143, 7, 31] },
+    });
+
+    doc.save(
+      `lgchem-accounting-${period}-${new Date().toISOString().slice(0, 10)}.pdf`
+    );
+  }
+
   return (
     <section className="dept-card" aria-label="Accounting Sales Summary">
       <div className="dept-header">
         <h3>
-          <i className="fa-solid fa-chart-pie" /> Sales Summary (
+          <PieChart size={18} aria-hidden="true" /> Sales Summary (
           {PERIODS.find((p) => p.key === period)?.label})
         </h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -96,8 +166,30 @@ export function AccountingSalesSummary({ records }) {
             className="dept-btn dept-btn-soft"
             onClick={() => exportDepartmentRecordsCsv('accounting-sales', records)}
           >
-            <i className="fa-solid fa-file-export" /> Export CSV
+            <FileSpreadsheet size={14} aria-hidden="true" /> Export CSV
           </button>
+          <button
+            type="button"
+            className="dept-btn"
+            onClick={handleExportPdf}
+          >
+            <FileText size={14} aria-hidden="true" /> Export PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="dept-kpi-grid">
+        <div className="dept-kpi-card">
+          <small>Today&apos;s Sales</small>
+          <strong>{formatPeso(dailySummary.grandTotal)}</strong>
+        </div>
+        <div className="dept-kpi-card">
+          <small>Month-to-Date</small>
+          <strong>{formatPeso(monthlySummary.grandTotal)}</strong>
+        </div>
+        <div className="dept-kpi-card">
+          <small>Year-to-Date</small>
+          <strong>{formatPeso(yearlySummary.grandTotal)}</strong>
         </div>
       </div>
 
@@ -108,7 +200,13 @@ export function AccountingSalesSummary({ records }) {
       ) : (
         <div className="dept-summary-layout">
           <div className="dept-pie-wrap">
-            <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Sales breakdown pie chart">
+            <svg
+              width="190"
+              height="190"
+              viewBox="0 0 190 190"
+              role="img"
+              aria-label="Sales breakdown pie chart"
+            >
               {slices.map((slice) => (
                 <path
                   key={slice.category}

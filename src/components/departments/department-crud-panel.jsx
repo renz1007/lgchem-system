@@ -1,5 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
+  Database,
+  Download,
+  Edit3,
+  Plug,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
   DEPARTMENT_SCHEMAS,
   createDepartmentRecord,
   deleteDepartmentRecord,
@@ -25,8 +35,9 @@ export function DepartmentCrudPanel({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
-  // Create form state
+  // Create / Edit form state
   const [title, setTitle] = useState('');
   const [referenceNo, setReferenceNo] = useState('');
   const [category, setCategory] = useState(schema.categories[0]);
@@ -50,12 +61,34 @@ export function DepartmentCrudPanel({
     });
   }, [records, search, statusFilter]);
 
-  async function handleCreate(event) {
+  function resetForm() {
+    setEditingId(null);
+    setTitle('');
+    setReferenceNo('');
+    setCategory(schema.categories[0]);
+    setAmount('');
+    setStatus(schema.statuses[0]);
+    setRecordDate(new Date().toISOString().slice(0, 10));
+    setNotes('');
+  }
+
+  function handleStartEdit(rec) {
+    setEditingId(rec.id);
+    setTitle(rec.title || '');
+    setReferenceNo(rec.referenceNo || '');
+    setCategory(rec.category || schema.categories[0]);
+    setAmount(String(rec.amount ?? ''));
+    setStatus(rec.status || schema.statuses[0]);
+    setRecordDate(rec.recordDate || new Date().toISOString().slice(0, 10));
+    setNotes(rec.notes || '');
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault();
     if (!title.trim() || busy) return;
     setBusy(true);
     try {
-      const created = await createDepartmentRecord(portalKey, {
+      const payload = {
         title,
         referenceNo,
         category,
@@ -64,12 +97,22 @@ export function DepartmentCrudPanel({
         status,
         recordDate,
         notes,
-      });
+      };
+
+      if (editingId) {
+        const updated = await updateDepartmentRecord(portalKey, editingId, payload);
+        if (updated) {
+          onRecordsChange(
+            records.map((r) => (r.id === editingId ? updated : r))
+          );
+        }
+        resetForm();
+        return;
+      }
+
+      const created = await createDepartmentRecord(portalKey, payload);
       onRecordsChange([created, ...records]);
-      setTitle('');
-      setReferenceNo('');
-      setAmount('');
-      setNotes('');
+      resetForm();
     } finally {
       setBusy(false);
     }
@@ -89,22 +132,23 @@ export function DepartmentCrudPanel({
     }
     await deleteDepartmentRecord(portalKey, id);
     onRecordsChange(records.filter((r) => r.id !== id));
+    if (editingId === id) resetForm();
   }
 
   return (
     <section className="dept-card" aria-label={schema.label}>
       <div className="dept-header">
         <h3>
-          <i className="fa-solid fa-database" /> {schema.label}
+          <Database size={18} aria-hidden="true" /> {schema.label}
           {divisionTitle ? ` — ${divisionTitle}` : ''}
         </h3>
         <span className="dept-mode-badge">
-          <i className="fa-solid fa-plug" />
+          <Plug size={12} aria-hidden="true" />
           {isApiConfigured() ? 'REST API Connected' : 'Local Demo Store (API-Ready)'}
         </span>
       </div>
 
-      <form onSubmit={handleCreate}>
+      <form onSubmit={handleSubmit}>
         <div className="dept-form-grid">
           <div className="dept-field">
             <label htmlFor="deptTitle">Title / Client</label>
@@ -196,8 +240,25 @@ export function DepartmentCrudPanel({
             }}
           />
           <button type="submit" className="dept-btn" disabled={busy}>
-            <i className="fa-solid fa-plus" /> Add {schema.entityLabel}
+            {editingId ? (
+              <>
+                <Save size={14} aria-hidden="true" /> Save Changes
+              </>
+            ) : (
+              <>
+                <Plus size={14} aria-hidden="true" /> Add {schema.entityLabel}
+              </>
+            )}
           </button>
+          {editingId && (
+            <button
+              type="button"
+              className="dept-btn dept-btn-soft"
+              onClick={resetForm}
+            >
+              <X size={14} aria-hidden="true" /> Cancel
+            </button>
+          )}
         </div>
       </form>
 
@@ -225,7 +286,7 @@ export function DepartmentCrudPanel({
           className="dept-btn dept-btn-soft"
           onClick={() => exportDepartmentRecordsCsv(portalKey, filtered)}
         >
-          <i className="fa-solid fa-download" /> Export CSV
+          <Download size={14} aria-hidden="true" /> Export CSV
         </button>
       </div>
 
@@ -278,14 +339,24 @@ export function DepartmentCrudPanel({
                     </select>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="dept-btn dept-btn-danger"
-                      onClick={() => handleDelete(rec.id)}
-                      aria-label={`Delete ${rec.title}`}
-                    >
-                      <i className="fa-solid fa-trash" />
-                    </button>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="dept-btn dept-btn-soft"
+                        onClick={() => handleStartEdit(rec)}
+                        aria-label={`Edit ${rec.title}`}
+                      >
+                        <Edit3 size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="dept-btn dept-btn-danger"
+                        onClick={() => handleDelete(rec.id)}
+                        aria-label={`Delete ${rec.title}`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))

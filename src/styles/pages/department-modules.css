@@ -101,6 +101,39 @@
   align-items: center;
 }
 
+.dept-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.dept-kpi-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border);
+}
+
+.dept-kpi-card small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+}
+
+.dept-kpi-card strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-primary-dark, #8f071f);
+}
+
+body.dark .dept-kpi-card strong {
+  color: #ff8fa3;
+}
+
 .dept-pie-wrap {
   display: flex;
   flex-direction: column;
