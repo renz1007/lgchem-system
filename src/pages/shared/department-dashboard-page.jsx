@@ -29,12 +29,10 @@ export function DepartmentDashboardPage({
   }, [portalKey, divisionTitle]);
 
   return (
-    <div>
-      <DashboardView
-        portalSubtitle={portalSubtitle}
-        canManageAnnouncements={false}
-      />
-
+    <DashboardView
+      portalSubtitle={portalSubtitle}
+      canManageAnnouncements={false}
+    >
       <div className="dept-module">
         {portalKey === 'accounting' && (
           <AccountingSalesSummary records={records} />
@@ -47,6 +45,6 @@ export function DepartmentDashboardPage({
           onRecordsChange={setRecords}
         />
       </div>
-    </div>
+    </DashboardView>
   );
 }

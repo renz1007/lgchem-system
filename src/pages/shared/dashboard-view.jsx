@@ -110,6 +110,7 @@ function createId() {
 export function DashboardView({
   portalSubtitle = 'Management System Dashboard',
   canManageAnnouncements = true,
+  children = null,
 }) {
   const [announcements, setAnnouncements] = useState(loadAnnouncements);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -609,6 +610,8 @@ export function DashboardView({
               </div>
             </div>
           </section>
+
+          {children}
         </div>
 
         <aside className="dv-right">

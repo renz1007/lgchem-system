@@ -25,6 +25,29 @@ function formatAmount(value) {
   }).format(Number(value || 0));
 }
 
+const STATUS_TONE_MAP = {
+  Posted: 'success',
+  Reconciled: 'info',
+  Approved: 'success',
+  'Closed Won': 'success',
+  Completed: 'success',
+  Collected: 'success',
+  'Pending Review': 'warning',
+  Quoted: 'warning',
+  'In Progress': 'warning',
+  Scheduled: 'warning',
+  Pending: 'warning',
+  'Follow-Up Sent': 'warning',
+  'Partial Paid': 'warning',
+  Void: 'danger',
+  'Closed Lost': 'danger',
+  Overdue: 'danger',
+};
+
+function getStatusTone(status) {
+  return STATUS_TONE_MAP[status] || 'neutral';
+}
+
 export function DepartmentCrudPanel({
   portalKey,
   divisionTitle = null,
@@ -327,6 +350,8 @@ export function DepartmentCrudPanel({
                   <td>{rec.recordDate}</td>
                   <td>
                     <select
+                      className="dept-status-select"
+                      data-tone={getStatusTone(rec.status)}
                       aria-label={`Status for ${rec.title}`}
                       value={rec.status}
                       onChange={(e) => handleStatusChange(rec.id, e.target.value)}
