@@ -15,6 +15,7 @@ import {
   Target,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { getCurrentUser, getDefaultDestination } from '@/utils/auth-session';
 import '@/styles/pages/homepage.css';
 
 const SERVICES = [
@@ -68,6 +69,23 @@ export function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(readHomeTheme);
   const year = new Date().getFullYear();
+
+  const portalDestination = (() => {
+    const activeUser = getCurrentUser();
+    if (activeUser?.role) {
+      const dest = getDefaultDestination(activeUser.role);
+      if (dest) return dest;
+    }
+    try {
+      const customerSession = JSON.parse(
+        localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+      );
+      if (customerSession) return '/customer';
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  })();
 
   function toggleTheme() {
     setIsDark((prev) => {
@@ -138,8 +156,8 @@ export function HomePage() {
             <a href="#mission-vision" onClick={closeMenu}>
               Mission &amp; Vision
             </a>
-            <Link to="/login" onClick={closeMenu}>
-              Portal Login
+            <Link to={portalDestination || '/login'} onClick={closeMenu}>
+              {portalDestination ? 'My Portal' : 'Portal Login'}
             </Link>
             <Link to="/store" className="product-link" onClick={closeMenu}>
               Products
@@ -318,7 +336,9 @@ export function HomePage() {
               <a href="#services">Our Services</a>
               <a href="#mission-vision">Mission &amp; Vision</a>
               <Link to="/store">Products</Link>
-              <Link to="/login">Portal Login</Link>
+              <Link to={portalDestination || '/login'}>
+                {portalDestination ? 'My Portal' : 'Portal Login'}
+              </Link>
             </div>
           </div>
           <div>

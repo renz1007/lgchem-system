@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
+  getCurrentUser,
   getDefaultDestination,
   normalizeRole,
   recordAuthEvent,
@@ -134,7 +135,27 @@ export function LoginPage({ mode = 'login' }) {
   useEffect(() => {
     setActiveMode(mode === 'register' ? 'signup' : 'login');
     setNotice({ text: '', type: '' });
-  }, [mode]);
+
+    if (mode !== 'register') {
+      const activeUser = getCurrentUser();
+      let activeCustomer = null;
+      try {
+        activeCustomer = JSON.parse(
+          localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+        );
+      } catch {
+        activeCustomer = null;
+      }
+      const existingRole =
+        activeUser?.role || (activeCustomer ? 'customer' : null);
+      const destination = existingRole
+        ? getDefaultDestination(existingRole)
+        : null;
+      if (destination) {
+        navigate(destination, { replace: true });
+      }
+    }
+  }, [mode, navigate]);
 
   useEffect(() => {
     return () => {
