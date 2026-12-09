@@ -1,6 +1,54 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { createDepartmentRecord } from '@/services/department-records-service';
 
+export function computeWarrantyYears(itemName, condition = 'brand-new') {
+  const name = String(itemName || '').toLowerCase();
+  const isRefilled = condition === 'refilled';
+
+  if (name.includes('hcfc')) {
+    return isRefilled ? 2 : 5;
+  }
+  if (
+    name.includes('hfc') ||
+    name.includes('fm-200') ||
+    name.includes('fm200') ||
+    name.includes('clean agent')
+  ) {
+    return isRefilled ? 2 : 5;
+  }
+  if (name.includes('dry chem') || name.includes('abc')) {
+    return isRefilled ? 1 : 2;
+  }
+  if (name.includes('afff') || name.includes('foam')) {
+    return isRefilled ? 1 : 2;
+  }
+  return 1;
+}
+
+function addYearsIso(baseDate, years) {
+  const d = new Date(baseDate.getTime());
+  d.setFullYear(d.getFullYear() + years);
+  return d.toISOString().slice(0, 10);
+}
+
+export function computeOrderWarrantySummary(items = [], baseDate = new Date(), condition = 'brand-new') {
+  const yearsList = (items || []).map((item) =>
+    computeWarrantyYears(item.name, condition)
+  );
+  const maxYears = yearsList.length ? Math.max(...yearsList) : 1;
+  const minYears = yearsList.length ? Math.min(...yearsList) : 1;
+  const labelSuffix = condition === 'refilled' ? 'Refilled' : 'Brand New';
+  const durationLabel =
+    minYears === maxYears
+      ? `${maxYears}y (${labelSuffix})`
+      : `${minYears}–${maxYears}y (${labelSuffix})`;
+
+  return {
+    warrantyUntil: addYearsIso(baseDate, maxYears),
+    warrantyLabel: durationLabel,
+  };
+}
+
 const SEED_ORDERS = [
   {
     id: 'ord-seed-1',
@@ -14,9 +62,8 @@ const SEED_ORDERS = [
     total: 7500,
     status: 'Delivered',
     orderDate: new Date(Date.now() - 86400000 * 14).toISOString().slice(0, 10),
-    warrantyUntil: new Date(Date.now() + 86400000 * 351)
-      .toISOString()
-      .slice(0, 10),
+    warrantyUntil: addYearsIso(new Date(Date.now() - 86400000 * 14), 2),
+    warrantyLabel: '2y (Brand New)',
     serviceRequest: null,
   },
   {
@@ -24,13 +71,12 @@ const SEED_ORDERS = [
     referenceNo: 'ORD-2026-1089',
     customerKey: 'customer',
     customerName: 'LGChem Demo Customer',
-    items: [{ name: '5lbs CO2 Fire Extinguisher (UL Listed)', qty: 1, price: 4800 }],
+    items: [{ name: '5lbs HFC-236fa Clean Agent Fire Extinguisher', qty: 1, price: 4800 }],
     total: 4800,
     status: 'Processing',
     orderDate: new Date(Date.now() - 86400000 * 2).toISOString().slice(0, 10),
-    warrantyUntil: new Date(Date.now() + 86400000 * 363)
-      .toISOString()
-      .slice(0, 10),
+    warrantyUntil: addYearsIso(new Date(Date.now() - 86400000 * 2), 5),
+    warrantyLabel: '5y (Brand New)',
     serviceRequest: null,
   },
 ];
@@ -80,9 +126,11 @@ export function listCustomerOrders(customer) {
 export function createCustomerOrder({ customer, items, total }) {
   const now = new Date();
   const orderDate = now.toISOString().slice(0, 10);
-  const warrantyDate = new Date(now.getTime() + 86400000 * 365)
-    .toISOString()
-    .slice(0, 10);
+  const { warrantyUntil, warrantyLabel } = computeOrderWarrantySummary(
+    items,
+    now,
+    'brand-new'
+  );
   const refSuffix = String(Date.now()).slice(-6);
 
   const entry = {
@@ -98,7 +146,8 @@ export function createCustomerOrder({ customer, items, total }) {
     total: Number(total || 0),
     status: 'Order Placed',
     orderDate,
-    warrantyUntil: warrantyDate,
+    warrantyUntil,
+    warrantyLabel,
     serviceRequest: null,
   };
 
@@ -115,15 +164,27 @@ export async function requestOrderService({ order, serviceType, notes }) {
     requestedAt: today,
   };
 
+  const refilledSummary =
+    serviceType === 'Refilling & Recharging'
+      ? computeOrderWarrantySummary(order.items, new Date(), 'refilled')
+      : null;
+
   const all = readOrders();
   const next = all.map((item) =>
     item.id === order.id
-      ? { ...item, status: 'Service Requested', serviceRequest: requestInfo }
+      ? {
+          ...item,
+          status: 'Service Requested',
+          ...(refilledSummary || {}),
+          serviceRequest: requestInfo,
+        }
       : item
   );
   writeOrders(next);
 
   const divisionMap = {
+    'Installation & Setup': 'Installation & Upgrades',
+    'Onboarding & Training': 'Onboarding & Training',
     'Refilling & Recharging': 'Repairs & Maintenance',
     'Warranty Claim': 'Warranties & Replacements',
     'Return / Exchange': 'Returns & Exchanges',

@@ -318,8 +318,12 @@ body.dark .cp-kpi-card strong {
   color: var(--color-success, #176a43);
 }
 
+.cp-service-row td {
+  padding: 6px 0 14px;
+}
+
 .cp-service-panel {
-  margin-top: 14px;
+  margin-top: 4px;
   padding: 16px;
   border-radius: 12px;
   border: 1px solid var(--color-border);

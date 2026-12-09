@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Check,
@@ -196,7 +196,12 @@ export function CustomerPage({ section = 'home' }) {
             >
               <Gift size={14} aria-hidden="true" /> Referrals
             </Link>
-            <Link to="/store" className="cp-btn cp-btn--primary">
+            <Link
+              to="/store"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cp-btn cp-btn--primary"
+            >
               <Store size={14} aria-hidden="true" /> Store ({cartCount})
             </Link>
             <Link to="/" className="cp-btn">
@@ -240,7 +245,12 @@ export function CustomerPage({ section = 'home' }) {
                 </p>
               </div>
               <div className="cp-hero__actions">
-                <Link to="/store" className="cp-hero__cta">
+                <Link
+                  to="/store"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-hero__cta"
+                >
                   <ShoppingBag size={15} aria-hidden="true" /> Browse Equipment
                 </Link>
                 <Link
@@ -277,7 +287,12 @@ export function CustomerPage({ section = 'home' }) {
                   <Package size={18} aria-hidden="true" /> My Orders &amp;
                   Warranty Tracker
                 </h2>
-                <Link to="/store" className="cp-btn">
+                <Link
+                  to="/store"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-btn"
+                >
                   + New Order in Store
                 </Link>
               </div>
@@ -346,113 +361,152 @@ export function CustomerPage({ section = 'home' }) {
                         </td>
                       </tr>
                     ) : (
-                      filteredOrders.map((order) => (
-                        <tr key={order.id}>
-                          <td>
-                            <strong>{order.referenceNo}</strong>
-                          </td>
-                          <td>
-                            {(order.items || []).map((item, idx) => (
-                              <div key={`${order.id}-${idx}`}>
-                                {item.qty}× {item.name}
-                              </div>
-                            ))}
-                            {order.serviceRequest && (
-                              <div
-                                style={{
-                                  fontSize: 11,
-                                  color: 'var(--color-text-muted)',
-                                  marginTop: 3,
-                                }}
-                              >
-                                Ticket AS-{order.referenceNo}:{' '}
-                                {order.serviceRequest.type}
-                              </div>
+                      filteredOrders.map((order) => {
+                        const isExpanded = activeOrder?.id === order.id;
+                        return (
+                          <Fragment key={order.id}>
+                            <tr>
+                              <td>
+                                <strong>{order.referenceNo}</strong>
+                              </td>
+                              <td>
+                                {(order.items || []).map((item, idx) => (
+                                  <div key={`${order.id}-${idx}`}>
+                                    {item.qty}× {item.name}
+                                  </div>
+                                ))}
+                                {order.serviceRequest && (
+                                  <div
+                                    style={{
+                                      fontSize: 11,
+                                      color: 'var(--color-text-muted)',
+                                      marginTop: 3,
+                                    }}
+                                  >
+                                    Ticket AS-{order.referenceNo}:{' '}
+                                    {order.serviceRequest.type}
+                                  </div>
+                                )}
+                              </td>
+                              <td>{order.orderDate}</td>
+                              <td>
+                                <div>{order.warrantyUntil || '—'}</div>
+                                {order.warrantyLabel && (
+                                  <div
+                                    style={{
+                                      fontSize: 11,
+                                      color: 'var(--color-text-muted)',
+                                    }}
+                                  >
+                                    {order.warrantyLabel}
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <strong>{formatPhp(order.total)}</strong>
+                              </td>
+                              <td>
+                                <span
+                                  className="cp-status-pill"
+                                  data-tone={getOrderTone(order.status)}
+                                >
+                                  {order.status}
+                                </span>
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className={`cp-btn${isExpanded ? ' cp-btn--active' : ''}`}
+                                  aria-expanded={isExpanded}
+                                  onClick={() => {
+                                    if (isExpanded) {
+                                      setActiveOrder(null);
+                                      return;
+                                    }
+                                    setActiveOrder(order);
+                                    setServiceType('Refilling & Recharging');
+                                    setServiceNotes('');
+                                  }}
+                                >
+                                  <Wrench size={13} aria-hidden="true" />{' '}
+                                  {order.serviceRequest
+                                    ? 'New Ticket'
+                                    : 'Request Service'}
+                                </button>
+                              </td>
+                            </tr>
+                            {isExpanded && (
+                              <tr className="cp-service-row">
+                                <td colSpan={7}>
+                                  <form
+                                    className="cp-service-panel"
+                                    onSubmit={handleSubmitService}
+                                  >
+                                    <h4>
+                                      Request After-Sales Service for{' '}
+                                      <strong>{order.referenceNo}</strong>
+                                    </h4>
+                                    <div className="cp-service-form">
+                                      <select
+                                        className="cp-select"
+                                        value={serviceType}
+                                        onChange={(e) =>
+                                          setServiceType(e.target.value)
+                                        }
+                                      >
+                                        <option value="Installation & Setup">
+                                          Installation &amp; Setup (Brand New)
+                                        </option>
+                                        <option value="Onboarding & Training">
+                                          Onboarding &amp; Training
+                                        </option>
+                                        <option value="Refilling & Recharging">
+                                          Refilling &amp; Recharging
+                                        </option>
+                                        <option value="Warranty Claim">
+                                          Warranty Claim
+                                        </option>
+                                        <option value="Return / Exchange">
+                                          Return / Exchange
+                                        </option>
+                                      </select>
+                                      <input
+                                        type="text"
+                                        className="cp-input"
+                                        placeholder="Describe unit count, site location, issue, or preferred schedule..."
+                                        value={serviceNotes}
+                                        onChange={(e) =>
+                                          setServiceNotes(e.target.value)
+                                        }
+                                      />
+                                      <button
+                                        type="submit"
+                                        className="cp-btn cp-btn--primary"
+                                        disabled={submittingService}
+                                      >
+                                        {submittingService
+                                          ? 'Submitting...'
+                                          : 'Submit Ticket'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="cp-btn"
+                                        onClick={() => setActiveOrder(null)}
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </form>
+                                </td>
+                              </tr>
                             )}
-                          </td>
-                          <td>{order.orderDate}</td>
-                          <td>{order.warrantyUntil || '—'}</td>
-                          <td>
-                            <strong>{formatPhp(order.total)}</strong>
-                          </td>
-                          <td>
-                            <span
-                              className="cp-status-pill"
-                              data-tone={getOrderTone(order.status)}
-                            >
-                              {order.status}
-                            </span>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="cp-btn"
-                              onClick={() => {
-                                setActiveOrder(order);
-                                setServiceType('Refilling & Recharging');
-                                setServiceNotes('');
-                              }}
-                            >
-                              <Wrench size={13} aria-hidden="true" />{' '}
-                              {order.serviceRequest
-                                ? 'New Ticket'
-                                : 'Request Service'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                          </Fragment>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
               </div>
-
-              {activeOrder && (
-                <form
-                  className="cp-service-panel"
-                  onSubmit={handleSubmitService}
-                >
-                  <h4>
-                    Request After-Sales Service for{' '}
-                    <strong>{activeOrder.referenceNo}</strong>
-                  </h4>
-                  <div className="cp-service-form">
-                    <select
-                      className="cp-select"
-                      value={serviceType}
-                      onChange={(e) => setServiceType(e.target.value)}
-                    >
-                      <option value="Refilling & Recharging">
-                        Refilling &amp; Recharging
-                      </option>
-                      <option value="Warranty Claim">Warranty Claim</option>
-                      <option value="Return / Exchange">
-                        Return / Exchange
-                      </option>
-                    </select>
-                    <input
-                      type="text"
-                      className="cp-input"
-                      placeholder="Describe cylinder count, issue, or preferred pickup date..."
-                      value={serviceNotes}
-                      onChange={(e) => setServiceNotes(e.target.value)}
-                    />
-                    <button
-                      type="submit"
-                      className="cp-btn cp-btn--primary"
-                      disabled={submittingService}
-                    >
-                      {submittingService ? 'Submitting...' : 'Submit Ticket'}
-                    </button>
-                    <button
-                      type="button"
-                      className="cp-btn"
-                      onClick={() => setActiveOrder(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
             </section>
 
             <section className="cp-card">
