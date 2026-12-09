@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS department_records (
     status VARCHAR(50) NOT NULL DEFAULT 'Pending',
     record_date DATE NOT NULL,
     notes VARCHAR(1000) NULL,
+    metadata JSON NULL,
     created_by BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

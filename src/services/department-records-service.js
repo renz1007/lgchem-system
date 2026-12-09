@@ -243,6 +243,7 @@ export async function createDepartmentRecord(portalKey, payload) {
     status: payload.status || 'Pending',
     recordDate: payload.recordDate || new Date().toISOString().slice(0, 10),
     notes: String(payload.notes || '').trim(),
+    ...(payload.metadata ? { metadata: payload.metadata } : {}),
     createdAt: now,
     updatedAt: now,
   };
