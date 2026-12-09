@@ -51,6 +51,7 @@ lgchem-system/
 │   │   └── portal-config.js             # Central SPA route & sidebar registry
 │   ├── hooks/
 │   │   └── use-theme.js                 # Light/dark theme hook synced to lgchem_theme
+│   ├── services/                        # Backend-ready API/localStorage service adapters
 │   ├── utils/
 │   │   └── storage-keys.js              # Centralized localStorage/sessionStorage/IndexedDB keys
 │   ├── styles/
@@ -74,9 +75,12 @@ lgchem-system/
 │       ├── after-sales/                 # After-Sales portal routes
 │       ├── credit-collection/           # Credit & Collection routes
 │       └── not-found-page.jsx           # 404 fallback route
+├── database/
+│   └── schemas/                         # MySQL 8.0 table schemas (01_*.sql – 10_department_records.sql)
 ├── docs/
+│   ├── api-contract.md                  # Planned REST API endpoints & SQL schema mapping
 │   ├── color-palette.md                 # Cross-portal color token documentation
-│   └── notes.txt                        # Planned backend & feature notes
+│   └── scrum-plan.md                    # Scrum methodology, sprints & user stories
 ├── start-dev.ps1                        # Windows PowerShell multi-tab dev launcher
 ├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md
@@ -90,8 +94,8 @@ lgchem-system/
 - **Dashboard Shell:** `<DashboardLayout />`, `<Topbar />`, `<Sidebar />`, `<Footer />` powered by `src/config/portal-config.js`
 - **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/color-palette.md`
 - **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`), keys defined in `src/utils/storage-keys.js`
-- **Icons:** [Font Awesome 6.7.2](https://fontawesome.com/) via CDN in `index.html`
-- **Planned Database:** MySQL 8.0 (installer hosted externally; see [Database Tooling](#database-tooling-mysql-80))
+- **Icons & Exports:** `lucide-react`, [Font Awesome 6.7.2](https://fontawesome.com/) CDN, `jsPDF` + `jspdf-autotable`, and CSV exports
+- **Planned Backend & Database:** **PHP / Laravel** (`backend/`, Sanctum auth + Mail MFA + `Storage`) + **MySQL 8.0** (`database/schemas/*.sql`; see [docs/scrum-plan.md](docs/scrum-plan.md), [docs/api-contract.md](docs/api-contract.md), and [Database Tooling](#database-tooling-mysql-80))
 
 ---
 
