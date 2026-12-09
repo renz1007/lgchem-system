@@ -49,17 +49,28 @@ export function computeOrderWarrantySummary(items = [], baseDate = new Date(), c
   };
 }
 
+const SEED_VERSION = 2;
+
 const SEED_ORDERS = [
   {
     id: 'ord-seed-1',
+    seedVersion: SEED_VERSION,
     referenceNo: 'ORD-2026-1042',
     customerKey: 'customer',
     customerName: 'LGChem Demo Customer',
     items: [
-      { name: '10lbs ABC Dry Chemical Fire Extinguisher', qty: 2, price: 2450 },
-      { name: 'Safety Helmet & Reflective Vest Set', qty: 4, price: 650 },
+      {
+        name: '10.0 lbs Dry Chemical (Mono Ammonium Phosphate)',
+        qty: 2,
+        price: 2450,
+      },
+      {
+        name: '10.0 lbs AFFF (Aqueous Film Forming Foam)',
+        qty: 1,
+        price: 2850,
+      },
     ],
-    total: 7500,
+    total: 7750,
     status: 'Delivered',
     orderDate: new Date(Date.now() - 86400000 * 14).toISOString().slice(0, 10),
     warrantyUntil: addYearsIso(new Date(Date.now() - 86400000 * 14), 2),
@@ -68,11 +79,18 @@ const SEED_ORDERS = [
   },
   {
     id: 'ord-seed-2',
+    seedVersion: SEED_VERSION,
     referenceNo: 'ORD-2026-1089',
     customerKey: 'customer',
     customerName: 'LGChem Demo Customer',
-    items: [{ name: '5lbs HFC-236fa Clean Agent Fire Extinguisher', qty: 1, price: 4800 }],
-    total: 4800,
+    items: [
+      {
+        name: '10.0 lbs HFC-236fa (Hexafluoropropane)',
+        qty: 1,
+        price: 5500,
+      },
+    ],
+    total: 5500,
     status: 'Processing',
     orderDate: new Date(Date.now() - 86400000 * 2).toISOString().slice(0, 10),
     warrantyUntil: addYearsIso(new Date(Date.now() - 86400000 * 2), 5),
@@ -92,7 +110,26 @@ function readOrders() {
       return [...SEED_ORDERS];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    let migrated = false;
+    const updated = parsed.map((order) => {
+      const freshSeed = SEED_ORDERS.find((s) => s.id === order.id);
+      if (freshSeed && order.seedVersion !== SEED_VERSION) {
+        migrated = true;
+        return {
+          ...freshSeed,
+          status: order.serviceRequest ? order.status : freshSeed.status,
+          serviceRequest: order.serviceRequest || null,
+        };
+      }
+      return order;
+    });
+
+    if (migrated) {
+      localStorage.setItem(STORAGE_KEYS.CUSTOMER_ORDERS, JSON.stringify(updated));
+    }
+    return updated;
   } catch {
     return [...SEED_ORDERS];
   }
@@ -156,7 +193,12 @@ export function createCustomerOrder({ customer, items, total }) {
   return entry;
 }
 
-export async function requestOrderService({ order, serviceType, notes }) {
+export async function requestOrderService({
+  order,
+  serviceType,
+  notes,
+  estimatedAmount,
+}) {
   const today = new Date().toISOString().slice(0, 10);
   const requestInfo = {
     type: serviceType,
@@ -190,17 +232,39 @@ export async function requestOrderService({ order, serviceType, notes }) {
     'Return / Exchange': 'Returns & Exchanges',
   };
 
+  const slaDate = new Date();
+  slaDate.setDate(slaDate.getDate() + 3);
+  const slaDueDate = slaDate.toISOString().slice(0, 10);
+
+  const priorityMap = {
+    'Warranty Claim': 'High',
+    'Refilling & Recharging': 'High',
+    'Return / Exchange': 'Medium',
+    'Installation & Setup': 'Medium',
+    'Onboarding & Training': 'Low',
+  };
+
   await createDepartmentRecord('after-sales', {
     division: divisionMap[serviceType] || 'Help Desk & Omnichannel Support',
     title: `${order.customerName} — ${serviceType} (${order.referenceNo})`,
     category: serviceType,
     referenceNo: `AS-${order.referenceNo}`,
-    amount: Number(order.total || 0),
+    amount:
+      estimatedAmount !== undefined && estimatedAmount !== null
+        ? Number(estimatedAmount)
+        : Number(order.total || 0),
     status: 'Open',
     recordDate: today,
     notes:
       requestInfo.notes ||
       `Customer service request linked to storefront order ${order.referenceNo}`,
+    metadata: {
+      customerName: order.customerName || 'Storefront Customer',
+      orderRef: order.referenceNo,
+      priority: priorityMap[serviceType] || 'Medium',
+      slaDueDate,
+      assignedTech: 'Unassigned (Customer Queue)',
+    },
   });
 
   return next.find((item) => item.id === order.id) || null;

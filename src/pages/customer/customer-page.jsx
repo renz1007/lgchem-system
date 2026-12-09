@@ -26,6 +26,11 @@ import {
   listCustomerOrders,
   requestOrderService,
 } from '@/services/customer-orders-service';
+import {
+  REFILLING_PRICELIST,
+  detectExtinguisherFromName,
+  getRefillingRate,
+} from '@/config/refilling-pricelist';
 import '@/styles/pages/customer.css';
 
 function readCustomer() {
@@ -69,6 +74,64 @@ function getOrderTone(status) {
   return 'info';
 }
 
+const SERVICE_REASON_PRESETS = {
+  'Installation & Setup': [
+    'Wall Mounting',
+    'FDAS / Alarm Setup',
+    'Suppression Commissioning',
+    'Signage & Exit Light Setup',
+  ],
+  'Onboarding & Training': [
+    'PASS Extinguisher Demo',
+    'Staff Safety Briefing',
+    'FDAS Panel Walkthrough',
+    'Annual Safety Refresher',
+  ],
+  'Refilling & Recharging': [
+    'Annual Refill',
+    'Discharged / Used',
+    'Low Pressure Gauge',
+    'Hydrostatic Test',
+  ],
+  'Warranty Claim': [
+    'Pressure Drop (Sealed)',
+    'Faulty Gauge / Valve',
+    'Cylinder Leak',
+    'Missing / Defective Part',
+  ],
+  'Return / Exchange': [
+    'Wrong Size / Capacity',
+    'Damaged in Transit',
+    'Wrong Item Delivered',
+    'Defective on Arrival',
+  ],
+};
+
+const SERVICE_MODE_OPTIONS = [
+  'Pickup & Delivery',
+  'On-Site Technician Visit',
+  'Alabang Office Drop-off',
+  'Bacoor Plant Drop-off',
+];
+
+const TIME_SLOTS = [
+  'Morning (8:00 AM – 12:00 PM)',
+  'Afternoon (1:00 PM – 5:00 PM)',
+];
+
+function getTomorrowIso() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function getDefaultServiceMode(type) {
+  if (type === 'Installation & Setup' || type === 'Onboarding & Training') {
+    return 'On-Site Technician Visit';
+  }
+  return 'Pickup & Delivery';
+}
+
 export function CustomerPage({ section = 'home' }) {
   const isReferrals = section === 'referrals';
   const navigate = useNavigate();
@@ -80,11 +143,93 @@ export function CustomerPage({ section = 'home' }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [copied, setCopied] = useState(false);
 
+  const minScheduleDate = useMemo(() => getTomorrowIso(), []);
   const [activeOrder, setActiveOrder] = useState(null);
   const [serviceType, setServiceType] = useState('Refilling & Recharging');
+  const [selectedItemIndex, setSelectedItemIndex] = useState(0);
+  const [refillTypeId, setRefillTypeId] = useState(REFILLING_PRICELIST[0].id);
+  const [refillSizeLbs, setRefillSizeLbs] = useState(
+    REFILLING_PRICELIST[0].sizes[3].lbs
+  );
+  const [serviceQty, setServiceQty] = useState(1);
+  const [serviceReason, setServiceReason] = useState(
+    SERVICE_REASON_PRESETS['Refilling & Recharging'][0]
+  );
+  const [serviceMode, setServiceMode] = useState('Pickup & Delivery');
+  const [preferredDate, setPreferredDate] = useState(minScheduleDate);
+  const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0]);
+  const [showOptionalNote, setShowOptionalNote] = useState(false);
   const [serviceNotes, setServiceNotes] = useState('');
   const [submittingService, setSubmittingService] = useState(false);
   const [notice, setNotice] = useState('');
+
+  const activeRefillInfo = useMemo(
+    () => getRefillingRate(refillTypeId, refillSizeLbs),
+    [refillTypeId, refillSizeLbs]
+  );
+  const estimatedRefillTotal = activeRefillInfo.unitPrice * serviceQty;
+
+  function openServiceForm(order) {
+    const initialType = 'Refilling & Recharging';
+    const firstItem = order.items?.[0];
+    const detected = detectExtinguisherFromName(firstItem?.name || '');
+    setActiveOrder(order);
+    setServiceType(initialType);
+    setSelectedItemIndex(0);
+    setRefillTypeId(detected.typeId);
+    setRefillSizeLbs(detected.sizeLbs);
+    setServiceQty(Math.max(1, Number(firstItem?.qty || 1)));
+    setServiceReason(SERVICE_REASON_PRESETS[initialType][0]);
+    setServiceMode(getDefaultServiceMode(initialType));
+    setPreferredDate(minScheduleDate);
+    setTimeSlot(TIME_SLOTS[0]);
+    setShowOptionalNote(false);
+    setServiceNotes('');
+  }
+
+  function handleRefillTypeChange(nextTypeId) {
+    setRefillTypeId(nextTypeId);
+    const nextObj =
+      REFILLING_PRICELIST.find((t) => t.id === nextTypeId) ||
+      REFILLING_PRICELIST[0];
+    const keepCurrent = nextObj.sizes.some((s) => s.lbs === refillSizeLbs);
+    if (!keepCurrent) {
+      setRefillSizeLbs(nextObj.sizes[0].lbs);
+    }
+  }
+
+  function handleServiceTypeChange(nextType) {
+    setServiceType(nextType);
+    const presets = SERVICE_REASON_PRESETS[nextType] || [];
+    setServiceReason(presets[0] || '');
+    setServiceMode(getDefaultServiceMode(nextType));
+  }
+
+  function buildStructuredServiceSummary(order) {
+    const items = order?.items || [];
+    const chosenItem = items[selectedItemIndex] || items[0];
+    const parts = [];
+    if (serviceType === 'Refilling & Recharging') {
+      parts.push(
+        `Refill: ${serviceQty}× ${activeRefillInfo.type.shortLabel} (${activeRefillInfo.size.lbs}) — ${formatPhp(estimatedRefillTotal)}`
+      );
+    } else if (chosenItem) {
+      parts.push(`Item: ${serviceQty}× ${chosenItem.name}`);
+    }
+    if (serviceReason) {
+      parts.push(`Reason: ${serviceReason}`);
+    }
+    if (serviceMode) {
+      parts.push(`Mode: ${serviceMode}`);
+    }
+    if (preferredDate) {
+      parts.push(`Schedule: ${preferredDate} (${timeSlot})`);
+    }
+    if (serviceNotes.trim()) {
+      parts.push(`Note: ${serviceNotes.trim()}`);
+    }
+    return parts.join(' | ');
+  }
 
   function handleLogout() {
     const currentUser = getCurrentUser();
@@ -141,10 +286,15 @@ export function CustomerPage({ section = 'home' }) {
     if (!activeOrder) return;
     setSubmittingService(true);
     try {
+      const structuredNotes = buildStructuredServiceSummary(activeOrder);
       const updated = await requestOrderService({
         order: activeOrder,
         serviceType,
-        notes: serviceNotes,
+        notes: structuredNotes,
+        estimatedAmount:
+          serviceType === 'Refilling & Recharging'
+            ? estimatedRefillTotal
+            : undefined,
       });
       if (updated) {
         setOrders((prev) =>
@@ -152,10 +302,11 @@ export function CustomerPage({ section = 'home' }) {
         );
       }
       setNotice(
-        `Service ticket AS-${activeOrder.referenceNo} submitted to After-Sales (${serviceType}).`
+        `Service ticket AS-${activeOrder.referenceNo} submitted to After-Sales (${serviceType} — ${serviceReason}).`
       );
       setActiveOrder(null);
       setServiceNotes('');
+      setShowOptionalNote(false);
     } finally {
       setSubmittingService(false);
     }
@@ -196,6 +347,9 @@ export function CustomerPage({ section = 'home' }) {
             >
               <Gift size={14} aria-hidden="true" /> Referrals
             </Link>
+            <Link to="/" className="cp-btn">
+              Company Site
+            </Link>
             <Link
               to="/store"
               target="_blank"
@@ -203,9 +357,6 @@ export function CustomerPage({ section = 'home' }) {
               className="cp-btn cp-btn--primary"
             >
               <Store size={14} aria-hidden="true" /> Store ({cartCount})
-            </Link>
-            <Link to="/" className="cp-btn">
-              Company Site
             </Link>
             <button
               type="button"
@@ -423,9 +574,7 @@ export function CustomerPage({ section = 'home' }) {
                                       setActiveOrder(null);
                                       return;
                                     }
-                                    setActiveOrder(order);
-                                    setServiceType('Refilling & Recharging');
-                                    setServiceNotes('');
+                                    openServiceForm(order);
                                   }}
                                 >
                                   <Wrench size={13} aria-hidden="true" />{' '}
@@ -442,59 +591,333 @@ export function CustomerPage({ section = 'home' }) {
                                     className="cp-service-panel"
                                     onSubmit={handleSubmitService}
                                   >
-                                    <h4>
-                                      Request After-Sales Service for{' '}
-                                      <strong>{order.referenceNo}</strong>
-                                    </h4>
-                                    <div className="cp-service-form">
-                                      <select
-                                        className="cp-select"
-                                        value={serviceType}
-                                        onChange={(e) =>
-                                          setServiceType(e.target.value)
-                                        }
-                                      >
-                                        <option value="Installation & Setup">
-                                          Installation &amp; Setup (Brand New)
-                                        </option>
-                                        <option value="Onboarding & Training">
-                                          Onboarding &amp; Training
-                                        </option>
-                                        <option value="Refilling & Recharging">
-                                          Refilling &amp; Recharging
-                                        </option>
-                                        <option value="Warranty Claim">
-                                          Warranty Claim
-                                        </option>
-                                        <option value="Return / Exchange">
-                                          Return / Exchange
-                                        </option>
-                                      </select>
-                                      <input
-                                        type="text"
-                                        className="cp-input"
-                                        placeholder="Describe unit count, site location, issue, or preferred schedule..."
-                                        value={serviceNotes}
-                                        onChange={(e) =>
-                                          setServiceNotes(e.target.value)
-                                        }
-                                      />
-                                      <button
-                                        type="submit"
-                                        className="cp-btn cp-btn--primary"
-                                        disabled={submittingService}
-                                      >
-                                        {submittingService
-                                          ? 'Submitting...'
-                                          : 'Submit Ticket'}
-                                      </button>
+                                    <div className="cp-service-head">
+                                      <h4>
+                                        Request After-Sales Service for{' '}
+                                        <strong>{order.referenceNo}</strong>
+                                      </h4>
+                                      <span className="cp-service-hint">
+                                        Select options below — no typing required
+                                      </span>
+                                    </div>
+
+                                    <div className="cp-service-grid">
+                                      <label className="cp-service-field cp-service-field--primary">
+                                        <span>Service Type</span>
+                                        <select
+                                          className="cp-select"
+                                          value={serviceType}
+                                          onChange={(e) =>
+                                            handleServiceTypeChange(
+                                              e.target.value
+                                            )
+                                          }
+                                        >
+                                          <option value="Installation & Setup">
+                                            Installation &amp; Setup
+                                          </option>
+                                          <option value="Onboarding & Training">
+                                            Onboarding &amp; Training
+                                          </option>
+                                          <option value="Refilling & Recharging">
+                                            Refilling &amp; Recharging
+                                          </option>
+                                          <option value="Warranty Claim">
+                                            Warranty Claim
+                                          </option>
+                                          <option value="Return / Exchange">
+                                            Return / Exchange
+                                          </option>
+                                        </select>
+                                      </label>
+
+                                      {serviceType ===
+                                      'Refilling & Recharging' ? (
+                                        <>
+                                          <label className="cp-service-field">
+                                            <span>Extinguisher Type (7)</span>
+                                            <select
+                                              className="cp-select"
+                                              value={refillTypeId}
+                                              onChange={(e) =>
+                                                handleRefillTypeChange(
+                                                  e.target.value
+                                                )
+                                              }
+                                            >
+                                              {REFILLING_PRICELIST.map(
+                                                (ext) => (
+                                                  <option
+                                                    key={ext.id}
+                                                    value={ext.id}
+                                                  >
+                                                    {ext.label}
+                                                  </option>
+                                                )
+                                              )}
+                                            </select>
+                                          </label>
+
+                                          <label className="cp-service-field">
+                                            <span>Capacity &amp; 2026 Rate</span>
+                                            <select
+                                              className="cp-select"
+                                              value={refillSizeLbs}
+                                              onChange={(e) =>
+                                                setRefillSizeLbs(e.target.value)
+                                              }
+                                            >
+                                              {activeRefillInfo.type.sizes.map(
+                                                (sz) => (
+                                                  <option
+                                                    key={sz.lbs}
+                                                    value={sz.lbs}
+                                                  >
+                                                    {sz.lbs} —{' '}
+                                                    {formatPhp(sz.price)}
+                                                  </option>
+                                                )
+                                              )}
+                                            </select>
+                                          </label>
+                                        </>
+                                      ) : (
+                                        <label className="cp-service-field">
+                                          <span>Order Item</span>
+                                          <select
+                                            className="cp-select"
+                                            value={selectedItemIndex}
+                                            onChange={(e) => {
+                                              const idx = Number(
+                                                e.target.value
+                                              );
+                                              setSelectedItemIndex(idx);
+                                              const maxQty = Math.max(
+                                                1,
+                                                Number(
+                                                  order.items?.[idx]?.qty || 1
+                                                )
+                                              );
+                                              setServiceQty(maxQty);
+                                            }}
+                                          >
+                                            {(order.items || []).map(
+                                              (item, idx) => (
+                                                <option
+                                                  key={`${order.id}-opt-${idx}`}
+                                                  value={idx}
+                                                >
+                                                  {item.name} (Ordered:{' '}
+                                                  {item.qty})
+                                                </option>
+                                              )
+                                            )}
+                                          </select>
+                                        </label>
+                                      )}
+
+                                      <div className="cp-service-field">
+                                        <span>Unit Count</span>
+                                        <div className="cp-qty-stepper">
+                                          <button
+                                            type="button"
+                                            className="cp-qty-btn"
+                                            aria-label="Decrease unit count"
+                                            disabled={serviceQty <= 1}
+                                            onClick={() =>
+                                              setServiceQty((q) =>
+                                                Math.max(1, q - 1)
+                                              )
+                                            }
+                                          >
+                                            −
+                                          </button>
+                                          <strong>{serviceQty}</strong>
+                                          <button
+                                            type="button"
+                                            className="cp-qty-btn"
+                                            aria-label="Increase unit count"
+                                            disabled={
+                                              serviceType !==
+                                                'Refilling & Recharging' &&
+                                              serviceQty >=
+                                                Math.max(
+                                                  1,
+                                                  Number(
+                                                    order.items?.[
+                                                      selectedItemIndex
+                                                    ]?.qty || 1
+                                                  )
+                                                )
+                                            }
+                                            onClick={() =>
+                                              setServiceQty((q) =>
+                                                serviceType ===
+                                                'Refilling & Recharging'
+                                                  ? Math.min(200, q + 1)
+                                                  : Math.min(
+                                                      Math.max(
+                                                        1,
+                                                        Number(
+                                                          order.items?.[
+                                                            selectedItemIndex
+                                                          ]?.qty || 1
+                                                        )
+                                                      ),
+                                                      q + 1
+                                                    )
+                                              )
+                                            }
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      <label className="cp-service-field">
+                                        <span>Service Mode</span>
+                                        <select
+                                          className="cp-select"
+                                          value={serviceMode}
+                                          onChange={(e) =>
+                                            setServiceMode(e.target.value)
+                                          }
+                                        >
+                                          {SERVICE_MODE_OPTIONS.map((mode) => (
+                                            <option key={mode} value={mode}>
+                                              {mode}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+
+                                      <label className="cp-service-field">
+                                        <span>Preferred Date</span>
+                                        <input
+                                          type="date"
+                                          className="cp-input"
+                                          min={minScheduleDate}
+                                          value={preferredDate}
+                                          onChange={(e) =>
+                                            setPreferredDate(e.target.value)
+                                          }
+                                          required
+                                        />
+                                      </label>
+
+                                      <label className="cp-service-field">
+                                        <span>Preferred Time</span>
+                                        <select
+                                          className="cp-select"
+                                          value={timeSlot}
+                                          onChange={(e) =>
+                                            setTimeSlot(e.target.value)
+                                          }
+                                        >
+                                          {TIME_SLOTS.map((slot) => (
+                                            <option key={slot} value={slot}>
+                                              {slot}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    </div>
+
+                                    <div className="cp-reason-block">
+                                      <span className="cp-reason-label">
+                                        Select Reason / Scope
+                                      </span>
+                                      <div className="cp-chip-group">
+                                        {(
+                                          SERVICE_REASON_PRESETS[serviceType] ||
+                                          []
+                                        ).map((preset) => (
+                                          <button
+                                            key={preset}
+                                            type="button"
+                                            className={`cp-chip${
+                                              serviceReason === preset
+                                                ? ' cp-chip--active'
+                                                : ''
+                                            }`}
+                                            onClick={() =>
+                                              setServiceReason(preset)
+                                            }
+                                          >
+                                            {preset}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    {showOptionalNote ? (
+                                      <div className="cp-optional-note">
+                                        <input
+                                          type="text"
+                                          className="cp-input"
+                                          placeholder="Optional landmark, gate pass, or contact person..."
+                                          value={serviceNotes}
+                                          onChange={(e) =>
+                                            setServiceNotes(e.target.value)
+                                          }
+                                        />
+                                      </div>
+                                    ) : (
                                       <button
                                         type="button"
-                                        className="cp-btn"
-                                        onClick={() => setActiveOrder(null)}
+                                        className="cp-note-toggle"
+                                        onClick={() =>
+                                          setShowOptionalNote(true)
+                                        }
                                       >
-                                        Cancel
+                                        + Add optional landmark or note
                                       </button>
+                                    )}
+
+                                    <div className="cp-service-footer">
+                                      <div className="cp-service-preview">
+                                        {serviceType ===
+                                          'Refilling & Recharging' && (
+                                          <div className="cp-refill-estimate">
+                                            <strong>
+                                              Estimated Refill Total:{' '}
+                                              {formatPhp(estimatedRefillTotal)}
+                                            </strong>{' '}
+                                            <span>
+                                              ({serviceQty}×{' '}
+                                              {formatPhp(
+                                                activeRefillInfo.unitPrice
+                                              )}{' '}
+                                              •{' '}
+                                              {
+                                                activeRefillInfo.type
+                                                  .refilledWarrantyYears
+                                              }
+                                              y Refilled Warranty)
+                                            </span>
+                                          </div>
+                                        )}
+                                        <strong>Summary:</strong>{' '}
+                                        {buildStructuredServiceSummary(order)}
+                                      </div>
+                                      <div className="cp-service-actions">
+                                        <button
+                                          type="submit"
+                                          className="cp-btn cp-btn--primary"
+                                          disabled={submittingService}
+                                        >
+                                          {submittingService
+                                            ? 'Submitting...'
+                                            : 'Submit Ticket'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="cp-btn"
+                                          onClick={() => setActiveOrder(null)}
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
                                     </div>
                                   </form>
                                 </td>

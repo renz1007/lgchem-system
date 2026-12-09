@@ -24,7 +24,7 @@ This document defines the official **LGChem Trading & Manufacturing** warranty p
 
 | Customer Selection | Target After-Sales Division | Route |
 | :--- | :--- | :--- |
-| **Installation & Setup (Brand New)** | Installation & Upgrades | `/after-sales/technical-warranty/installation-upgrades` |
+| **Installation & Setup** | Installation & Upgrades | `/after-sales/technical-warranty/installation-upgrades` |
 | **Onboarding & Training** | Onboarding & Training | `/after-sales/customer-assistance/onboarding-training` |
 | **Refilling & Recharging** | Repairs & Maintenance | `/after-sales/technical-warranty/repairs-maintenance` |
 | **Warranty Claim** | Warranties & Replacements | `/after-sales/technical-warranty/warranties-replacements` |
