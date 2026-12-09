@@ -53,12 +53,12 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 **Sprint Goal:** Establish the React + Vite SPA, role-based portals, Admin tools, Accounting sales reporting, and all 5 Specialized Accounting Functions.
 
-| ID         | Summary                                         | Owner         | Pts | Status |
-| :--------- | :---------------------------------------------- | :------------ | :-: | :----- |
-| **US-1.1** | Role-based auth & semantic feedback             | Bryan Cuellar |  5  | Done   |
-| **US-1.2** | Admin modules (Products, Accounts, ID, History) | Bryan Cuellar |  8  | Done   |
-| **US-1.3** | Accounting KPIs, pie charts & CSV/PDF export    | Bryan Cuellar |  8  | Done   |
-| **US-1.4** | 5 Specialized Accounting views + Auto-Sync      | Bryan Cuellar | 13  | Done   |
+| ID         | Summary                                         | Owner              | Pts | Status |
+| :--------- | :---------------------------------------------- | :----------------- | :-: | :----- |
+| **US-1.1** | Role-based auth & semantic feedback             | John Wayne Landong |  5  | Done   |
+| **US-1.2** | Admin modules (Products, Accounts, ID, History) | John Wayne Landong |  8  | Done   |
+| **US-1.3** | Accounting KPIs, pie charts & CSV/PDF export    | John Wayne Landong |  8  | Done   |
+| **US-1.4** | 5 Specialized Accounting views + Auto-Sync      | John Wayne Landong | 13  | Done   |
 
 ---
 
@@ -191,10 +191,10 @@ flowchart LR
 
 | Sprint       | Step              | Who                           | Action                                                          |
 | :----------- | :---------------- | :---------------------------- | :-------------------------------------------------------------- |
-| **Sprint 1** | 1. Core & Reports | Bryan                         | Merged `feat/accounting-dashboard-reports` → `dev` _(Done)_     |
-| **Sprint 1** | 2. Specialized    | Bryan                         | Merged `feat/accounting-specialized-functions` → `dev` _(Done)_ |
-| **Sprint 1** | 3. Milestone      | Bryan                         | Merge verified `dev` → `main` (Sprint 1 Release)                |
-| **Sprint 1** | 4. Baseline Sync  | John Wayne, Terrence, Raymark | Pull `origin/dev` to sync Sprint 1 baseline                     |
+| **Sprint 1** | 1. Core & Reports | John Wayne                 | Merged `feat/accounting-dashboard-reports` → `dev` _(Done)_     |
+| **Sprint 1** | 2. Specialized    | John Wayne                 | Merged `feat/accounting-specialized-functions` → `dev` _(Done)_ |
+| **Sprint 1** | 3. Milestone      | John Wayne                 | Merged verified `dev` → `main` _(Sprint 1 Release — Done)_      |
+| **Sprint 1** | 4. Baseline Sync  | Bryan, Terrence, Raymark   | Pull `origin/dev` to sync Sprint 1 baseline                     |
 | **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`                       |
 | **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                                 |
 | **Sprint 2** | 3. Merge 1        | Bryan                         | PR `feat/accounting-operational-divisions` → `dev`              |
