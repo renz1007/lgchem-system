@@ -8,6 +8,7 @@ import {
   FileText,
   Plug,
   Plus,
+  RefreshCw,
   Save,
   Trash2,
   X,
@@ -21,6 +22,7 @@ import {
   listDepartmentRecords,
   updateDepartmentRecord,
 } from '@/services/department-records-service';
+import { syncSpecializedDivisionRecords } from '@/services/specialized-accounting-sync';
 import { isApiConfigured } from '@/services/api-client';
 import '@/styles/pages/department-modules.css';
 
@@ -50,6 +52,8 @@ export function SpecializedAccountingPage({ divisionTitle }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState(null);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(config.categories[0]);
@@ -66,6 +70,7 @@ export function SpecializedAccountingPage({ divisionTitle }) {
 
   useEffect(() => {
     setEditingId(null);
+    setSyncNotice(null);
     setSearch('');
     setStatusFilter('all');
     setTitle('');
@@ -232,6 +237,28 @@ export function SpecializedAccountingPage({ divisionTitle }) {
     setRecords((prev) => prev.filter((item) => item.id !== id));
   }
 
+  async function handleSyncPortalData() {
+    setSyncing(true);
+    setSyncNotice(null);
+    try {
+      const result = await syncSpecializedDivisionRecords(
+        divisionTitle,
+        records
+      );
+      if (result.createdRecords.length > 0) {
+        setRecords((prev) => [...result.createdRecords, ...prev]);
+      }
+      setSyncNotice({ tone: result.tone, message: result.message });
+    } catch {
+      setSyncNotice({
+        tone: 'danger',
+        message: 'Could not sync portal data. Please try again.',
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   function handleExportPdf() {
     const doc = new jsPDF({
       orientation: 'landscape',
@@ -316,16 +343,46 @@ export function SpecializedAccountingPage({ divisionTitle }) {
             <h3>
               <Calculator size={18} aria-hidden="true" /> {config.title}
             </h3>
-            <span
-              className="dept-mode-badge"
-              data-connected={isApiConfigured() ? 'true' : 'false'}
-            >
-              <Plug size={12} aria-hidden="true" />
-              {isApiConfigured()
-                ? 'REST API Connected'
-                : 'Local Demo Store (API-Ready)'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="dept-btn dept-btn-soft"
+                onClick={handleSyncPortalData}
+                disabled={syncing}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                {syncing ? 'Syncing...' : 'Sync from Portal Data'}
+              </button>
+              <span
+                className="dept-mode-badge"
+                data-connected={isApiConfigured() ? 'true' : 'false'}
+              >
+                <Plug size={12} aria-hidden="true" />
+                {isApiConfigured()
+                  ? 'REST API Connected'
+                  : 'Local Demo Store (API-Ready)'}
+              </span>
+            </div>
           </div>
+
+          {syncNotice && (
+            <div
+              className="dept-sync-notice"
+              data-tone={syncNotice.tone}
+              role="status"
+              aria-live="polite"
+            >
+              <span>{syncNotice.message}</span>
+              <button
+                type="button"
+                className="dept-sync-dismiss"
+                onClick={() => setSyncNotice(null)}
+                aria-label="Dismiss sync notice"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           <p
             style={{
