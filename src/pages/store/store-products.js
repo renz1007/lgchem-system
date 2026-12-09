@@ -1,18 +1,19 @@
 /* ==========================================================================
-   LGChem Fire Safety Storefront — Product Catalog (77 items)
+   LGChem Fire Safety Storefront — Product Catalog (74 items)
    ========================================================================== */
 
 export const STORE_PRODUCTS = [
-  /*Extinguishers and Suppression*/
+  /*7 Official Fire Extinguisher Types & Suppression*/
   {
-    name: "ABC Dry Chemical Fire Extinguisher",
+    name: "Dry Chemical (Mono Ammonium Phosphate) Fire Extinguisher",
     cat: "Extinguishers",
     price: "₱1,250",
     old: "₱1,500",
     image: "/images/products/extinguishers-and-suppression/abc-dry-chemical-fire-extinguisher.jpg",
     tag: "POPULAR",
     rating: "4.9",
-    sold: "120 sold"
+    sold: "120 sold",
+    desc: "DTI/BPS PS-certified ABC Dry Chemical (Mono Ammonium Phosphate) extinguisher available in 1.0 to 200.0 lbs capacities. 2-year brand-new warranty."
   },
   {
     name: "AFFF (Aqueous Film Forming Foam) Fire Extinguisher",
@@ -23,7 +24,62 @@ export const STORE_PRODUCTS = [
     tag: "",
     rating: "4.8",
     sold: "86 sold",
-    desc: "Aqueous Film Forming Foam extinguisher engineered for Class A and Class B flammable liquid fires."
+    desc: "Aqueous Film Forming Foam extinguisher engineered for Class A and Class B flammable liquid fires (10.0 to 200.0 lbs). 2-year brand-new warranty."
+  },
+  {
+    name: "HCFC-123 (Dichlorotrifluoroethane) Fire Extinguisher",
+    cat: "Extinguishers",
+    price: "₱3,650",
+    old: "₱4,100",
+    image: "",
+    tag: "5Y WARRANTY",
+    rating: "4.9",
+    sold: "58 sold",
+    desc: "Clean-agent HCFC-123 (Dichlorotrifluoroethane) portable extinguisher (3.0 to 20.0 lbs) for electrical panels, offices, and sensitive equipment. 5-year brand-new warranty."
+  },
+  {
+    name: "HCFC-123 Ceiling Mounted Fire Extinguisher",
+    cat: "Extinguishers",
+    price: "₱6,800",
+    old: "₱7,500",
+    image: "/images/products/extinguishers-and-suppression/ceiling-fire-extinguisher-sprinkler.jpg",
+    tag: "",
+    rating: "4.8",
+    sold: "95 sold",
+    desc: "Unmanned HCFC-123 Ceiling Mounted automatic extinguisher (10.0 & 20.0 lbs) ideal for electrical rooms, server cabinets, and storage. 5-year brand-new warranty."
+  },
+  {
+    name: "HCFC-123 Therman Type Fire Extinguisher",
+    cat: "Extinguishers",
+    price: "₱6,800",
+    old: "₱7,500",
+    image: "",
+    tag: "5Y WARRANTY",
+    rating: "4.8",
+    sold: "44 sold",
+    desc: "Automatic HCFC-123 Therman Type heat-activated fire extinguisher (10.0 & 20.0 lbs) for enclosed industrial and electrical rooms. 5-year brand-new warranty."
+  },
+  {
+    name: "HFC-236fa (Hexafluoropropane) Fire Extinguisher",
+    cat: "Extinguishers",
+    price: "₱3,950",
+    old: "₱4,500",
+    image: "/images/products/extinguishers-and-suppression/clean-agent-fire-extinguisher.jpg",
+    tag: "5Y WARRANTY",
+    rating: "4.9",
+    sold: "63 sold",
+    desc: "HFC-236fa (1,1,1,3,3,3-Hexafluoropropane) residue-free clean agent (3.0 to 200.0 lbs) for data rooms and electronics. 5-year brand-new warranty."
+  },
+  {
+    name: "CO₂ (Carbon Dioxide) Fire Extinguisher",
+    cat: "Extinguishers",
+    price: "₱2,480",
+    old: "₱2,850",
+    image: "/images/products/extinguishers-and-suppression/carbon-dioxide-fire-extinguisher.jpg",
+    tag: "",
+    rating: "4.7",
+    sold: "74 sold",
+    desc: "Carbon Dioxide (CO₂) clean-discharge extinguisher (5.0 to 100.0 lbs) for Class B flammable liquids and energized electrical equipment."
   },
   {
     name: "Automatic Fire Suppression System",
@@ -34,89 +90,6 @@ export const STORE_PRODUCTS = [
     tag: "FEATURED",
     rating: "4.9",
     sold: "32 sold"
-  },
-  {
-    name: "Blue Modular Foam Fire Extinguisher",
-    cat: "Extinguishers",
-    price: "₱650",
-    old: "₱790",
-    image: "/images/products/extinguishers-and-suppression/blue-modular-foam-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.8",
-    sold: "210 sold"
-  },
-  {
-    name: "Carbon Dioxide (CO₂) Fire Extinguisher",
-    cat: "Extinguisher",
-    price: "₱480",
-    old: "₱550",
-    image: "/images/products/extinguishers-and-suppression/carbon-dioxide-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.7",
-    sold: "74 sold"
-  },
-  {
-    name: "Ceiling-Mounted HCFC Auto Fire Extinguisher",
-    cat: "Extinguisher",
-    price: "₱1,990",
-    old: "₱2,300",
-    image: "/images/products/extinguishers-and-suppression/ceiling-fire-extinguisher-sprinkler.jpg",
-    tag: "",
-    rating: "4.8",
-    sold: "95 sold",
-    desc: "Unmanned ceiling-mounted automatic HCFC extinguisher ideal for electrical rooms, server cabinets, and storage."
-  },
-  {
-    name: "HFC-236fa Clean Agent Fire Extinguisher",
-    cat: "Extinguisher",
-    price: "₱950",
-    old: "₱1,100",
-    image: "/images/products/extinguishers-and-suppression/clean-agent-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.9",
-    sold: "63 sold",
-    desc: "HFC-236fa (1,1,1,3,3,3-Hexafluoropropane) residue-free clean agent for sensitive electronics and data rooms."
-  },
-  {
-    name: "Flame Defender Automatic Fire Extinguisher" ,
-    cat: "Extinguisher",
-    price: "₱780",
-    old: "₱900",
-    image: "/images/products/extinguishers-and-suppression/flame-defender-automatic-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.7",
-    sold: "51 sold"
-  },
-  {
-    name: "Hanging Fire Suppression Unit",
-    cat: "Suppression",
-    price: "₱350",
-    old: "",
-    image: "/images/products/extinguishers-and-suppression/hanging-fire-suppression-unit.jpg",
-    tag: "SERVICE",
-    rating: "4.9",
-    sold: "180 served"
-  },
-  {
-    name: "Mollimax Modular Automatic Extinguisher",
-    cat: "Extinguisher",
-    price: "₱600",
-    old: "",
-    image: "/images/products/extinguishers-and-suppression/mollimax-modular-automatic-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.6",
-    sold: "190 served"
-  },
-  {
-    name: "Class K Stainless Steel Kitchen Fire Extinguisher",
-    cat: "Extinguisher",
-    price: "₱600",
-    old: "",
-    image: "/images/products/extinguishers-and-suppression/stainless-steel-kitchen-fire-extinguisher.jpg",
-    tag: "",
-    rating: "4.9",
-    sold: "170 served",
-    desc: "Class K wet-chemical stainless steel unit designed for commercial kitchens, deep fryers, and cooking oils."
   },
   /*Fire and Smoke Detection Devices*/
   {

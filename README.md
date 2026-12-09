@@ -13,7 +13,7 @@ The platform brings together a public company website, an e-commerce fire-safety
 ### Public, Storefront, Auth & Customer
 
 - **Company Homepage (`/`)** — Public company landing page (`src/pages/public/home-page.jsx`)
-- **Fire Safety Store (`/store`)** — 77-item fire safety product catalog, Flash Deals, Daily Promotions, quick-view modal, customer account dropdown, and shopping cart (`src/pages/store/store-page.jsx`)
+- **Fire Safety Store (`/store`)** — 74-item fire safety product catalog, Flash Deals, Daily Promotions, quick-view modal, customer account dropdown, and shopping cart (`src/pages/store/store-page.jsx`)
 - **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow with demo role routing (`src/pages/auth/login-page.jsx`)
 - **Email Verification (`/verify`)** — 6-digit OTP verification UI (`src/pages/auth/verification-page.jsx`)
 - **Customer Portal (`/customer`, `/customer/referrals`)** — Customer overview and partner referral code portal (`src/pages/customer/customer-page.jsx`)
