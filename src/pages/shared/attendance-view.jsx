@@ -350,9 +350,24 @@ export function AttendanceView({ department = 'Administration' }) {
                             : 'In Progress'}
                         </td>
                         <td>
-                          <span className="att-status-pill">
-                            {record.status || 'Present'}
-                          </span>
+                          {(() => {
+                            const label = record.status || 'Present';
+                            const normalized = label.toLowerCase();
+                            let tone = 'success';
+                            if (normalized.includes('absent')) tone = 'danger';
+                            else if (
+                              normalized.includes('late') ||
+                              normalized.includes('pending') ||
+                              normalized.includes('progress')
+                            ) {
+                              tone = 'warning';
+                            }
+                            return (
+                              <span className="att-status-pill" data-tone={tone}>
+                                {label}
+                              </span>
+                            );
+                          })()}
                         </td>
                       </tr>
                     ))

@@ -243,23 +243,23 @@
 }
 
 .dashboard-view .badge-normal {
-  background: #fbe1e7;
-  color: #a30824;
+  background: var(--color-info-bg, #eff8ff);
+  color: var(--color-info, #175cd3);
 }
 
 .dashboard-view .badge-important {
-  background: #fff1ce;
-  color: #8a5b00;
+  background: var(--color-warning-bg, #fffaeb);
+  color: var(--color-warning, #b54708);
 }
 
 .dashboard-view .badge-urgent {
-  background: #ffd7e1;
-  color: #d20a2e;
+  background: var(--color-danger-bg, #fef3f2);
+  color: var(--color-danger, #b42318);
 }
 
 .dashboard-view .badge-published {
-  background: #fbe1e7;
-  color: #d20a2e;
+  background: var(--color-success-bg, #edfaf3);
+  color: var(--color-success, #176a43);
 }
 
 .dashboard-view .badge-draft {

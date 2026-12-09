@@ -26,8 +26,8 @@ This document defines the REST JSON endpoints expected by the React + Vite front
 Used by `src/services/department-records-service.js`:
 
 - `GET /api/departments/:portalKey/records?division=...` — List records for `accounting`, `sales`, `after-sales`, or `credit-collection`.
-- `POST /api/departments/:portalKey/records` — Create record (`title`, `category`, `referenceNo`, `amount`, `status`, `recordDate`, `division`, `notes`).
-- `PATCH /api/departments/:portalKey/records/:id` — Update status or fields.
+- `POST /api/departments/:portalKey/records` — Create record (`title`, `category`, `referenceNo`, `amount`, `status`, `recordDate`, `division`, `notes`, optional `metadata` JSON for division-specific fields).
+- `PATCH /api/departments/:portalKey/records/:id` — Update status, core fields, or `metadata` JSON.
 - `DELETE /api/departments/:portalKey/records/:id` — Delete record (`204 No Content` or `{ deleted: true, id }`).
 
 ## 3. Products (`09_products.sql`)

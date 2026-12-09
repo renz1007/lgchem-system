@@ -15,7 +15,7 @@ This repository is a **React + Vite single-page application** (React 19, React R
 - **Portal pages & route modules:** `src/pages/` (`public/`, `store/`, `auth/`, `customer/`, `shared/`, `admin/`, `accounting/`, `sales/`, `after-sales/`, `credit-collection/`, `not-found-page.jsx`)
 - **Static images:** `public/images/brand/`, `public/images/products/` (referenced via `/images/...`)
 - **Legacy reference archive:** preserved on the `archive/vanilla-prototype` Git branch (removed from this working tree)
-- **Docs:** `docs/notes.txt`, `docs/color-palette.md`
+- **Docs:** `docs/scrum-plan.md`, `docs/api-contract.md`, `docs/color-palette.md`
 
 ## Architecture & Editing Rules
 
@@ -46,15 +46,14 @@ Preserve all existing browser storage keys (centralized in `src/utils/storage-ke
 
 ### 4. UI & Design Conventions
 
-- **Brand palette & tokens:** Follow `docs/color-palette.md` and `src/styles/variables.css` — cherry red primary (`#D20A2E`), deep crimson accents (`#8F071F`, `#A30824`, `#790817`), pale rose surfaces (`#FBE1E7`, `#FFF4F6`).
+- **Brand palette & tokens:** Follow `docs/color-palette.md` and `src/styles/variables.css` — cherry red primary (`#D20A2E`), deep crimson accents (`#8F071F`, `#A30824`, `#790817`), pale rose surfaces (`#FBE1E7`, `#FFF4F6`). Reserve cherry red for brand themes and urgent/error states; use semantic feedback tokens (`--color-success*`, `--color-warning*`, `--color-info*`, `--color-danger*`) for status pills, notices, and KPIs.
 - **Dark mode:** Support `body.dark` CSS variable overrides and sync theme state through `src/hooks/use-theme.js` (`lgchem_theme`).
-- **Icons:** Font Awesome `6.7.2` is loaded via CDN in root `index.html`; continue using `fa-solid fa-*` and `fa-brands fa-*` classes.
-- **Deferred page-specific packages:** Install `jspdf`, `jspdf-autotable`, or `jsbarcode` via `npm install` when porting the Calendar or ID Register pages.
+- **Icons & PDF/Barcode packages:** `lucide-react`, Font Awesome `6.7.2` (CDN in `index.html`), `jspdf`, `jspdf-autotable`, and `jsbarcode` are installed and ready for portal views and exports.
 
 ### 5. Security & Planned Backend
 
 - Demo login credentials in `src/pages/auth/login-page.jsx` are **local demo fixtures only**. Never treat client-side `localStorage` auth as production-safe, and never commit real credentials, API keys, or secrets.
-- Planned backend goals (see `docs/notes.txt`): MySQL 8.0 database with CRUD APIs, server-side authentication with email MFA verification, shared file upload/download, and Accounting sales summary charts (daily/monthly/yearly).
+- Planned backend goals (see `docs/scrum-plan.md` and `docs/api-contract.md`): **PHP / Laravel** REST API (`backend/`) with **MySQL 8.0** (`database/schemas/*.sql`), **Laravel Sanctum** authentication + email MFA via Laravel Mail, and shared file upload/download via Laravel `Storage`.
 - **No binary installers in Git:** `tools/*.msi` and `tools/*.exe` are gitignored. Host installers externally instead of committing them.
 
 ## Git Workflow: Branch & Commit Conventions
@@ -75,7 +74,7 @@ Use lowercase **`kebab-case`** prefixed by a standard type:
 - `chore/` — Maintenance, tooling, or config updates
 - `hotfix/` — Urgent production fixes branched directly from `main`
 
-Keep `main` clean and deployable—develop changes on a dedicated branch rather than committing unfinished work directly to `main`.
+- **Never push directly to `dev` or `main`:** Always create a dedicated branch for specific major features (e.g., `feat/<major-feature>`) from `dev` before developing, and keep `main` and `dev` clean by integrating work through feature branches rather than pushing directly.
 
 ### Commit Messages (Conventional Commits)
 
