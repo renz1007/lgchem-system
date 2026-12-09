@@ -13,7 +13,7 @@ The platform brings together a public company website, an e-commerce fire-safety
 ### Public, Storefront, Auth & Customer
 
 - **Company Homepage (`/`)** — Public company landing page (`src/pages/public/home-page.jsx`)
-- **Fire Safety Store (`/store`)** — 76-item fire safety product catalog, Flash Deals, Daily Promotions, customer account modal, and shopping cart (`src/pages/store/store-page.jsx`)
+- **Fire Safety Store (`/store`)** — 77-item fire safety product catalog, Flash Deals, Daily Promotions, quick-view modal, customer account dropdown, and shopping cart (`src/pages/store/store-page.jsx`)
 - **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow with demo role routing (`src/pages/auth/login-page.jsx`)
 - **Email Verification (`/verify`)** — 6-digit OTP verification UI (`src/pages/auth/verification-page.jsx`)
 - **Customer Portal (`/customer`, `/customer/referrals`)** — Customer overview and partner referral code portal (`src/pages/customer/customer-page.jsx`)
@@ -80,7 +80,9 @@ lgchem-system/
 ├── docs/
 │   ├── api-contract.md                  # Planned REST API endpoints & SQL schema mapping
 │   ├── color-palette.md                 # Cross-portal color token documentation
-│   └── scrum-plan.md                    # Scrum methodology, sprints & user stories
+│   ├── company-profile.md               # Official 2026 company profile, permits & BPS licenses
+│   ├── scrum-plan.md                    # Scrum methodology, sprints & user stories
+│   └── warranty-policy.md               # Equipment warranty matrix & After-Sales routing
 ├── start-dev.ps1                        # Windows PowerShell multi-tab dev launcher
 ├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md
@@ -164,7 +166,9 @@ Binary installers (`tools/*.msi`, `tools/*.exe`) are excluded from Git via `.git
 
 ### LGChem Trading & Manufacturing
 
-- Address: West Service Road, Alabang, Muntinlupa City, Metro Manila, Philippines
-- Email: `lgchemt@gmail.com`
-- Phone: `0917 133 3207`
-- Facebook: [LGChem Trading](https://www.facebook.com/lgchemTrading/)
+- **Main Office:** Alabang Corporate Center, West Service Road, Cupang, Muntinlupa City — `(02) 8809-4889`
+- **Plant Facility:** Bacoor, Cavite — `(02) 8659-2030`
+- **Mobile Hotline:** `0917 133 3207`
+- **Email:** `sales@lgchem.com.ph` | `lgchemt@gmail.com`
+- **Website:** `www.lgchem.com.ph`
+- **Facebook:** [LGChem Trading](https://www.facebook.com/lgchemTrading/)
