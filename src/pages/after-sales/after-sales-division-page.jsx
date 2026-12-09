@@ -63,6 +63,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
     AFTER_SALES_CONFIG['Help Desk & Omnichannel Support'];
 
   const [records, setRecords] = useState([]);
+  const [loadingRecords, setLoadingRecords] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -99,6 +100,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
 
   useEffect(() => {
     let active = true;
+    setLoadingRecords(true);
     listDepartmentRecords('after-sales', divisionTitle)
       .then(async (data) => {
         if (!active) return;
@@ -127,6 +129,9 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
       })
       .catch(() => {
         if (active) setRecords([]);
+      })
+      .finally(() => {
+        if (active) setLoadingRecords(false);
       });
 
     return () => {
@@ -588,7 +593,13 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 ? (
+                {loadingRecords ? (
+                  <tr>
+                    <td colSpan={8} className="dept-empty">
+                      Loading {config.entityLabel.toLowerCase()}s...
+                    </td>
+                  </tr>
+                ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="dept-empty">
                       No matching {config.entityLabel.toLowerCase()}s found.

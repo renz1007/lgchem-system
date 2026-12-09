@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { useTheme } from '@/hooks/use-theme';
 import { RequireRole } from '@/components/auth/require-role';
+import { LoadingScreen } from '@/components/common/loading-screen';
 import { renderAdminRoutes } from '@/pages/admin/admin-routes';
 import { renderAccountingRoutes } from '@/pages/accounting/accounting-routes';
 import { renderSalesRoutes } from '@/pages/sales/sales-routes';
@@ -36,20 +37,7 @@ export function App() {
   useTheme();
 
   return (
-    <Suspense
-      fallback={
-        <div
-          style={{
-            minHeight: '100vh',
-            display: 'grid',
-            placeItems: 'center',
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          Loading...
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="Loading LGChem..." />}>
       <Routes>
         {/* Public, Storefront, Auth & Customer */}
         <Route path="/" element={<HomePage />} />
