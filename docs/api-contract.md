@@ -30,6 +30,25 @@ Used by `src/services/department-records-service.js`:
 - `PATCH /api/departments/:portalKey/records/:id` — Update status, core fields, or `metadata` JSON.
 - `DELETE /api/departments/:portalKey/records/:id` — Delete record (`204 No Content` or `{ deleted: true, id }`).
 
+### Division `metadata` JSON Contract (`department_records.metadata`)
+
+Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'array']`). Keep keys consistent across Sprint 2 React forms and Sprint 3 Laravel validation:
+
+- **Accounting — Specialized Functions:**
+  - *Cost Accounting:* `costCenter`, `standardCost`, `unitsProduced`
+  - *Financial Accounting:* `accountCode`, `entrySide` (`Debit` | `Credit`), `fiscalPeriod`
+  - *Internal Audit & Controls:* `auditArea`, `severity` (`Low` | `Medium` | `High` | `Critical`), `targetCloseDate`
+  - *Managerial Accounting:* `departmentLine`, `budgetedAmount`, `marginPercent`
+  - *Tax Accounting:* `birForm`, `taxableBase`, `filingDeadline`
+- **Accounting — Common Operational Divisions:**
+  - *AR / AP:* `counterparty`, `dueDate`, `paidAmount`, `agingBucket`
+  - *General Ledger:* `accountCode`, `entrySide`, `fiscalPeriod`
+  - *Payroll Accounting:* `employeeName`, `payPeriod`, `grossPay`, `deductions`, `netPay`
+  - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
+- **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`
+- **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate`, `lastFollowUp`
+- **Sales:** `accountName`, `dealStage`, `expectedCloseDate`, `winProbability`, `channel`
+
 ## 3. Products (`09_products.sql`)
 
 - `GET /api/products` — List from `product_inventory` view.

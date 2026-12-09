@@ -6,12 +6,12 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ## 1. Scrum Team & 4-Person Ownership
 
-| Member                     | Portals                    | Feature Branch                  |
-| :------------------------- | :------------------------- | :------------------------------ |
-| **Bryan Cuellar**          | Accounting (10) & Admin    | `feat/accounting-portal`        |
-| **John Wayne Landong**     | After-Sales (8) & Customer | `feat/after-sales-customer`     |
-| **Terrence John Manlapaz** | Credit & Collection (9)    | `feat/credit-collection-portal` |
-| **Raymark Oronan**         | Sales (10 divisions)       | `feat/sales-portal`             |
+| Member                     | Portals                    | Feature Branch                           |
+| :------------------------- | :------------------------- | :--------------------------------------- |
+| **Bryan Cuellar**          | Accounting (10) & Admin    | `feat/accounting-operational-divisions`  |
+| **John Wayne Landong**     | After-Sales (8) & Customer | `feat/after-sales-customer`              |
+| **Terrence John Manlapaz** | Credit & Collection (9)    | `feat/credit-collection-portal`          |
+| **Raymark Oronan**         | Sales (10 divisions)       | `feat/sales-portal`                      |
 
 **Owned Folders (Zero Overlap):**
 
@@ -138,7 +138,7 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ```mermaid
 flowchart LR
-    D["dev branch (Integration)"] --> F1["feat/accounting-portal"]
+    D["dev branch (Integration)"] --> F1["feat/accounting-operational-divisions"]
     D --> F2["feat/sales-portal"]
     D --> F3["feat/credit-collection-portal"]
     D --> F4["feat/after-sales-customer"]
@@ -163,8 +163,8 @@ flowchart LR
    ```
 
 2. **Stay inside your assigned files:**
-   - Keep new code inside your own portal folder (`src/pages/<portal>/`), config (`src/config/<portal>-config.js`), and stylesheet (`src/styles/pages/<portal>.css`).
-   - Do not modify shared files (`portal-config.js`, `department-records-service.js`, `department-modules.css`, `variables.css`) without coordinating in Daily Standup first.
+   - **Frontend (Sprint 2):** Keep new code inside your own portal folder (`src/pages/<portal>/`), config (`src/config/<portal>-config.js`), and stylesheet (`src/styles/pages/<portal>.css`). Do not modify shared files (`portal-config.js`, `department-records-service.js`, `department-modules.css`, `variables.css`) without coordinating in Daily Standup first.
+   - **Laravel Backend (Sprint 3):** Split `backend/` ownership to avoid collisions on `routes/api.php` and `database/migrations/` — use modular route files (`routes/api/auth.php`, `routes/api/departments.php`, `routes/api/storage.php`), with Bryan owning schemas `01`–`05` + Sanctum auth, Terrence owning schemas `06`–`10` + department CRUD, and John Wayne & Raymark owning Laravel `Storage` file endpoints.
 
 3. **Pull `dev` into your feature branch before every push (daily & pre-PR):**
 
@@ -186,6 +186,7 @@ flowchart LR
 
 5. **Promote `dev` → `main` at the end of each completed sprint:**
    - After Sprint Review and a passing `npm run build` on `dev`, merge `dev` into `main` as a verified sprint milestone so `main` always stays deployable and up to date.
+   - Enable a GitHub **branch protection rule on `main`** (require Pull Requests and disable direct pushes/web uploads) to protect verified sprint releases.
 
 ### Per-Sprint Push, Pull & Merge Order
 
