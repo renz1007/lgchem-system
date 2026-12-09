@@ -1,6 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Gift,
+  LogOut,
+  Moon,
+  Package,
+  Phone,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  Sun,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -8,11 +22,18 @@ import {
   getCurrentUser,
   recordAuthEvent,
 } from '@/utils/auth-session';
+import {
+  listCustomerOrders,
+  requestOrderService,
+} from '@/services/customer-orders-service';
+import '@/styles/pages/customer.css';
 
 function readCustomer() {
   try {
     return (
-      JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null') ||
+      JSON.parse(
+        localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+      ) ||
       JSON.parse(sessionStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null')
     );
   } catch {
@@ -33,13 +54,37 @@ function readCartCount() {
   }
 }
 
+function formatPhp(value) {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+  }).format(Number(value || 0));
+}
+
+function getOrderTone(status) {
+  if (status === 'Delivered') return 'success';
+  if (status === 'Processing' || status === 'Service Requested') {
+    return 'warning';
+  }
+  return 'info';
+}
+
 export function CustomerPage({ section = 'home' }) {
   const isReferrals = section === 'referrals';
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const [customer] = useState(readCustomer);
   const [cartCount] = useState(readCartCount);
+  const [orders, setOrders] = useState(() => listCustomerOrders(readCustomer()));
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [copied, setCopied] = useState(false);
+
+  const [activeOrder, setActiveOrder] = useState(null);
+  const [serviceType, setServiceType] = useState('Refilling & Recharging');
+  const [serviceNotes, setServiceNotes] = useState('');
+  const [submittingService, setSubmittingService] = useState(false);
+  const [notice, setNotice] = useState('');
 
   function handleLogout() {
     const currentUser = getCurrentUser();
@@ -65,56 +110,101 @@ export function CustomerPage({ section = 'home' }) {
     window.setTimeout(() => setCopied(false), 2000);
   }
 
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((order) => {
+      const itemsText = (order.items || [])
+        .map((i) => i.name)
+        .join(' ')
+        .toLowerCase();
+      const matchesSearch =
+        !q ||
+        order.referenceNo.toLowerCase().includes(q) ||
+        itemsText.includes(q);
+      const matchesStatus =
+        statusFilter === 'all' || order.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [orders, search, statusFilter]);
+
+  const totalSpent = useMemo(
+    () => orders.reduce((sum, o) => sum + Number(o.total || 0), 0),
+    [orders]
+  );
+  const activeCount = useMemo(
+    () => orders.filter((o) => o.status !== 'Delivered').length,
+    [orders]
+  );
+
+  async function handleSubmitService(e) {
+    e.preventDefault();
+    if (!activeOrder) return;
+    setSubmittingService(true);
+    try {
+      const updated = await requestOrderService({
+        order: activeOrder,
+        serviceType,
+        notes: serviceNotes,
+      });
+      if (updated) {
+        setOrders((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+      }
+      setNotice(
+        `Service ticket AS-${activeOrder.referenceNo} submitted to After-Sales (${serviceType}).`
+      );
+      setActiveOrder(null);
+      setServiceNotes('');
+    } finally {
+      setSubmittingService(false);
+    }
+  }
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', padding: '32px 20px' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto' }}>
-        <header
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 14,
-            padding: '16px 22px',
-            background: 'var(--color-bg-card)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 14,
-            marginBottom: 22,
-            boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="customer-portal">
+      <div className="customer-portal__shell">
+        <header className="customer-portal__header">
+          <div className="customer-portal__brand">
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Logo"
-              style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'contain' }}
+              className="customer-portal__logo"
             />
             <div>
-              <strong style={{ color: 'var(--color-primary-dark)', display: 'block' }}>
+              <strong className="customer-portal__brand-title">
                 LGChem Customer Portal
               </strong>
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                {customer ? `Signed in as ${customer.name || customer.username}` : 'Guest Preview'}
+              <span className="customer-portal__brand-sub">
+                {customer
+                  ? `Signed in as ${customer.name || customer.username}`
+                  : 'Guest Preview'}
               </span>
             </div>
           </div>
 
-          <nav style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link to="/customer" className="page-placeholder__btn">
-              <i className="fa-solid fa-house" /> Overview
+          <nav className="customer-portal__nav">
+            <Link
+              to="/customer"
+              className={`cp-btn${!isReferrals ? ' cp-btn--active' : ''}`}
+            >
+              <Package size={14} aria-hidden="true" /> Overview
             </Link>
-            <Link to="/customer/referrals" className="page-placeholder__btn">
-              <i className="fa-solid fa-share-nodes" /> Referrals
+            <Link
+              to="/customer/referrals"
+              className={`cp-btn${isReferrals ? ' cp-btn--active' : ''}`}
+            >
+              <Gift size={14} aria-hidden="true" /> Referrals
             </Link>
-            <Link to="/store" className="page-placeholder__btn page-placeholder__btn--primary">
-              <i className="fa-solid fa-store" /> Store ({cartCount})
+            <Link to="/store" className="cp-btn cp-btn--primary">
+              <Store size={14} aria-hidden="true" /> Store ({cartCount})
             </Link>
-            <Link to="/" className="page-placeholder__btn">
+            <Link to="/" className="cp-btn">
               Company Site
             </Link>
             <button
               type="button"
-              className="page-placeholder__btn"
+              className="cp-btn"
               aria-label="Toggle dark mode"
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={toggleTheme}
@@ -125,68 +215,337 @@ export function CustomerPage({ section = 'home' }) {
                 <Moon size={15} aria-hidden="true" />
               )}
             </button>
-            <button
-              type="button"
-              className="page-placeholder__btn"
-              onClick={handleLogout}
-            >
-              <LogOut size={15} aria-hidden="true" /> Logout
+            <button type="button" className="cp-btn" onClick={handleLogout}>
+              <LogOut size={14} aria-hidden="true" /> Logout
             </button>
           </nav>
         </header>
 
         {!isReferrals ? (
-          <section className="page-placeholder" style={{ maxWidth: '100%' }}>
-            <div className="page-placeholder__header">
-              <span className="page-placeholder__badge">
-                <i className="fa-solid fa-shield-halved" /> Customer Self-Service
-              </span>
-              <span className="page-placeholder__portal">LGChem Trading &amp; Manufacturing</span>
-            </div>
-            <h1 className="page-placeholder__title">
-              Welcome{customer ? `, ${customer.name || customer.username}` : ''}
-            </h1>
-            <p className="page-placeholder__subtitle">
-              Browse certified fire protection equipment, manage your shopping cart, or share your referral code with partners.
-            </p>
-            <div className="page-placeholder__meta">
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Items in Store Cart</span>
-                <span className="page-placeholder__meta-value">{cartCount} item(s)</span>
-              </div>
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Support Hotline</span>
-                <span className="page-placeholder__meta-value">0917 133 3207 · lgchemt@gmail.com</span>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section className="page-placeholder" style={{ maxWidth: '100%' }}>
-            <div className="page-placeholder__header">
-              <span className="page-placeholder__badge">
-                <i className="fa-solid fa-gift" /> Referral Program
-              </span>
-              <span className="page-placeholder__portal">Customer Rewards</span>
-            </div>
-            <h1 className="page-placeholder__title">Refer a Partner or Business</h1>
-            <p className="page-placeholder__subtitle">
-              Share your unique LGChem referral code with businesses looking for fire extinguishers, suppression systems, or PPE.
-            </p>
-            <div className="page-placeholder__meta">
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Your Referral Code</span>
-                <span className="page-placeholder__meta-value" style={{ fontSize: 18, fontWeight: 800 }}>
-                  {referralCode}
+          <>
+            <section className="cp-hero">
+              <div>
+                <span className="cp-hero__eyebrow">
+                  <ShieldCheck size={13} aria-hidden="true" /> Customer
+                  Self-Service
                 </span>
+                <h1 className="cp-hero__title">
+                  Welcome back
+                  {customer ? `, ${customer.name || customer.username}` : ''}
+                </h1>
+                <p className="cp-hero__subtitle">
+                  Track your LGChem storefront orders, inspect warranty coverage,
+                  or request cylinder refilling and technical support in one
+                  place.
+                </p>
+              </div>
+              <div className="cp-hero__actions">
+                <Link to="/store" className="cp-hero__cta">
+                  <ShoppingBag size={15} aria-hidden="true" /> Browse Equipment
+                </Link>
+                <Link
+                  to="/customer/referrals"
+                  className="cp-hero__cta cp-hero__cta--ghost"
+                >
+                  <Gift size={15} aria-hidden="true" /> Partner Referrals
+                </Link>
+              </div>
+            </section>
+
+            <section className="cp-kpi-grid" aria-label="Customer Summary">
+              <div className="cp-kpi-card">
+                <small>Total Orders</small>
+                <strong>{orders.length}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Active / Service Orders</small>
+                <strong>{activeCount}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Total Order Value</small>
+                <strong>{formatPhp(totalSpent)}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Items in Store Cart</small>
+                <strong>{cartCount} item(s)</strong>
+              </div>
+            </section>
+
+            <section className="cp-card" aria-label="My Storefront Orders">
+              <div className="cp-card__header">
+                <h2 className="cp-card__title">
+                  <Package size={18} aria-hidden="true" /> My Orders &amp;
+                  Warranty Tracker
+                </h2>
+                <Link to="/store" className="cp-btn">
+                  + New Order in Store
+                </Link>
+              </div>
+
+              {notice && (
+                <div className="cp-notice" role="status" aria-live="polite">
+                  <span>{notice}</span>
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={() => setNotice('')}
+                    aria-label="Dismiss notice"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              <div className="cp-toolbar">
+                <input
+                  type="search"
+                  className="cp-input"
+                  placeholder="Search order reference # or product..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                  className="cp-select"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="all">All Order Statuses</option>
+                  <option value="Order Placed">Order Placed</option>
+                  <option value="Processing">Processing</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Service Requested">Service Requested</option>
+                </select>
+              </div>
+
+              <div className="cp-table-wrap">
+                <table className="cp-table">
+                  <thead>
+                    <tr>
+                      <th>Order Ref #</th>
+                      <th>Items</th>
+                      <th>Order Date</th>
+                      <th>Warranty Until</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>After-Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          style={{
+                            textAlign: 'center',
+                            padding: 20,
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
+                          No orders found. Place an order in the Storefront to
+                          track it here.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredOrders.map((order) => (
+                        <tr key={order.id}>
+                          <td>
+                            <strong>{order.referenceNo}</strong>
+                          </td>
+                          <td>
+                            {(order.items || []).map((item, idx) => (
+                              <div key={`${order.id}-${idx}`}>
+                                {item.qty}× {item.name}
+                              </div>
+                            ))}
+                            {order.serviceRequest && (
+                              <div
+                                style={{
+                                  fontSize: 11,
+                                  color: 'var(--color-text-muted)',
+                                  marginTop: 3,
+                                }}
+                              >
+                                Ticket AS-{order.referenceNo}:{' '}
+                                {order.serviceRequest.type}
+                              </div>
+                            )}
+                          </td>
+                          <td>{order.orderDate}</td>
+                          <td>{order.warrantyUntil || '—'}</td>
+                          <td>
+                            <strong>{formatPhp(order.total)}</strong>
+                          </td>
+                          <td>
+                            <span
+                              className="cp-status-pill"
+                              data-tone={getOrderTone(order.status)}
+                            >
+                              {order.status}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="cp-btn"
+                              onClick={() => {
+                                setActiveOrder(order);
+                                setServiceType('Refilling & Recharging');
+                                setServiceNotes('');
+                              }}
+                            >
+                              <Wrench size={13} aria-hidden="true" />{' '}
+                              {order.serviceRequest
+                                ? 'New Ticket'
+                                : 'Request Service'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {activeOrder && (
+                <form
+                  className="cp-service-panel"
+                  onSubmit={handleSubmitService}
+                >
+                  <h4>
+                    Request After-Sales Service for{' '}
+                    <strong>{activeOrder.referenceNo}</strong>
+                  </h4>
+                  <div className="cp-service-form">
+                    <select
+                      className="cp-select"
+                      value={serviceType}
+                      onChange={(e) => setServiceType(e.target.value)}
+                    >
+                      <option value="Refilling & Recharging">
+                        Refilling &amp; Recharging
+                      </option>
+                      <option value="Warranty Claim">Warranty Claim</option>
+                      <option value="Return / Exchange">
+                        Return / Exchange
+                      </option>
+                    </select>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      placeholder="Describe cylinder count, issue, or preferred pickup date..."
+                      value={serviceNotes}
+                      onChange={(e) => setServiceNotes(e.target.value)}
+                    />
+                    <button
+                      type="submit"
+                      className="cp-btn cp-btn--primary"
+                      disabled={submittingService}
+                    >
+                      {submittingService ? 'Submitting...' : 'Submit Ticket'}
+                    </button>
+                    <button
+                      type="button"
+                      className="cp-btn"
+                      onClick={() => setActiveOrder(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+
+            <section className="cp-card">
+              <div className="cp-support-bar">
+                <span>
+                  <Phone
+                    size={14}
+                    aria-hidden="true"
+                    style={{ verticalAlign: 'middle', marginRight: 6 }}
+                  />
+                  <strong>LGChem Support Hotline:</strong> 0917 133 3207 ·
+                  lgchemt@gmail.com
+                </span>
+                <span>West Service Road, Alabang, Muntinlupa City</span>
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="cp-card">
+            <div className="cp-card__header">
+              <h1 className="cp-card__title">
+                <Gift size={20} aria-hidden="true" /> Partner Referral Program
+              </h1>
+              <span className="cp-status-pill" data-tone="success">
+                Active Program
+              </span>
+            </div>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 13,
+                color: 'var(--color-text-muted)',
+                lineHeight: 1.6,
+              }}
+            >
+              Share your unique LGChem referral code with businesses looking for
+              certified fire extinguishers, FM-200 suppression systems, or PPE.
+            </p>
+
+            <div className="cp-referral-box">
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    color: 'var(--color-text-muted)',
+                  }}
+                >
+                  Your Referral Code
+                </div>
+                <div className="cp-referral-code">{referralCode}</div>
+              </div>
+              <button
+                type="button"
+                className="cp-btn cp-btn--primary"
+                onClick={handleCopyCode}
+              >
+                {copied ? (
+                  <>
+                    <Check size={14} aria-hidden="true" /> Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy size={14} aria-hidden="true" /> Copy Referral Code
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="cp-steps-grid">
+              <div className="cp-step-card">
+                <strong>1. Share Your Code</strong>
+                <p>
+                  Send your referral code to partner offices, warehouses, or
+                  contractors needing BFP-compliant safety gear.
+                </p>
+              </div>
+              <div className="cp-step-card">
+                <strong>2. Partner Places an Order</strong>
+                <p>
+                  Your referred business quotes your code during storefront or
+                  corporate sales checkout.
+                </p>
+              </div>
+              <div className="cp-step-card">
+                <strong>3. Earn Service Credits</strong>
+                <p>
+                  Receive priority refilling discounts and loyalty perks on your
+                  next LGChem equipment order.
+                </p>
               </div>
             </div>
-            <button
-              type="button"
-              className="page-placeholder__btn page-placeholder__btn--primary"
-              onClick={handleCopyCode}
-            >
-              <i className="fa-solid fa-copy" /> {copied ? 'Copied!' : 'Copy Referral Code'}
-            </button>
           </section>
         )}
       </div>

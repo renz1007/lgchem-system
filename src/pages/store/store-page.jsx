@@ -29,6 +29,7 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import { createCustomerOrder } from '@/services/customer-orders-service';
 import '@/styles/pages/store.css';
 
 const DEAL_COUNT = 5;
@@ -723,12 +724,18 @@ export function StorePage() {
     );
     if (!confirmed) return;
 
+    const order = createCustomerOrder({
+      customer: customerSession || getCurrentUser(),
+      items: selectedItems,
+      total: selectedTotal,
+    });
+
     setCart((prev) => {
       const remaining = prev.filter((item) => !item.selected);
       if (!remaining.length) setIsCartOpen(false);
       return remaining;
     });
-    showToast('Demo checkout complete!');
+    showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
   }
 
   return (
