@@ -75,7 +75,7 @@ Use lowercase **`kebab-case`** prefixed by a standard type:
 - `chore/` — Maintenance, tooling, or config updates
 - `hotfix/` — Urgent production fixes branched directly from `main`
 
-Keep `main` clean and deployable—develop changes on a dedicated branch rather than committing unfinished work directly to `main`.
+- **Never push directly to `dev` or `main`:** Always create a dedicated branch for specific major features (e.g., `feat/<major-feature>`) from `dev` before developing, and keep `main` and `dev` clean by integrating work through feature branches rather than pushing directly.
 
 ### Commit Messages (Conventional Commits)
 
