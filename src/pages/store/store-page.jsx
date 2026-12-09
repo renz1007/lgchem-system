@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Camera,
   Check,
+  ChevronDown,
   Flame,
   FlameKindling,
   Gift,
@@ -18,7 +19,9 @@ import {
   Star,
   Sun,
   Truck,
+  User,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
@@ -29,7 +32,10 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
-import { createCustomerOrder } from '@/services/customer-orders-service';
+import {
+  computeWarrantyYears,
+  createCustomerOrder,
+} from '@/services/customer-orders-service';
 import '@/styles/pages/store.css';
 
 const DEAL_COUNT = 5;
@@ -138,9 +144,19 @@ function loadCustomerAccounts() {
 
 function loadCustomerSession() {
   try {
-    return JSON.parse(
+    const stored = JSON.parse(
       localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
     );
+    if (stored) return stored;
+    const current = getCurrentUser();
+    if (current && normalizeRole(current.role) === 'customer') {
+      return {
+        name: current.name || current.username,
+        username: current.username,
+        email: current.email || '',
+      };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -174,6 +190,7 @@ function ProductCard({
   isLiked = false,
   onToggleWishlist,
   onAddToCart,
+  onViewProduct,
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -186,7 +203,19 @@ function ProductCard({
 
   return (
     <article className="st-product">
-      <div className="st-product-art">
+      <div
+        className="st-product-art st-product-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={`View details for ${product.name}`}
+        onClick={() => onViewProduct?.(index)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onViewProduct?.(index);
+          }
+        }}
+      >
         <span className="st-product-fallback" aria-hidden="true">
           <Package size={42} />
         </span>
@@ -206,7 +235,10 @@ function ProductCard({
             type="button"
             aria-label={`${isLiked ? 'Remove' : 'Add'} ${product.name} ${isLiked ? 'from' : 'to'} wishlist`}
             aria-pressed={isLiked}
-            onClick={() => onToggleWishlist(index)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(index);
+            }}
           >
             <Heart
               size={16}
@@ -217,7 +249,12 @@ function ProductCard({
         )}
       </div>
       <div className="st-product-info">
-        <div className="st-product-name">{product.name}</div>
+        <div
+          className="st-product-name st-product-clickable"
+          onClick={() => onViewProduct?.(index)}
+        >
+          {product.name}
+        </div>
         <div className="st-price">
           {product.price}
           {product.old && <span className="st-old">{product.old}</span>}
@@ -281,6 +318,8 @@ export function StorePage() {
   const [wishlist, setWishlist] = useState(() => new Set());
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [selectedProductIndex, setSelectedProductIndex] = useState(null);
+  const [modalQty, setModalQty] = useState(1);
 
   // Deal cycles & countdowns
   const [flashCycle, setFlashCycle] = useState(() =>
@@ -383,11 +422,24 @@ export function StorePage() {
       if (event.key === 'Escape') {
         setIsCartOpen(false);
         setAuthOpen(false);
+        setSelectedProductIndex(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Lock background page scroll while viewing a product, cart, or auth modal
+  useEffect(() => {
+    const isModalOpen =
+      selectedProductIndex !== null || isCartOpen || authOpen;
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProductIndex, isCartOpen, authOpen]);
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -451,7 +503,7 @@ export function StorePage() {
   }, [selectedItems.length, cart.length]);
 
   const addItemToCart = useCallback(
-    (productIndex, customerOverride = null) => {
+    (productIndex, customerOverride = null, qtyToAdd = 1) => {
       const product = STORE_PRODUCTS[productIndex];
       if (!product) return;
 
@@ -464,16 +516,17 @@ export function StorePage() {
         return;
       }
 
+      const amount = Math.max(1, Number(qtyToAdd || 1));
       setCart((prev) => {
         const existing = prev.find((item) => item.index === productIndex);
         if (existing) {
           return prev.map((item) =>
             item.index === productIndex
-              ? { ...item, qty: item.qty + 1 }
+              ? { ...item, qty: item.qty + amount }
               : item
           );
         }
-        return [...prev, { index: productIndex, qty: 1, selected: true }];
+        return [...prev, { index: productIndex, qty: amount, selected: true }];
       });
       showToast(`${product.name} added to cart`);
     },
@@ -710,6 +763,11 @@ export function StorePage() {
     );
   }
 
+  function handleOpenProduct(index) {
+    setSelectedProductIndex(index);
+    setModalQty(1);
+  }
+
   function handleToggleSelectAll(checked) {
     setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
   }
@@ -740,7 +798,8 @@ export function StorePage() {
 
   return (
     <div className={`store-page${isDark ? ' dark' : ''}`}>
-      <div className="st-topline">
+      <div className="st-sticky-chrome">
+        <div className="st-topline">
         <div className="st-topline-inner">
           <span>Welcome to LGChem Trading &amp; Manufacturing</span>
           <span>
@@ -751,16 +810,40 @@ export function StorePage() {
             <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
               Contact
             </a>
-            <button
-              className="st-account-link"
-              id="accountLink"
-              type="button"
-              onClick={handleAccountClick}
-            >
-              {currentCustomer
-                ? `Hi, ${currentCustomer.name} / Logout`
-                : 'Login / Sign Up'}
-            </button>
+            {currentCustomer ? (
+              <div className="st-account-menu">
+                <button
+                  className="st-account-trigger"
+                  id="accountLink"
+                  type="button"
+                >
+                  <User size={14} aria-hidden="true" />
+                  <span>{currentCustomer.name}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                <div className="st-account-dropdown" role="menu">
+                  <Link to="/customer" role="menuitem">
+                    My Account &amp; Purchases
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleAccountClick}
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="st-account-link"
+                id="accountLink"
+                type="button"
+                onClick={handleAccountClick}
+              >
+                Login / Sign Up
+              </button>
+            )}
             <button
               type="button"
               className="st-theme-btn"
@@ -867,6 +950,7 @@ export function StorePage() {
           </a>
         </nav>
       </header>
+      </div>
 
       <main className="st-page">
         <div className="st-hero">
@@ -977,13 +1061,14 @@ export function StorePage() {
           </div>
           <div className="st-products" id="flashDealGrid">
             {flashCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`flash-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="FLASH DEAL"
-                onAddToCart={addItemToCart}
-              />
+                <ProductCard
+                  key={`flash-${idx}`}
+                  product={STORE_PRODUCTS[idx]}
+                  index={idx}
+                  badge="FLASH DEAL"
+                  onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
+                />
             ))}
           </div>
         </section>
@@ -1010,6 +1095,7 @@ export function StorePage() {
                 index={idx}
                 badge="PROMOTION"
                 onAddToCart={addItemToCart}
+                onViewProduct={handleOpenProduct}
               />
             ))}
           </div>
@@ -1073,6 +1159,7 @@ export function StorePage() {
                   isLiked={wishlist.has(index)}
                   onToggleWishlist={handleToggleWishlist}
                   onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
                 />
               ))
             )}
@@ -1083,7 +1170,7 @@ export function StorePage() {
           <div className="st-section-head">
             <h2>ABOUT LGChem</h2>
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.7, color: '#666', margin: 0 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--muted)', margin: 0 }}>
             LGChem Trading and Manufacturing provides fire protection and
             safety-related products and services. Browse the catalog to explore
             fire extinguishers, fire suppression, alarm systems, CCTV and
@@ -1109,7 +1196,9 @@ export function StorePage() {
             <div className="st-foot-title">Quick Links</div>
             <Link to="/">Company Homepage</Link>
             <br />
-            <Link to="/login">Portal Login</Link>
+            <Link to={currentCustomer ? '/customer' : '/login'}>
+              {currentCustomer ? 'Customer Portal' : 'Portal Login'}
+            </Link>
           </div>
         </div>
         <div className="st-copyright">
@@ -1409,8 +1498,131 @@ export function StorePage() {
         </div>
       )}
 
+      {selectedProductIndex !== null && STORE_PRODUCTS[selectedProductIndex] && (() => {
+        const viewed = STORE_PRODUCTS[selectedProductIndex];
+        const isLiked = wishlist.has(selectedProductIndex);
+        return (
+          <div
+            className="st-product-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedProductIndex(null);
+            }}
+          >
+            <section
+              className="st-product-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="productModalTitle"
+            >
+              <button
+                type="button"
+                className="st-product-modal-close"
+                aria-label="Close product view"
+                onClick={() => setSelectedProductIndex(null)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+
+              <div className="st-product-modal-media">
+                {viewed.image ? (
+                  <img src={viewed.image} alt={viewed.name} />
+                ) : (
+                  <Package size={64} aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="st-product-modal-body">
+                <div className="st-product-modal-badges">
+                  <span className="st-product-cat-pill">{viewed.cat}</span>
+                  {viewed.tag && <span className="st-tag-inline">{viewed.tag}</span>}
+                </div>
+
+                <h2 id="productModalTitle">{viewed.name}</h2>
+
+                <div className="st-product-modal-price">
+                  <strong>{viewed.price}</strong>
+                  {viewed.old && <span className="st-old">{viewed.old}</span>}
+                </div>
+
+                <div className="st-product-modal-meta">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Star size={14} fill="currentColor" aria-hidden="true" />{' '}
+                    {viewed.rating || '4.8'} rating
+                  </span>
+                  <span>·</span>
+                  <span>{viewed.sold || 'In Stock'}</span>
+                </div>
+
+                <p className="st-product-modal-desc">
+                  {viewed.desc
+                    ? `${viewed.desc} `
+                    : `Certified LGChem ${viewed.cat.toLowerCase()} equipment built for commercial, industrial, and residential fire safety compliance. `}
+                  Includes {computeWarrantyYears(viewed.name, 'brand-new')}-year
+                  brand-new warranty (
+                  {computeWarrantyYears(viewed.name, 'refilled')}-year on
+                  refill) and after-sales support.
+                </p>
+
+                <div className="st-product-modal-actions">
+                  <div className="st-modal-qty" aria-label="Quantity">
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <span>{modalQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.min(99, q + 1))}
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="st-modal-add-btn"
+                    onClick={() => {
+                      addItemToCart(selectedProductIndex, null, modalQty);
+                      setSelectedProductIndex(null);
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add to Cart
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`st-modal-wish-btn${isLiked ? ' liked' : ''}`}
+                    aria-label="Toggle wishlist"
+                    onClick={() => handleToggleWishlist(selectedProductIndex)}
+                  >
+                    <Heart
+                      size={16}
+                      fill={isLiked ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
+
       {toast && (
-        <div className="st-toast" role="status" aria-live="polite">
+        <div
+          className="st-toast"
+          data-tone={
+            /placed|added|welcome|signed|verified/i.test(toast)
+              ? 'success'
+              : 'info'
+          }
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

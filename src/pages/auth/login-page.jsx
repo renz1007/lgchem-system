@@ -103,6 +103,22 @@ function saveAccounts(accounts) {
 function startSession(account, rememberMe) {
   const sessionUser = setCurrentUser(account, rememberMe);
   if (!sessionUser) return null;
+  if (normalizeRole(sessionUser.role) === 'customer') {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_SESSION,
+        JSON.stringify({
+          name: sessionUser.name || sessionUser.username,
+          username: sessionUser.username,
+          email: sessionUser.email || '',
+          role: 'customer',
+          signedInAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
   recordAuthEvent('LOGIN', sessionUser);
   return sessionUser;
 }

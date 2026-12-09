@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LGChem Fire Safety Storefront — Product Catalog (74 items)
+   LGChem Fire Safety Storefront — Product Catalog (77 items)
    ========================================================================== */
 
 export const STORE_PRODUCTS = [
@@ -15,14 +15,15 @@ export const STORE_PRODUCTS = [
     sold: "120 sold"
   },
   {
-    name: "AFFF Fire Extinguisher",
+    name: "AFFF (Aqueous Film Forming Foam) Fire Extinguisher",
     cat: "Extinguishers",
     price: "₱2,850",
     old: "₱3,200",
     image: "/images/products/extinguishers-and-suppression/afff-fire-extinguisher.jpg",
     tag: "",
     rating: "4.8",
-    sold: "86 sold"
+    sold: "86 sold",
+    desc: "Aqueous Film Forming Foam extinguisher engineered for Class A and Class B flammable liquid fires."
   },
   {
     name: "Automatic Fire Suppression System",
@@ -55,24 +56,26 @@ export const STORE_PRODUCTS = [
     sold: "74 sold"
   },
   {
-    name: "Ceiling Fire Extinguisher Sprinker",
+    name: "Ceiling-Mounted HCFC Auto Fire Extinguisher",
     cat: "Extinguisher",
     price: "₱1,990",
     old: "₱2,300",
     image: "/images/products/extinguishers-and-suppression/ceiling-fire-extinguisher-sprinkler.jpg",
     tag: "",
     rating: "4.8",
-    sold: "95 sold"
+    sold: "95 sold",
+    desc: "Unmanned ceiling-mounted automatic HCFC extinguisher ideal for electrical rooms, server cabinets, and storage."
   },
   {
-    name: "Clean Agent Fire Extinguishers",
+    name: "HFC-236fa Clean Agent Fire Extinguisher",
     cat: "Extinguisher",
     price: "₱950",
     old: "₱1,100",
     image: "/images/products/extinguishers-and-suppression/clean-agent-fire-extinguisher.jpg",
     tag: "",
     rating: "4.9",
-    sold: "63 sold"
+    sold: "63 sold",
+    desc: "HFC-236fa (1,1,1,3,3,3-Hexafluoropropane) residue-free clean agent for sensitive electronics and data rooms."
   },
   {
     name: "Flame Defender Automatic Fire Extinguisher" ,
@@ -105,14 +108,15 @@ export const STORE_PRODUCTS = [
     sold: "190 served"
   },
   {
-    name: "Stainless Steel Kitchen Fire Extinguisher",
+    name: "Class K Stainless Steel Kitchen Fire Extinguisher",
     cat: "Extinguisher",
     price: "₱600",
     old: "",
     image: "/images/products/extinguishers-and-suppression/stainless-steel-kitchen-fire-extinguisher.jpg",
     tag: "",
     rating: "4.9",
-    sold: "170 served"
+    sold: "170 served",
+    desc: "Class K wet-chemical stainless steel unit designed for commercial kitchens, deep fryers, and cooking oils."
   },
   /*Fire and Smoke Detection Devices*/
   {
@@ -156,14 +160,15 @@ export const STORE_PRODUCTS = [
     sold: "150 served"
   },
   {
-    name: "Photelectric Smoke Detector",
+    name: "Photoelectric Smoke Detector",
     cat: "Fire and Smoke Detection",
     price: "₱600",
     old: "",
     image: "/images/products/fire-and-smoke-detection/photoelectric-smoke-detector.jpg",
     tag: "",
     rating: "4.5",
-    sold: "150 served"
+    sold: "150 served",
+    desc: "Compatible with EDWARDS, APOLLO, NOTIFIER, and VSAIL Fire Detection & Alarm Systems (FDAS)."
   },
   {
     name: "Rate of Rise Heat Detector",
@@ -774,4 +779,104 @@ export const STORE_PRODUCTS = [
     rating: "4.5",
     sold: "150 served"
   },
+  /*Brochure Catalog Additions*/
+  {
+    name: "ORBIK Emergency Light (Model C503/18L/NM)",
+    cat: "Fire and Smoke Detection",
+    price: "₱1,450",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.8",
+    sold: "90 sold",
+    desc: "Twin-head ORBIK C503/18L/NM emergency light (also available in 6V ORBIK BIGLITE) for power-outage egress."
+  },
+  {
+    name: "LED Exit Sign (Acrylic + Aluminum L/NM)",
+    cat: "Fire and Smoke Detection",
+    price: "₱1,250",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.8",
+    sold: "110 sold",
+    desc: "High-visibility green LED Exit Sign with acrylic face and aluminum housing for commercial corridors."
+  },
+  {
+    name: "Fire Hose & Cabinet Set (Asahi / Yamato / Nitto)",
+    cat: "Suppression",
+    price: "₱9,800",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.9",
+    sold: "38 sold",
+    desc: "Complete fire hose cabinet assembly with Asahi (Taiwan), Yamato (China), or Nitto (Japan) fire hoses, valves, and nozzles."
+  },
+  {
+    name: "Coated Fiberglass Fire Blanket (1.8m × 1.5m)",
+    cat: "Safety & PPE",
+    price: "₱1,650",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.9",
+    sold: "74 sold",
+    desc: "0.5mm thick coated fiberglass fire blanket (1.8m × 1.5m or 1.5m × 1.5m), available in hard case or soft pouch."
+  },
+  {
+    name: "Fireman's PPE Gear (FireDex / HARVIK / Pacific F3C)",
+    cat: "Safety & PPE",
+    price: "₱12,500",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.9",
+    sold: "42 sold",
+    desc: "FireDex 911Yellow / Pacific F3C helmets, HARVIK boots, FireDex Gold gloves, and Chieftain/F turnout coat & trousers."
+  },
+  {
+    name: "FDAS & Kitchen Suppression System (EDWARDS / APOLLO / NOTIFIER / VSAIL)",
+    cat: "Suppression",
+    price: "₱28,000",
+    old: "",
+    image: "",
+    tag: "FEATURED",
+    rating: "5.0",
+    sold: "24 installed",
+    desc: "Engineered Fire Detection & Alarm System (FDAS), Foam/CO2 suppression, and Kitchen Suppression using EDWARDS, APOLLO, NOTIFIER & VSAIL."
+  },
+  {
+    name: "Self-Contained Breathing Apparatus (SCBA)",
+    cat: "Safety & PPE",
+    price: "₱24,500",
+    old: "",
+    image: "",
+    tag: "PROFILE",
+    rating: "4.9",
+    sold: "19 sold",
+    desc: "Industrial firefighting and hazardous-smoke SCBA breathing apparatus with full-face mask, harness, and high-pressure air cylinder."
+  },
+  {
+    name: "DuPont X-12 Wool Fire Blanket (66\" × 82\", NFPA 701)",
+    cat: "Safety & PPE",
+    price: "₱2,450",
+    old: "",
+    image: "",
+    tag: "PROFILE",
+    rating: "4.9",
+    sold: "46 sold",
+    desc: "USA-made flame-retardant wool fire blanket treated with DuPont X-12, compliant with NFPA 701 for industrial and emergency use."
+  },
+  {
+    name: "Fire Pump, Jockey Pump & Sprinkler Valve Assembly",
+    cat: "Suppression",
+    price: "₱45,000",
+    old: "",
+    image: "",
+    tag: "FEATURED",
+    rating: "5.0",
+    sold: "14 installed",
+    desc: "Complete hydraulic fire protection package including fire pumps, jockey pumps, sprinkler heads, and OS&Y/check valves for commercial buildings."
+  }
 ];
