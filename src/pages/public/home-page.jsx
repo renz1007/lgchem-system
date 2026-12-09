@@ -1,18 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
+  Award,
   BellRing,
+  Building2,
   Camera,
   Eye,
   Flame,
   FlameKindling,
   HardHat,
+  Mail,
+  MapPin,
   Menu,
   Moon,
+  Phone,
   RefreshCw,
   Shield,
   Sun,
   Target,
+  Truck,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { getCurrentUser, getDefaultDestination } from '@/utils/auth-session';
@@ -67,6 +74,7 @@ function readHomeTheme() {
 
 export function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const [isDark, setIsDark] = useState(readHomeTheme);
   const year = new Date().getFullYear();
 
@@ -86,6 +94,27 @@ export function HomePage() {
     }
     return null;
   })();
+
+  useEffect(() => {
+    const ids = ['home', 'about', 'services', 'mission-vision', 'contact'];
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    if (!elements.length || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-35% 0px -50% 0px' }
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   function toggleTheme() {
     setIsDark((prev) => {
@@ -108,9 +137,9 @@ export function HomePage() {
       <div className="hp-topbar">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Shield size={14} aria-hidden="true" />
-          Fire Protection Products &amp; Services
+          A Total Fire Protection &amp; Services Company • Est. 2000
         </span>
-        <span>Committed to safety, quality, and continuous improvement</span>
+        <span>“Quality You Can Count On, Safety You Can Trust”</span>
       </div>
 
       <header className="hp-header">
@@ -144,22 +173,53 @@ export function HomePage() {
             className={`hp-navlinks${menuOpen ? ' open' : ''}`}
             id="navlinks"
           >
-            <a href="#home" onClick={closeMenu}>
+            <a
+              href="#home"
+              className={activeSection === 'home' ? 'active' : undefined}
+              onClick={closeMenu}
+            >
               Home
             </a>
-            <a href="#about" onClick={closeMenu}>
+            <a
+              href="#about"
+              className={activeSection === 'about' ? 'active' : undefined}
+              onClick={closeMenu}
+            >
               About Us
             </a>
-            <a href="#services" onClick={closeMenu}>
+            <a
+              href="#services"
+              className={activeSection === 'services' ? 'active' : undefined}
+              onClick={closeMenu}
+            >
               Services
             </a>
-            <a href="#mission-vision" onClick={closeMenu}>
+            <a
+              href="#mission-vision"
+              className={
+                activeSection === 'mission-vision' ? 'active' : undefined
+              }
+              onClick={closeMenu}
+            >
               Mission &amp; Vision
+            </a>
+            <a
+              href="#contact"
+              className={activeSection === 'contact' ? 'active' : undefined}
+              onClick={closeMenu}
+            >
+              Contact
             </a>
             <Link to={portalDestination || '/login'} onClick={closeMenu}>
               {portalDestination ? 'My Portal' : 'Portal Login'}
             </Link>
-            <Link to="/store" className="product-link" onClick={closeMenu}>
+            <Link
+              to="/store"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="product-link"
+              onClick={closeMenu}
+            >
               Products
             </Link>
             <button
@@ -197,7 +257,12 @@ export function HomePage() {
               <a className="hp-btn hp-btn-primary" href="#services">
                 Explore Our Services&nbsp; →
               </a>
-              <Link className="hp-btn hp-btn-outline" to="/store">
+              <Link
+                className="hp-btn hp-btn-outline"
+                to="/store"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 View Products
               </Link>
             </div>
@@ -205,6 +270,84 @@ export function HomePage() {
               <span>Fire Protection Solutions</span>
               <span>Quality-Focused Service</span>
               <span>Customer Commitment</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="hp-trust-bar" aria-label="LGChem highlights">
+          <div className="hp-container hp-trust-grid">
+            <div className="hp-trust-item">
+              <Award size={20} aria-hidden="true" />
+              <div>
+                <strong>DTI / BPS &amp; BFP Certified</strong>
+                <span>PS-marked &amp; BFP-compliant equipment</span>
+              </div>
+            </div>
+            <div className="hp-trust-item">
+              <Truck size={20} aria-hidden="true" />
+              <div>
+                <strong>FirePro Supply &amp; Refill</strong>
+                <span>Pickup, recharge &amp; delivery since 2000</span>
+              </div>
+            </div>
+            <div className="hp-trust-item">
+              <Building2 size={20} aria-hidden="true" />
+              <div>
+                <strong>Commercial &amp; Industrial</strong>
+                <span>Warehouses, plants &amp; corporate offices</span>
+              </div>
+            </div>
+            <div className="hp-trust-item">
+              <Phone size={20} aria-hidden="true" />
+              <div>
+                <strong>Direct Office Lines</strong>
+                <span>(02) 8809-4889 • 0917 133 3207</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="hp-section hp-about" id="about">
+          <div className="hp-container hp-about-grid">
+            <div className="hp-about-visual">
+              <img
+                src="/images/brand/company-logo.jpg"
+                alt="LGChem Trading and Manufacturing"
+              />
+            </div>
+            <div className="hp-about-copy">
+              <div className="hp-kicker">About LGChem • Est. 2000</div>
+              <h2>Your Partner in Fire Safety Solutions</h2>
+              <p>
+                Established in 2000, LGChem Trading &amp; Manufacturing (home of
+                the <strong>FirePro</strong> brand) is a total fire protection
+                and services provider. Backed by DTI/BPS Philippine Standard
+                (PS) Quality Marks and BFP compliance, we supply, install, and
+                maintain fire safety systems for commercial and industrial
+                facilities nationwide.
+              </p>
+              <ul className="hp-checks">
+                <li>
+                  DTI/BPS PS-certified Dry Chemical, AFFF, CO₂ &amp; Clean Agent
+                  extinguishers
+                </li>
+                <li>
+                  Engineered FDAS &amp; suppression systems with trusted global
+                  partner brands
+                </li>
+                <li>
+                  Serving industrial plants, logistics warehouses &amp;
+                  corporate facilities nationwide
+                </li>
+              </ul>
+              <Link
+                className="hp-btn hp-btn-primary"
+                to="/store"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Explore Products&nbsp; →
+              </Link>
             </div>
           </div>
         </section>
@@ -221,44 +364,23 @@ export function HomePage() {
             </div>
             <div className="hp-service-grid">
               {SERVICES.map(({ Icon, title, description }) => (
-                <article className="hp-service-card" key={title}>
+                <Link
+                  to="/store"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hp-service-card"
+                  key={title}
+                >
                   <div className="hp-service-icon">
                     <Icon size={24} aria-hidden="true" />
                   </div>
                   <h3>{title}</h3>
                   <p>{description}</p>
-                </article>
+                  <span className="hp-service-link">
+                    Browse in Store <ArrowRight size={14} aria-hidden="true" />
+                  </span>
+                </Link>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="hp-section" id="about">
-          <div className="hp-container hp-about-grid">
-            <div className="hp-about-visual">
-              <img
-                src="/images/brand/company-logo.jpg"
-                alt="LGChem Trading and Manufacturing"
-              />
-            </div>
-            <div className="hp-about-copy">
-              <div className="hp-kicker">About LGChem</div>
-              <h2>Your Partner in Fire Safety Solutions</h2>
-              <p>
-                LGChem Trading and Manufacturing is focused on providing fire
-                protection products and services that support safer
-                environments. We aim to strengthen product quality, respond to
-                customer requirements, and continuously improve the way we serve
-                the fire protection industry.
-              </p>
-              <ul className="hp-checks">
-                <li>Fire protection products and services</li>
-                <li>Customer-focused solutions</li>
-                <li>Commitment to quality and improvement</li>
-              </ul>
-              <Link className="hp-btn hp-btn-primary" to="/store">
-                Explore Products&nbsp; →
-              </Link>
             </div>
           </div>
         </section>
@@ -300,17 +422,66 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="hp-cta" id="product-cta">
-          <div className="hp-cta-panel">
-            <div className="hp-kicker hp-kicker--gold">Our Products</div>
-            <h2>Explore Our Fire Safety Products.</h2>
-            <p>
-              Explore our fire protection products, equipment, and solutions
-              designed to support safer environments.
-            </p>
-            <Link className="hp-btn" to="/store">
-              View Products&nbsp; →
-            </Link>
+        <section className="hp-section hp-contact" id="contact">
+          <div className="hp-container hp-contact-grid">
+            <div className="hp-contact-copy">
+              <div className="hp-kicker">Get In Touch</div>
+              <h2>Visit or Contact LGChem</h2>
+              <p>
+                Need bulk fire extinguishers, suppression system quotes, or
+                scheduled cylinder refilling? Reach our Alabang office directly
+                or browse our catalog online.
+              </p>
+              <div className="hp-actions">
+                <Link
+                className="hp-btn hp-btn-primary"
+                to="/store"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                  Browse Storefront <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                <Link
+                  className="hp-btn hp-btn-soft"
+                  to={portalDestination || '/login'}
+                >
+                  {portalDestination ? 'Open My Portal' : 'Portal Login'}
+                </Link>
+              </div>
+            </div>
+
+            <div className="hp-contact-cards">
+              <div className="hp-contact-item">
+                <div className="hp-service-icon">
+                  <MapPin size={20} aria-hidden="true" />
+                </div>
+                <div>
+                  <strong>Main Office — Alabang, Muntinlupa</strong>
+                  <p>
+                    Alabang Corporate Center, West Service Road, Cupang,
+                    Muntinlupa City • Tel: (02) 8809-4889
+                  </p>
+                </div>
+              </div>
+              <div className="hp-contact-item">
+                <div className="hp-service-icon">
+                  <Building2 size={20} aria-hidden="true" />
+                </div>
+                <div>
+                  <strong>Plant &amp; Refilling Facility — Cavite</strong>
+                  <p>Bacoor, Cavite • Tel: (02) 8659-2030</p>
+                </div>
+              </div>
+              <div className="hp-contact-item">
+                <div className="hp-service-icon">
+                  <Mail size={20} aria-hidden="true" />
+                </div>
+                <div>
+                  <strong>Sales &amp; Inquiries</strong>
+                  <p>sales@lgchem.com.ph • 0917 133 3207</p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -324,8 +495,9 @@ export function HomePage() {
               MANUFACTURING
             </h3>
             <p>
-              Your Partner in Fire Safety Solutions. Committed to product
-              quality, customer requirements, and continuous improvement.
+              “Quality You Can Count On, Safety You Can Trust.” Serving
+              industrial, commercial, and institutional fire safety needs since
+              2000. Visit us at www.lgchem.com.ph.
             </p>
           </div>
           <div>
@@ -335,7 +507,10 @@ export function HomePage() {
               <a href="#about">About Us</a>
               <a href="#services">Our Services</a>
               <a href="#mission-vision">Mission &amp; Vision</a>
-              <Link to="/store">Products</Link>
+              <a href="#contact">Contact</a>
+              <Link to="/store" target="_blank" rel="noopener noreferrer">
+                Products
+              </Link>
               <Link to={portalDestination || '/login'}>
                 {portalDestination ? 'My Portal' : 'Portal Login'}
               </Link>
