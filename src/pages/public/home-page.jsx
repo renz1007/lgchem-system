@@ -10,6 +10,8 @@ import {
   Flame,
   FlameKindling,
   HardHat,
+  LayoutDashboard,
+  LogIn,
   Mail,
   MapPin,
   Menu,
@@ -210,13 +212,23 @@ export function HomePage() {
             >
               Contact
             </a>
-            <Link to={portalDestination || '/login'} onClick={closeMenu}>
-              {portalDestination ? 'My Portal' : 'Portal Login'}
+            <Link
+              to={portalDestination || '/login'}
+              className="portal-link"
+              onClick={closeMenu}
+            >
+              {portalDestination ? (
+                <>
+                  <LayoutDashboard size={15} aria-hidden="true" /> My Portal
+                </>
+              ) : (
+                <>
+                  <LogIn size={15} aria-hidden="true" /> Portal Login
+                </>
+              )}
             </Link>
             <Link
               to="/store"
-              target="_blank"
-              rel="noopener noreferrer"
               className="product-link"
               onClick={closeMenu}
             >
@@ -260,8 +272,6 @@ export function HomePage() {
               <Link
                 className="hp-btn hp-btn-outline"
                 to="/store"
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 View Products
               </Link>
@@ -343,8 +353,6 @@ export function HomePage() {
               <Link
                 className="hp-btn hp-btn-primary"
                 to="/store"
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 Explore Products&nbsp; →
               </Link>
@@ -366,8 +374,6 @@ export function HomePage() {
               {SERVICES.map(({ Icon, title, description }) => (
                 <Link
                   to="/store"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="hp-service-card"
                   key={title}
                 >
@@ -436,8 +442,6 @@ export function HomePage() {
                 <Link
                 className="hp-btn hp-btn-primary"
                 to="/store"
-                target="_blank"
-                rel="noopener noreferrer"
               >
                   Browse Storefront <ArrowRight size={15} aria-hidden="true" />
                 </Link>
@@ -508,7 +512,7 @@ export function HomePage() {
               <a href="#services">Our Services</a>
               <a href="#mission-vision">Mission &amp; Vision</a>
               <a href="#contact">Contact</a>
-              <Link to="/store" target="_blank" rel="noopener noreferrer">
+              <Link to="/store">
                 Products
               </Link>
               <Link to={portalDestination || '/login'}>
