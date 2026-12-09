@@ -269,3 +269,55 @@ export async function requestOrderService({
 
   return next.find((item) => item.id === order.id) || null;
 }
+
+export async function requestOrderFollowUp({
+  order,
+  inquiryType,
+  contactMethod,
+  notes,
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const slaDate = new Date();
+  slaDate.setDate(slaDate.getDate() + 1);
+  const slaDueDate = slaDate.toISOString().slice(0, 10);
+
+  const followUpInfo = {
+    type: inquiryType,
+    contactMethod,
+    notes: String(notes || '').trim(),
+    requestedAt: today,
+  };
+
+  const all = readOrders();
+  const next = all.map((item) =>
+    item.id === order.id
+      ? {
+          ...item,
+          followUpRequest: followUpInfo,
+        }
+      : item
+  );
+  writeOrders(next);
+
+  await createDepartmentRecord('after-sales', {
+    division: 'Help Desk & Omnichannel Support',
+    title: `${order.customerName} — ${inquiryType} (${order.referenceNo})`,
+    category: 'Order Status Follow-Up',
+    referenceNo: `HD-${order.referenceNo}`,
+    amount: 0,
+    status: 'Open',
+    recordDate: today,
+    notes:
+      followUpInfo.notes ||
+      `Pre-delivery inquiry (${inquiryType}) via ${contactMethod} for order ${order.referenceNo}`,
+    metadata: {
+      customerName: order.customerName || 'Storefront Customer',
+      orderRef: order.referenceNo,
+      priority: inquiryType === 'Cancel / Modify Order' ? 'High' : 'Medium',
+      slaDueDate,
+      assignedTech: 'Support Desk (Pre-Delivery Queue)',
+    },
+  });
+
+  return next.find((item) => item.id === order.id) || null;
+}
