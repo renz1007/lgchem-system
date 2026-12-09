@@ -146,7 +146,7 @@ flowchart LR
     F2 -->|"PR + Review"| D
     F3 -->|"PR + Review"| D
     F4 -->|"PR + Review"| D
-    D -->|"Sprint 4 Release"| M["main branch (Production)"]
+    D -->|"End-of-Sprint Milestone"| M["main branch (Production)"]
 ```
 
 - **Workday & Capacity:** 8 hours/day × 5 days = **40 hrs/dev/week** (**160 total team hours/sprint**, ~135 effective dev/QA hours after ceremonies and reviews).
@@ -184,21 +184,27 @@ flowchart LR
 
    Open a Pull Request into `dev` for review; once merged, all teammates pull `origin/dev` at the start of the next workday.
 
+5. **Promote `dev` → `main` at the end of each completed sprint:**
+   - After Sprint Review and a passing `npm run build` on `dev`, merge `dev` into `main` as a verified sprint milestone so `main` always stays deployable and up to date.
+
 ### Per-Sprint Push, Pull & Merge Order
 
 | Sprint       | Step              | Who                           | Action                                                          |
 | :----------- | :---------------- | :---------------------------- | :-------------------------------------------------------------- |
 | **Sprint 1** | 1. Core & Reports | Bryan                         | Merged `feat/accounting-dashboard-reports` → `dev` _(Done)_     |
 | **Sprint 1** | 2. Specialized    | Bryan                         | Merged `feat/accounting-specialized-functions` → `dev` _(Done)_ |
-| **Sprint 1** | 3. Baseline Sync  | John Wayne, Terrence, Raymark | Pull `origin/dev` to sync Sprint 1 baseline                     |
+| **Sprint 1** | 3. Milestone      | Bryan                         | Merge verified `dev` → `main` (Sprint 1 Release)                |
+| **Sprint 1** | 4. Baseline Sync  | John Wayne, Terrence, Raymark | Pull `origin/dev` to sync Sprint 1 baseline                     |
 | **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`                       |
 | **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                                 |
 | **Sprint 2** | 3. Merge 1        | Bryan                         | PR `feat/accounting-operational-divisions` → `dev`              |
 | **Sprint 2** | 4. Sync & Merge 2 | John Wayne                    | Pull `origin/dev`, build, PR → `dev`                            |
 | **Sprint 2** | 5. Sync & Merge 3 | Terrence                      | Pull `origin/dev`, build, PR → `dev`                            |
 | **Sprint 2** | 6. Sync & Merge 4 | Raymark                       | Pull `origin/dev`, build, PR → `dev`                            |
+| **Sprint 2** | 7. Milestone      | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Sprint 2 Release)  |
 | **Sprint 3** | 1. Backend Base   | Bryan & Terrence              | Push `feat/laravel-backend-api`, PR → `dev`                     |
 | **Sprint 3** | 2. File Storage   | John Wayne & Raymark          | Pull `origin/dev`, push `feat/laravel-storage`, PR → `dev`      |
 | **Sprint 3** | 3. API QA         | All (4)                       | Pull `origin/dev`, test live `VITE_API_BASE_URL`                |
+| **Sprint 3** | 4. Milestone      | Bryan                         | Verify build & API on `dev`; merge `dev` → `main` (Sprint 3)    |
 | **Sprint 4** | 1. QA Fixes       | John Wayne, Terrence, Raymark | Pull `origin/dev`, push `fix/*` branches, PR → `dev`            |
-| **Sprint 4** | 2. Release        | Bryan                         | Pull `origin/dev`, verify build, PR `dev` → `main`              |
+| **Sprint 4** | 2. Final Release  | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Production)        |
