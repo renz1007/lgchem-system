@@ -201,6 +201,11 @@ function ProductCard({
     window.setTimeout(() => setJustAdded(false), 900);
   }
 
+  const warrantyYears = computeWarrantyYears(product.name, 'brand-new');
+  const briefDesc =
+    product.desc ||
+    `LGChem ${product.cat} solution engineered for reliable commercial and industrial fire safety.`;
+
   return (
     <article className="st-product">
       <div
@@ -228,6 +233,13 @@ function ProductCard({
             onError={() => setImgFailed(true)}
           />
         )}
+        <div className="st-product-hover-detail" aria-hidden="true">
+          <span className="st-hover-badge">
+            {product.cat} · {warrantyYears}y Warranty
+          </span>
+          <p>{briefDesc}</p>
+          <span className="st-hover-cta">Click for Quick View →</span>
+        </div>
         {badge && <span className="st-tag">{badge}</span>}
         {showWishlist && (
           <button
@@ -363,6 +375,35 @@ export function StorePage() {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Sync session & cart across same-origin tabs
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (
+        event.key === STORAGE_KEYS.CUSTOMER_SESSION ||
+        event.key === STORAGE_KEYS.ACTIVE_SESSION
+      ) {
+        try {
+          const next = JSON.parse(
+            localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+          );
+          setCustomerSession(next);
+        } catch {
+          setCustomerSession(null);
+        }
+      } else if (event.key === STORAGE_KEYS.STORE_CART) {
+        try {
+          const nextCart = JSON.parse(event.newValue || '[]');
+          setCart(Array.isArray(nextCart) ? nextCart : []);
+        } catch {
+          setCart([]);
+        }
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
   }, []);
 
   // Persist cart when logged in
@@ -798,7 +839,7 @@ export function StorePage() {
 
   return (
     <div className={`store-page${isDark ? ' dark' : ''}`}>
-      <div className="st-sticky-chrome">
+      <div className="st-sticky-chrome" ref={headerRef}>
         <div className="st-topline">
         <div className="st-topline-inner">
           <span>Welcome to LGChem Trading &amp; Manufacturing</span>
@@ -861,7 +902,7 @@ export function StorePage() {
         </div>
       </div>
 
-      <header className="st-header" ref={headerRef}>
+      <header className="st-header">
         <div className="st-head-inner">
           <Link className="st-brand" to="/store">
             <img
@@ -893,34 +934,100 @@ export function StorePage() {
             <button type="submit">SEARCH</button>
           </form>
 
-          <button
-            className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
-            id="cartLink"
-            type="button"
-            aria-label="Open shopping cart"
-            aria-disabled={!currentCustomer}
-            title={
-              currentCustomer
-                ? 'Open shopping cart'
-                : 'Log in to enable your shopping cart'
-            }
-            onClick={() => {
-              if (!currentCustomer) {
-                setAuthMode('login');
-                setAuthOpen(true);
-                showToast('Please log in to open your shopping cart.');
-                return;
+          <div className="st-cart-wrap">
+            <button
+              className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
+              id="cartLink"
+              type="button"
+              aria-label="Open shopping cart"
+              aria-disabled={!currentCustomer}
+              title={
+                currentCustomer
+                  ? 'Open shopping cart'
+                  : 'Log in to enable your shopping cart'
               }
-              setIsCartOpen(true);
-            }}
-          >
-            <span className="st-cart-icon" aria-hidden="true">
-              <ShoppingCart size={20} />
-            </span>
-            <span>
-              Cart (<b id="cartCount">{cartQtyTotal}</b>)
-            </span>
-          </button>
+              onClick={() => {
+                if (!currentCustomer) {
+                  setAuthMode('login');
+                  setAuthOpen(true);
+                  showToast('Please log in to open your shopping cart.');
+                  return;
+                }
+                setIsCartOpen(true);
+              }}
+            >
+              <span className="st-cart-icon" aria-hidden="true">
+                <ShoppingCart size={20} />
+              </span>
+              <span>
+                Cart (<b id="cartCount">{cartQtyTotal}</b>)
+              </span>
+            </button>
+
+            <div className="st-cart-popover" role="region" aria-label="Cart preview">
+              <div className="st-cart-popover-head">
+                <span>Recently Added Products</span>
+                {cart.length > 0 && (
+                  <small>{cartQtyTotal} item{cartQtyTotal === 1 ? '' : 's'}</small>
+                )}
+              </div>
+              {cart.length === 0 ? (
+                <div className="st-cart-popover-empty">
+                  <Package size={24} aria-hidden="true" />
+                  <span>No products added yet.</span>
+                </div>
+              ) : (
+                <>
+                  <ul className="st-cart-popover-list">
+                    {cart.slice(0, 5).map((item) => {
+                      const p = STORE_PRODUCTS[item.index];
+                      if (!p) return null;
+                      return (
+                        <li key={item.index} className="st-cart-popover-item">
+                          <div className="st-cart-popover-thumb">
+                            {p.image ? (
+                              <img src={p.image} alt={p.name} />
+                            ) : (
+                              <Package size={16} aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="st-cart-popover-name">
+                            <span>{p.name}</span>
+                            <small>Qty: {item.qty}</small>
+                          </div>
+                          <strong className="st-cart-popover-price">
+                            {p.price}
+                          </strong>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="st-cart-popover-foot">
+                    <span>
+                      {cart.length > 5
+                        ? `+${cart.length - 5} more in cart`
+                        : `${cart.length} product${cart.length === 1 ? '' : 's'} in cart`}
+                    </span>
+                    <button
+                      type="button"
+                      className="st-cart-popover-btn"
+                      onClick={() => {
+                        if (!currentCustomer) {
+                          setAuthMode('login');
+                          setAuthOpen(true);
+                          showToast('Please log in to open your shopping cart.');
+                          return;
+                        }
+                        setIsCartOpen(true);
+                      }}
+                    >
+                      View My Shopping Cart
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <nav className="st-nav" aria-label="Store navigation">
@@ -1410,6 +1517,13 @@ export function StorePage() {
               ) : (
                 cart.map((item) => {
                   const p = STORE_PRODUCTS[item.index];
+                  const warrantyYears = computeWarrantyYears(
+                    p.name,
+                    'brand-new'
+                  );
+                  const briefDesc =
+                    p.desc ||
+                    `LGChem ${p.cat} solution engineered for commercial and industrial fire safety.`;
                   return (
                     <div className="st-cart-row" key={item.index}>
                       <input
@@ -1424,6 +1538,12 @@ export function StorePage() {
                       <div className="st-cart-row-info">
                         <div className="st-cart-row-name">{p.name}</div>
                         <div className="st-cart-row-price">{p.price}</div>
+                        <div className="st-cart-row-hover">
+                          <span className="st-cart-hover-meta">
+                            {p.cat} · {warrantyYears}y Warranty
+                          </span>
+                          <p>{briefDesc}</p>
+                        </div>
                         <div className="st-cart-qty">
                           <button
                             type="button"
