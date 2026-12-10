@@ -398,7 +398,7 @@ export function LoginPage({ mode = 'login' }) {
             />
             <div>
               <h1>
-                LGChem TRADING &amp;
+                LGCHEM TRADING &amp;
                 <br />
                 MANUFACTURING
               </h1>
@@ -432,7 +432,7 @@ export function LoginPage({ mode = 'login' }) {
           </div>
 
           <div className="al-visual-foot">
-            <span>LGChem TRADING &amp; MANUFACTURING</span>
+            <span>LGCHEM TRADING &amp; MANUFACTURING</span>
             <Link to="/">← Back to Website</Link>
           </div>
         </section>

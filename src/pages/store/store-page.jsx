@@ -1289,7 +1289,7 @@ export function StorePage() {
       <footer className="st-footer" id="contact">
         <div className="st-foot-inner">
           <div className="st-foot-col">
-            <div className="st-foot-title">LGChem TRADING &amp; MANUFACTURING</div>
+            <div className="st-foot-title">LGCHEM TRADING &amp; MANUFACTURING</div>
             Your Partner in Fire Safety Solutions. West Service Road, Alabang,
             Muntinlupa City, Metro Manila, Philippines.
           </div>

@@ -153,7 +153,7 @@ export function HomePage() {
             />
             <span>
               <strong>
-                LGChem TRADING &amp;
+                LGCHEM TRADING &amp;
                 <br />
                 MANUFACTURING
               </strong>
@@ -494,7 +494,7 @@ export function HomePage() {
         <div className="hp-footer-grid">
           <div>
             <h3>
-              LGChem TRADING &amp;
+              LGCHEM TRADING &amp;
               <br />
               MANUFACTURING
             </h3>
