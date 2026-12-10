@@ -1,19 +1,25 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   Check,
   Copy,
+  Download,
   ExternalLink,
-  Gift,
+  FileText,
+  Globe,
   LogOut,
   MessageSquare,
   Moon,
   Package,
   Phone,
+  Save,
   ShieldCheck,
   ShoppingBag,
   Store,
   Sun,
+  User,
   Wrench,
   X,
 } from 'lucide-react';
@@ -69,26 +75,20 @@ function formatPhp(value) {
   }).format(Number(value || 0));
 }
 
-const REFERRAL_HISTORY = [
-  {
-    id: 'ref-1',
-    refNo: 'REF-2026-01',
-    partner: 'Metro Logistics Warehouse',
-    orderSummary: '15× 10.0 lbs Dry Chemical Fire Extinguisher',
-    date: '2026-11-18',
-    credit: 1500,
-    status: 'Credited',
-  },
-  {
-    id: 'ref-2',
-    refNo: 'REF-2026-02',
-    partner: 'Alabang Commercial Suites',
-    orderSummary: 'FDAS Smoke Detectors & Emergency Lights',
-    date: '2026-12-04',
-    credit: 750,
-    status: 'Pending Order',
-  },
-];
+function formatPdfPhp(value) {
+  return `PHP ${new Intl.NumberFormat('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0))}`;
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
 function getOrderTone(status) {
   if (status === 'Delivered') return 'success';
@@ -174,7 +174,7 @@ function getStatusSortRank(status) {
 }
 
 export function CustomerPage({ section = 'home' }) {
-  const isReferrals = section === 'referrals';
+  const isAccount = section === 'account' || section === 'referrals';
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const [customer, setCustomer] = useState(readCustomer);
@@ -204,7 +204,15 @@ export function CustomerPage({ section = 'home' }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState('actionable');
   const [copiedRef, setCopiedRef] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [profileName, setProfileName] = useState(
+    () => customer?.name || customer?.username || ''
+  );
+  const [profileEmail, setProfileEmail] = useState(() => customer?.email || '');
+  const [profilePhone, setProfilePhone] = useState(() => customer?.phone || '');
+  const [profileAddress, setProfileAddress] = useState(
+    () => customer?.address || ''
+  );
+  const [profileSaved, setProfileSaved] = useState(false);
 
   const minScheduleDate = useMemo(() => getTomorrowIso(), []);
   const [activeOrder, setActiveOrder] = useState(null);
@@ -325,14 +333,26 @@ export function CustomerPage({ section = 'home' }) {
     navigate('/login', { replace: true });
   }
 
-  const referralCode = customer?.username
-    ? `LGCHEM-${customer.username.toUpperCase().slice(0, 8)}`
-    : 'LGCHEM-PARTNER2026';
-
-  function handleCopyCode() {
-    navigator.clipboard?.writeText(referralCode).catch(() => {});
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  function handleSaveAccountProfile(e) {
+    e.preventDefault();
+    const updatedCustomer = {
+      ...(customer || {}),
+      name: profileName.trim() || customer?.username || 'LGChem Customer',
+      email: profileEmail.trim(),
+      phone: profilePhone.trim(),
+      address: profileAddress.trim(),
+    };
+    setCustomer(updatedCustomer);
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_SESSION,
+        JSON.stringify(updatedCustomer)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    setProfileSaved(true);
+    window.setTimeout(() => setProfileSaved(false), 2200);
   }
 
   function handleCopyOrderRef(refNo) {
@@ -341,6 +361,231 @@ export function CustomerPage({ section = 'home' }) {
     window.setTimeout(() => {
       setCopiedRef((prev) => (prev === refNo ? '' : prev));
     }, 1800);
+  }
+
+  function handleExportOrdersCsv() {
+    const headers = [
+      'Order Ref #',
+      'Items',
+      'Order Date',
+      'Warranty Until',
+      'Warranty Term',
+      'Total (PHP)',
+      'Status',
+      'After-Sales Ticket',
+    ];
+    const rows = filteredOrders.map((order) => {
+      const itemsText = (order.items || [])
+        .map((i) => `${i.qty}x ${i.name}`)
+        .join('; ');
+      const ticketText = order.serviceRequest
+        ? `AS-${order.referenceNo} (${order.serviceRequest.type})`
+        : order.followUpRequest
+          ? `HD-${order.referenceNo} (${order.followUpRequest.type})`
+          : 'None';
+      return [
+        order.referenceNo,
+        itemsText,
+        order.orderDate || '',
+        order.warrantyUntil || '',
+        order.warrantyLabel || '',
+        Number(order.total || 0).toFixed(2),
+        order.status || '',
+        ticketText,
+      ]
+        .map(escapeCsvCell)
+        .join(',');
+    });
+
+    const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lgchem-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setNotice('Exported filtered transactions to CSV.');
+  }
+
+  function handleExportOrdersPdf() {
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    doc.setFontSize(16);
+    doc.setTextColor(143, 7, 31);
+    doc.text('LGChem Trading & Manufacturing — Transaction Statement', 14, 16);
+
+    doc.setFontSize(9.5);
+    doc.setTextColor(90, 90, 90);
+    const customerLabel = customer?.name || customer?.username || 'Customer';
+    doc.text(
+      `Account: ${customerLabel}  |  Generated: ${new Date().toLocaleString('en-PH')}  |  Orders: ${filteredOrders.length}  |  Total Value: ${formatPdfPhp(
+        filteredOrders.reduce((sum, o) => sum + Number(o.total || 0), 0)
+      )}`,
+      14,
+      22
+    );
+
+    const rows = filteredOrders.map((order) => {
+      const itemsText = (order.items || [])
+        .map((i) => `${i.qty}x ${i.name}`)
+        .join('\n');
+      const warrantyText =
+        order.status === 'Processing' || order.status === 'Order Placed'
+          ? `Starts on delivery\n(${order.warrantyLabel || 'Pending'})`
+          : `${order.warrantyUntil || '—'}\n${order.warrantyLabel || ''}`.trim();
+      const ticketText = order.serviceRequest
+        ? `AS-${order.referenceNo}: ${order.serviceRequest.type}`
+        : order.followUpRequest
+          ? `HD-${order.referenceNo}: ${order.followUpRequest.type}`
+          : '—';
+      return [
+        order.referenceNo,
+        itemsText || '—',
+        order.orderDate || '—',
+        warrantyText,
+        formatPdfPhp(order.total),
+        order.status || '—',
+        ticketText,
+      ];
+    });
+
+    autoTable(doc, {
+      startY: 28,
+      head: [
+        [
+          'Order Ref #',
+          'Items',
+          'Order Date',
+          'Warranty Coverage',
+          'Total',
+          'Status',
+          'After-Sales',
+        ],
+      ],
+      body:
+        rows.length > 0
+          ? rows
+          : [['—', 'No matching transactions found.', '', '', '', '', '']],
+      headStyles: { fillColor: [210, 10, 46] },
+      styles: { fontSize: 8.5, cellPadding: 2.6, valign: 'top' },
+    });
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    doc.save(`lgchem-transactions-${stamp}.pdf`);
+    setNotice('Saved overall transactions PDF.');
+  }
+
+  function handleExportSingleOrderPdf(order) {
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    doc.setFontSize(17);
+    doc.setTextColor(143, 7, 31);
+    doc.text('LGChem Trading & Manufacturing', 14, 18);
+
+    doc.setFontSize(9.5);
+    doc.setTextColor(90, 90, 90);
+    doc.text(
+      'Alabang Corporate Center, Muntinlupa City  |  (02) 8809-4889  |  sales@lgchem.com.ph',
+      14,
+      24
+    );
+
+    doc.setDrawColor(210, 10, 46);
+    doc.setLineWidth(0.6);
+    doc.line(14, 28, 196, 28);
+
+    doc.setFontSize(13);
+    doc.setTextColor(35, 25, 28);
+    doc.text(`Order Receipt — ${order.referenceNo}`, 14, 37);
+
+    doc.setFontSize(10);
+    doc.setTextColor(70, 70, 70);
+    const customerLabel =
+      order.customerName || customer?.name || customer?.username || 'Customer';
+    doc.text(`Customer: ${customerLabel}`, 14, 44);
+    doc.text(`Order Date: ${order.orderDate || '—'}`, 14, 50);
+    doc.text(`Order Status: ${order.status || '—'}`, 120, 44);
+    const warrantyLine =
+      order.status === 'Processing' || order.status === 'Order Placed'
+        ? `Starts on delivery (${order.warrantyLabel || 'Pending'})`
+        : `${order.warrantyUntil || '—'} (${order.warrantyLabel || 'Standard'})`;
+    doc.text(`Warranty: ${warrantyLine}`, 120, 50);
+
+    const itemRows = (order.items || []).map((item) => {
+      const unit = Number(item.price || 0);
+      const qty = Number(item.qty || 1);
+      return [
+        item.name,
+        String(qty),
+        formatPdfPhp(unit),
+        formatPdfPhp(unit * qty),
+      ];
+    });
+
+    autoTable(doc, {
+      startY: 58,
+      head: [['Item Description', 'Qty', 'Unit Price', 'Subtotal']],
+      body:
+        itemRows.length > 0
+          ? itemRows
+          : [['Storefront Order Items', '1', formatPdfPhp(order.total), formatPdfPhp(order.total)]],
+      headStyles: { fillColor: [210, 10, 46] },
+      styles: { fontSize: 9.5, cellPadding: 3 },
+      columnStyles: {
+        1: { halign: 'center', cellWidth: 18 },
+        2: { halign: 'right', cellWidth: 36 },
+        3: { halign: 'right', cellWidth: 36 },
+      },
+    });
+
+    const finalY = doc.lastAutoTable?.finalY || 95;
+    doc.setFontSize(12);
+    doc.setTextColor(143, 7, 31);
+    doc.text(`Total Amount: ${formatPdfPhp(order.total)}`, 14, finalY + 10);
+
+    let noteY = finalY + 18;
+    doc.setFontSize(9.5);
+    doc.setTextColor(80, 80, 80);
+    if (order.serviceRequest) {
+      doc.text(
+        `After-Sales Ticket (AS-${order.referenceNo}): ${order.serviceRequest.type} — ${order.serviceRequest.notes || 'Submitted'}`,
+        14,
+        noteY,
+        { maxWidth: 182 }
+      );
+      noteY += 10;
+    }
+    if (order.followUpRequest) {
+      doc.text(
+        `Order Inquiry (HD-${order.referenceNo}): ${order.followUpRequest.type} (${order.followUpRequest.contactMethod})`,
+        14,
+        noteY,
+        { maxWidth: 182 }
+      );
+      noteY += 8;
+    }
+
+    doc.setFontSize(8.5);
+    doc.setTextColor(120, 120, 120);
+    doc.text(
+      `Generated from LGChem Customer Portal on ${new Date().toLocaleString('en-PH')}`,
+      14,
+      noteY + 6
+    );
+
+    doc.save(`lgchem-receipt-${order.referenceNo}.pdf`);
+    setNotice(`Saved receipt PDF for ${order.referenceNo}.`);
   }
 
   const filteredOrders = useMemo(() => {
@@ -384,20 +629,26 @@ export function CustomerPage({ section = 'home' }) {
     });
   }, [orders, search, statusFilter, sortOrder]);
 
+  const RECENT_LIMIT = 5;
+  const recentOrders = useMemo(
+    () => filteredOrders.slice(0, RECENT_LIMIT),
+    [filteredOrders]
+  );
+
   const activeOrders = useMemo(
     () =>
-      filteredOrders.filter(
+      recentOrders.filter(
         (o) => o.status === 'Processing' || o.status === 'Order Placed'
       ),
-    [filteredOrders]
+    [recentOrders]
   );
 
   const pastOrders = useMemo(
     () =>
-      filteredOrders.filter(
+      recentOrders.filter(
         (o) => o.status !== 'Processing' && o.status !== 'Order Placed'
       ),
-    [filteredOrders]
+    [recentOrders]
   );
 
   const totalSpent = useMemo(
@@ -576,33 +827,44 @@ export function CustomerPage({ section = 'home' }) {
           </td>
           <td>
             <div className="cp-action-stack">
-              <button
-                type="button"
-                className={`cp-btn cp-order-action-btn${isExpanded ? ' cp-btn--active' : ''}`}
-                aria-expanded={isExpanded}
-                disabled={isCancelled}
-                title={isCancelled ? 'Order cancelled' : undefined}
-                onClick={() => {
-                  if (isCancelled) return;
-                  if (isExpanded) {
-                    setActiveOrder(null);
-                    return;
-                  }
-                  openServiceForm(order);
-                }}
-              >
-                {canRequestService || isCancelled ? (
-                  <>
-                    <Wrench size={13} aria-hidden="true" />{' '}
-                    {order.serviceRequest ? 'New Ticket' : 'Request Service'}
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare size={13} aria-hidden="true" />{' '}
-                    {order.followUpRequest ? 'New Inquiry' : 'Order Inquiry'}
-                  </>
-                )}
-              </button>
+              <div className="cp-action-row">
+                <button
+                  type="button"
+                  className={`cp-btn cp-order-action-btn${isExpanded ? ' cp-btn--active' : ''}`}
+                  aria-expanded={isExpanded}
+                  disabled={isCancelled}
+                  title={isCancelled ? 'Order cancelled' : undefined}
+                  onClick={() => {
+                    if (isCancelled) return;
+                    if (isExpanded) {
+                      setActiveOrder(null);
+                      return;
+                    }
+                    openServiceForm(order);
+                  }}
+                >
+                  {canRequestService || isCancelled ? (
+                    <>
+                      <Wrench size={13} aria-hidden="true" />{' '}
+                      {order.serviceRequest ? 'New Ticket' : 'Request Service'}
+                    </>
+                  ) : (
+                    <>
+                      <MessageSquare size={13} aria-hidden="true" />{' '}
+                      {order.followUpRequest ? 'New Inquiry' : 'Order Inquiry'}
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="cp-btn cp-receipt-btn"
+                  title={`Save Receipt PDF for ${order.referenceNo}`}
+                  aria-label={`Save receipt PDF for ${order.referenceNo}`}
+                  onClick={() => handleExportSingleOrderPdf(order)}
+                >
+                  <FileText size={13} aria-hidden="true" />
+                </button>
+              </div>
               {activeTicketBadge && (
                 <span className="cp-ticket-chip">{activeTicketBadge}</span>
               )}
@@ -995,19 +1257,19 @@ export function CustomerPage({ section = 'home' }) {
           <nav className="customer-portal__nav">
             <Link
               to="/customer"
-              className={`cp-btn${!isReferrals ? ' cp-btn--active' : ''}`}
+              className={`cp-btn${!isAccount ? ' cp-btn--active' : ''}`}
             >
               <Package size={14} aria-hidden="true" /> Overview
             </Link>
             <Link
-              to="/customer/referrals"
-              className={`cp-btn${isReferrals ? ' cp-btn--active' : ''}`}
+              to="/customer/account"
+              className={`cp-btn${isAccount ? ' cp-btn--active' : ''}`}
             >
-              <Gift size={14} aria-hidden="true" /> Referrals
+              <User size={14} aria-hidden="true" /> My Account
             </Link>
             <Link
               to="/"
-              className="cp-btn"
+              className="cp-btn cp-btn--site"
               onClick={(e) => {
                 if (
                   activeOrder &&
@@ -1019,7 +1281,7 @@ export function CustomerPage({ section = 'home' }) {
                 }
               }}
             >
-              Company Site
+              <Globe size={14} aria-hidden="true" /> Company Site
             </Link>
             <Link
               to="/store"
@@ -1049,7 +1311,7 @@ export function CustomerPage({ section = 'home' }) {
           </nav>
         </header>
 
-        {!isReferrals ? (
+        {!isAccount ? (
           <>
             <section className="cp-hero">
               <div>
@@ -1078,10 +1340,10 @@ export function CustomerPage({ section = 'home' }) {
                   <ExternalLink size={13} aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/customer/referrals"
+                  to="/customer/account"
                   className="cp-hero__cta cp-hero__cta--ghost"
                 >
-                  <Gift size={15} aria-hidden="true" /> Partner Referrals
+                  <User size={15} aria-hidden="true" /> My Account &amp; History
                 </Link>
               </div>
             </section>
@@ -1105,21 +1367,45 @@ export function CustomerPage({ section = 'home' }) {
               </div>
             </section>
 
-            <section className="cp-card" aria-label="My Storefront Orders">
+            <section className="cp-card" aria-label="Recent Storefront Orders">
               <div className="cp-card__header">
                 <h2 className="cp-card__title">
-                  <Package size={18} aria-hidden="true" /> My Orders &amp;
+                  <Package size={18} aria-hidden="true" /> Recent Orders &amp;
                   Warranty Tracker
                 </h2>
-                <Link
-                  to="/store"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cp-btn"
-                >
-                  + New Order in Store{' '}
-                  <ExternalLink size={12} aria-hidden="true" />
-                </Link>
+                <div className="cp-header-actions">
+                  <Link to="/customer/account" className="cp-btn">
+                    <User size={13} aria-hidden="true" /> Full History (
+                    {orders.length})
+                  </Link>
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={handleExportOrdersCsv}
+                    disabled={filteredOrders.length === 0}
+                    title="Export all filtered orders to CSV"
+                  >
+                    <Download size={13} aria-hidden="true" /> Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={handleExportOrdersPdf}
+                    disabled={filteredOrders.length === 0}
+                    title="Save overall transaction statement PDF"
+                  >
+                    <FileText size={13} aria-hidden="true" /> Save PDF
+                  </button>
+                  <Link
+                    to="/store"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cp-btn"
+                  >
+                    + New Order in Store{' '}
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
 
               {notice && (
@@ -1247,108 +1533,128 @@ export function CustomerPage({ section = 'home' }) {
             </section>
           </>
         ) : (
-          <section className="cp-card">
-            <div className="cp-card__header">
-              <h1 className="cp-card__title">
-                <Gift size={20} aria-hidden="true" /> Partner Referral Program
-              </h1>
-              <span className="cp-status-pill" data-tone="success">
-                Active Program
-              </span>
-            </div>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 13,
-                color: 'var(--color-text-muted)',
-                lineHeight: 1.6,
-              }}
-            >
-              Share your unique LGChem referral code with businesses looking for
-              certified fire extinguishers, FM-200 suppression systems, or PPE.
-            </p>
-
-            <div className="cp-referral-box">
-              <div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    color: 'var(--color-text-muted)',
-                  }}
-                >
-                  Your Referral Code
-                </div>
-                <div className="cp-referral-code">{referralCode}</div>
+          <>
+            <section className="cp-card" aria-label="Customer Account Management">
+              <div className="cp-card__header">
+                <h1 className="cp-card__title">
+                  <User size={20} aria-hidden="true" /> Account Management
+                </h1>
+                <span className="cp-status-pill" data-tone="success">
+                  Active Customer
+                </span>
               </div>
-              <button
-                type="button"
-                className={`cp-btn ${copied ? 'cp-btn--copied' : 'cp-btn--primary'}`}
-                onClick={handleCopyCode}
+              <p
+                style={{
+                  margin: '0 0 16px',
+                  fontSize: 13,
+                  color: 'var(--color-text-muted)',
+                  lineHeight: 1.6,
+                }}
               >
-                {copied ? (
-                  <>
-                    <Check size={14} aria-hidden="true" /> Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy size={14} aria-hidden="true" /> Copy Referral Code
-                  </>
-                )}
-              </button>
-            </div>
+                Manage your LGChem customer profile, contact details, and default
+                delivery address for storefront orders and scheduled after-sales
+                visits.
+              </p>
 
-            <div className="cp-steps-grid">
-              <div className="cp-step-card">
-                <strong>1. Share Your Code</strong>
-                <p>
-                  Send your referral code to partner offices, warehouses, or
-                  contractors needing BFP-compliant safety gear.
-                </p>
-              </div>
-              <div className="cp-step-card">
-                <strong>2. Partner Places an Order</strong>
-                <p>
-                  Your referred business quotes your code during storefront or
-                  corporate sales checkout.
-                </p>
-              </div>
-              <div className="cp-step-card">
-                <strong>3. Earn Service Credits</strong>
-                <p>
-                  Receive priority refilling discounts and loyalty perks on your
-                  next LGChem equipment order.
-                </p>
-              </div>
-            </div>
-
-            <div className="cp-referral-history">
-              <div className="cp-referral-history__head">
-                <div>
-                  <h2>Referral History &amp; Earned Credits</h2>
-                  <p>
-                    Credits apply automatically toward refilling, maintenance,
-                    or future storefront orders once completed.
-                  </p>
+              <form className="cp-account-form" onSubmit={handleSaveAccountProfile}>
+                <div className="cp-account-grid">
+                  <label className="cp-service-field">
+                    <span>Full Name / Company</span>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      placeholder="e.g. LGChem Demo Customer"
+                      required
+                    />
+                  </label>
+                  <label className="cp-service-field">
+                    <span>Username</span>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      value={customer?.username || 'customer'}
+                      disabled
+                    />
+                  </label>
+                  <label className="cp-service-field">
+                    <span>Email Address</span>
+                    <input
+                      type="email"
+                      className="cp-input"
+                      value={profileEmail}
+                      onChange={(e) => setProfileEmail(e.target.value)}
+                      placeholder="name@gmail.com"
+                    />
+                  </label>
+                  <label className="cp-service-field">
+                    <span>Contact Number</span>
+                    <input
+                      type="tel"
+                      className="cp-input"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      placeholder="0917 000 0000"
+                    />
+                  </label>
+                  <label
+                    className="cp-service-field"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    <span>Default Delivery / Service Address</span>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      value={profileAddress}
+                      onChange={(e) => setProfileAddress(e.target.value)}
+                      placeholder="Building, street, barangay, city..."
+                    />
+                  </label>
                 </div>
-                <div className="cp-referral-totals">
-                  <span className="cp-status-pill" data-tone="success">
-                    Earned:{' '}
-                    {formatPhp(
-                      REFERRAL_HISTORY.filter(
-                        (r) => r.status === 'Credited'
-                      ).reduce((sum, r) => sum + r.credit, 0)
+                <div className="cp-account-actions">
+                  <button
+                    type="submit"
+                    className={`cp-btn ${profileSaved ? 'cp-btn--copied' : 'cp-btn--primary'}`}
+                  >
+                    {profileSaved ? (
+                      <>
+                        <Check size={14} aria-hidden="true" /> Changes Saved
+                      </>
+                    ) : (
+                      <>
+                        <Save size={14} aria-hidden="true" /> Save Account
+                        Details
+                      </>
                     )}
-                  </span>
-                  <span className="cp-status-pill" data-tone="warning">
-                    Pending:{' '}
-                    {formatPhp(
-                      REFERRAL_HISTORY.filter(
-                        (r) => r.status !== 'Credited'
-                      ).reduce((sum, r) => sum + r.credit, 0)
-                    )}
-                  </span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section className="cp-card" aria-label="Transaction History">
+              <div className="cp-card__header">
+                <h2 className="cp-card__title">
+                  <Package size={18} aria-hidden="true" /> Transaction &amp;
+                  Service History
+                </h2>
+                <div className="cp-header-actions">
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={handleExportOrdersCsv}
+                    disabled={orders.length === 0}
+                  >
+                    <Download size={13} aria-hidden="true" /> Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={handleExportOrdersPdf}
+                    disabled={orders.length === 0}
+                  >
+                    <FileText size={13} aria-hidden="true" /> Save PDF
+                  </button>
                 </div>
               </div>
 
@@ -1356,43 +1662,93 @@ export function CustomerPage({ section = 'home' }) {
                 <table className="cp-table">
                   <thead>
                     <tr>
-                      <th>Ref #</th>
-                      <th>Referred Account</th>
-                      <th>Order / Scope</th>
+                      <th>Order Ref #</th>
+                      <th>Items</th>
                       <th>Date</th>
-                      <th>Credit</th>
+                      <th>Warranty</th>
+                      <th>Total</th>
                       <th>Status</th>
+                      <th>Ticket / Receipt</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {REFERRAL_HISTORY.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <strong>{item.refNo}</strong>
-                        </td>
-                        <td>{item.partner}</td>
-                        <td>{item.orderSummary}</td>
-                        <td>{item.date}</td>
-                        <td>
-                          <strong>{formatPhp(item.credit)}</strong>
-                        </td>
-                        <td>
-                          <span
-                            className="cp-status-pill"
-                            data-tone={
-                              item.status === 'Credited' ? 'success' : 'warning'
-                            }
-                          >
-                            {item.status}
-                          </span>
+                    {orders.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          style={{
+                            textAlign: 'center',
+                            padding: 20,
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
+                          No transactions recorded yet.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      orders.map((order) => {
+                        const ticketLabel = order.serviceRequest
+                          ? `AS-${order.referenceNo} (${order.serviceRequest.type})`
+                          : order.followUpRequest
+                            ? `HD-${order.referenceNo} (${order.followUpRequest.type})`
+                            : '—';
+                        return (
+                          <tr key={order.id}>
+                            <td>
+                              <strong>{order.referenceNo}</strong>
+                            </td>
+                            <td>
+                              {(order.items || []).map((item, idx) => (
+                                <div key={`${order.id}-hist-${idx}`}>
+                                  {item.qty}× {item.name}
+                                </div>
+                              ))}
+                            </td>
+                            <td>{order.orderDate}</td>
+                            <td>{order.warrantyLabel || 'Standard'}</td>
+                            <td>
+                              <strong>{formatPhp(order.total)}</strong>
+                            </td>
+                            <td>
+                              <span
+                                className="cp-status-pill"
+                                data-tone={getOrderTone(order.status)}
+                              >
+                                {order.status}
+                              </span>
+                            </td>
+                            <td>
+                              <div className="cp-action-row">
+                                <span
+                                  style={{
+                                    fontSize: 12,
+                                    color: 'var(--color-text-muted)',
+                                  }}
+                                >
+                                  {ticketLabel}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="cp-btn cp-receipt-btn"
+                                  title={`Save Receipt PDF for ${order.referenceNo}`}
+                                  aria-label={`Save receipt PDF for ${order.referenceNo}`}
+                                  onClick={() =>
+                                    handleExportSingleOrderPdf(order)
+                                  }
+                                >
+                                  <FileText size={13} aria-hidden="true" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </section>
+          </>
         )}
       </div>
     </div>

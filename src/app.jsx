@@ -54,10 +54,18 @@ export function App() {
           }
         />
         <Route
+          path="/customer/account"
+          element={
+            <RequireRole allowCustomerSession>
+              <CustomerPage section="account" />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/customer/referrals"
           element={
             <RequireRole allowCustomerSession>
-              <CustomerPage section="referrals" />
+              <CustomerPage section="account" />
             </RequireRole>
           }
         />

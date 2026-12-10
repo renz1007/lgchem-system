@@ -102,6 +102,28 @@
   color: #fff;
 }
 
+.cp-btn--site {
+  background: #fff4f6;
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.cp-btn--site:hover {
+  background: #fbe1e7;
+  color: #790817;
+}
+
+body.dark .cp-btn--site {
+  background: rgba(255, 193, 208, 0.1);
+  border-color: #ff8fa3;
+  color: #ffc1d0;
+}
+
+body.dark .cp-btn--site:hover {
+  background: rgba(255, 193, 208, 0.2);
+  color: #ffffff;
+}
+
 .cp-hero {
   display: flex;
   flex-wrap: wrap;
@@ -452,6 +474,42 @@ body.dark .cp-service-panel {
   flex-direction: column;
   align-items: flex-start;
   gap: 5px;
+}
+
+.cp-action-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-receipt-btn {
+  padding: 7px 9px;
+}
+
+.cp-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cp-account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cp-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .cp-account-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cp-ticket-chip {
