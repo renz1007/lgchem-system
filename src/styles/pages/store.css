@@ -396,7 +396,7 @@
 
 .store-page .st-categories {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
 
@@ -1413,7 +1413,7 @@
   color: #fff0f3;
 }
 
-.store-page.dark .st-trust,
+.store-page.dark .st-trust-item,
 .store-page.dark .st-hero-side,
 .store-page.dark .st-section,
 .store-page.dark .st-deal-section,
@@ -1525,7 +1525,7 @@
 }
 
 .store-page .st-hero-side,
-.store-page .st-trust,
+.store-page .st-trust-item,
 .store-page .st-section,
 .store-page .st-deal-section {
   border-radius: 14px;
@@ -2148,11 +2148,13 @@
 }
 
 .store-page .st-trust-item {
-  transition: transform 200ms ease;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 160ms ease;
 }
 
 .store-page .st-trust-item:hover {
   transform: translateY(-2px);
+  border-color: rgba(210, 10, 46, 0.35);
+  box-shadow: 0 8px 20px rgba(210, 10, 46, 0.08);
 }
 
 /* Add-to-cart button feedback */
@@ -2196,6 +2198,6 @@
 
 @media (max-width: 540px) {
   .store-page .st-categories {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
 }

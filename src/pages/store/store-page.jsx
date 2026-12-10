@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUp,
-  Camera,
   Check,
   ChevronDown,
   Flame,
   FlameKindling,
   Gift,
-  HardHat,
   Heart,
   Mail,
   Moon,
@@ -50,8 +48,6 @@ const DEAL_KEYS = {
 const CATEGORIES = [
   { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
   { key: 'Suppression', Icon: FlameKindling, label: 'Fire Suppression' },
-  { key: 'CCTV', Icon: Camera, label: 'CCTV' },
-  { key: 'Safety & PPE', Icon: HardHat, label: 'Safety & PPE' },
   { key: 'Services', Icon: Wrench, label: 'Refilling & Services' },
 ];
 
@@ -59,8 +55,6 @@ const FILTERS = [
   'All',
   'Extinguishers',
   'Suppression',
-  'CCTV',
-  'Safety & PPE',
   'Services',
 ];
 
@@ -86,6 +80,7 @@ function loadDealCycle(type, duration) {
     !cycle ||
     !Array.isArray(cycle.indexes) ||
     !cycle.indexes.length ||
+    cycle.indexes.some((idx) => !STORE_PRODUCTS[idx]) ||
     !Number.isFinite(cycle.endsAt) ||
     cycle.endsAt <= now
   ) {
@@ -118,8 +113,6 @@ function productMatchesFilter(product, filter) {
       /suppression|sprinkler/i.test(product.name)
     );
   }
-  if (filter === 'CCTV') return /cctv/i.test(product.cat);
-  if (filter === 'Safety & PPE') return /safety|ppe/i.test(product.cat);
   if (filter === 'Services') return /service|refill/i.test(product.cat);
   return product.cat === filter;
 }
@@ -1204,7 +1197,9 @@ export function StorePage() {
             </div>
           </div>
           <div className="st-products" id="flashDealGrid">
-            {flashCycle.indexes.map((idx) => (
+            {flashCycle.indexes
+              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+              .map((idx) => (
                 <ProductCard
                   key={`flash-${idx}`}
                   product={STORE_PRODUCTS[idx]}
@@ -1213,7 +1208,7 @@ export function StorePage() {
                   onAddToCart={addItemToCart}
                   onViewProduct={handleOpenProduct}
                 />
-            ))}
+              ))}
           </div>
         </section>
 
@@ -1232,16 +1227,18 @@ export function StorePage() {
             </div>
           </div>
           <div className="st-products" id="promotionProductGrid">
-            {promoCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`promo-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="PROMOTION"
-                onAddToCart={addItemToCart}
-                onViewProduct={handleOpenProduct}
-              />
-            ))}
+            {promoCycle.indexes
+              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+              .map((idx) => (
+                <ProductCard
+                  key={`promo-${idx}`}
+                  product={STORE_PRODUCTS[idx]}
+                  index={idx}
+                  badge="PROMOTION"
+                  onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
+                />
+              ))}
           </div>
         </section>
 
@@ -1317,8 +1314,8 @@ export function StorePage() {
           <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--muted)', margin: 0 }}>
             LGChem Trading and Manufacturing provides fire protection and
             safety-related products and services. Browse the catalog to explore
-            fire extinguishers, fire suppression, alarm systems, CCTV and
-            emergency systems, safety equipment, and refilling services.
+            fire extinguishers, fire suppression, alarm and emergency systems,
+            safety equipment, and refilling services.
           </p>
         </section>
       </main>
