@@ -32,6 +32,7 @@ import { CustomerQuickOrderModal } from '@/pages/customer/customer-quick-order-m
 import '@/styles/pages/customer.css';
 
 const ACTIVE_PREVIEW_LIMIT = 5;
+const DISCLOSURE_STEP = 5;
 
 function isOrderActiveStatus(status) {
   return status === 'Processing' || status === 'Order Placed';
@@ -73,8 +74,8 @@ export function CustomerPage({ section = 'home' }) {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [showAllActive, setShowAllActive] = useState(false);
-  const [showAllPast, setShowAllPast] = useState(false);
+  const [activeExtra, setActiveExtra] = useState(0);
+  const [pastExtra, setPastExtra] = useState(0);
   const [copiedRef, setCopiedRef] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
   const [notice, setNotice] = useState('');
@@ -131,17 +132,13 @@ export function CustomerPage({ section = 'home' }) {
     [orders]
   );
 
-  const hiddenActiveCount = Math.max(
-    0,
-    activeOrders.length - ACTIVE_PREVIEW_LIMIT
-  );
-
   const visibleActiveOrders = useMemo(
-    () =>
-      showAllActive
-        ? activeOrders
-        : activeOrders.slice(0, ACTIVE_PREVIEW_LIMIT),
-    [activeOrders, showAllActive]
+    () => activeOrders.slice(0, ACTIVE_PREVIEW_LIMIT + activeExtra),
+    [activeOrders, activeExtra]
+  );
+  const remainingActive = Math.max(
+    0,
+    activeOrders.length - visibleActiveOrders.length
   );
 
   const allPastOrders = useMemo(() => {
@@ -167,12 +164,12 @@ export function CustomerPage({ section = 'home' }) {
   }, [orders, search, statusFilter]);
 
   const pastCap = activeOrders.length >= 4 ? 2 : 3;
-  const hiddenPastCount = Math.max(0, allPastOrders.length - pastCap);
 
   const pastOrders = useMemo(
-    () => (showAllPast ? allPastOrders : allPastOrders.slice(0, pastCap)),
-    [allPastOrders, pastCap, showAllPast]
+    () => allPastOrders.slice(0, pastCap + pastExtra),
+    [allPastOrders, pastCap, pastExtra]
   );
+  const remainingPast = Math.max(0, allPastOrders.length - pastOrders.length);
 
   function handleOrderUpdated(updated) {
     setOrders((prev) =>
@@ -400,33 +397,38 @@ export function CustomerPage({ section = 'home' }) {
                             onNotify={setNotice}
                           />
                         ))}
-                        {hiddenActiveCount > 0 && (
+                        {(remainingActive > 0 || activeExtra > 0) && (
                           <tr className="cp-disclosure-row">
                             <td colSpan={7}>
-                              <button
-                                type="button"
-                                className="cp-disclosure-btn"
-                                aria-expanded={showAllActive}
-                                onClick={() =>
-                                  setShowAllActive((prev) => !prev)
-                                }
-                              >
-                                {showAllActive ? (
-                                  <>
-                                    <ChevronUp size={14} aria-hidden="true" />{' '}
-                                    See less
-                                  </>
-                                ) : (
-                                  <>
+                              <div className="cp-disclosure-actions">
+                                {remainingActive > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() =>
+                                      setActiveExtra(
+                                        (prev) => prev + DISCLOSURE_STEP
+                                      )
+                                    }
+                                  >
                                     <ChevronDown
                                       size={14}
                                       aria-hidden="true"
                                     />{' '}
-                                    See more active orders (+{hiddenActiveCount}
-                                    )
-                                  </>
+                                    See more active orders
+                                  </button>
                                 )}
-                              </button>
+                                {activeExtra > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() => setActiveExtra(0)}
+                                  >
+                                    <ChevronUp size={14} aria-hidden="true" />{' '}
+                                    See less
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         )}
@@ -525,27 +527,38 @@ export function CustomerPage({ section = 'home' }) {
                             onNotify={setNotice}
                           />
                         ))}
-                        {hiddenPastCount > 0 && (
+                        {(remainingPast > 0 || pastExtra > 0) && (
                           <tr className="cp-disclosure-row">
                             <td colSpan={7}>
-                              <button
-                                type="button"
-                                className="cp-disclosure-btn"
-                                aria-expanded={showAllPast}
-                                onClick={() => setShowAllPast((prev) => !prev)}
-                              >
-                                {showAllPast ? (
-                                  <>
+                              <div className="cp-disclosure-actions">
+                                {remainingPast > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() =>
+                                      setPastExtra(
+                                        (prev) => prev + DISCLOSURE_STEP
+                                      )
+                                    }
+                                  >
+                                    <ChevronDown
+                                      size={14}
+                                      aria-hidden="true"
+                                    />{' '}
+                                    See more past orders
+                                  </button>
+                                )}
+                                {pastExtra > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() => setPastExtra(0)}
+                                  >
                                     <ChevronUp size={14} aria-hidden="true" />{' '}
                                     See less
-                                  </>
-                                ) : (
-                                  <>
-                                    <ChevronDown size={14} aria-hidden="true" />{' '}
-                                    See more past orders (+{hiddenPastCount})
-                                  </>
+                                  </button>
                                 )}
-                              </button>
+                              </div>
                             </td>
                           </tr>
                         )}

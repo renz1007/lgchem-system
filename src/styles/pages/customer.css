@@ -510,6 +510,14 @@ body.dark .cp-divider-link:hover {
   border-bottom: none;
 }
 
+.cp-disclosure-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .cp-card--active-orders {
   border-top: 3px solid var(--color-warning, #f79009);
 }
