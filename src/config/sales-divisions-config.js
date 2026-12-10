@@ -6,19 +6,15 @@ function formatPhp(value) {
 }
 
 export const SALES_STATUSES = [
-  'Lead',
   'Quoted',
   'Approved',
-  'Closed Won',
-  'Closed Lost',
+  'Declined',
 ];
 
 export const SALES_STATUS_TONES = {
-  Lead: 'info',
   Quoted: 'warning',
-  Approved: 'info',
-  'Closed Won': 'success',
-  'Closed Lost': 'danger',
+  Approved: 'success',
+  Declined: 'danger',
 };
 
 const DEAL_STAGES = [
@@ -86,30 +82,30 @@ function buildSalesExtraFields(defaultChannel, accountLabel = 'Account / Client 
 }
 
 function summarizeDeals(records) {
-  const activeDeals = records.filter((r) => r.status !== 'Closed Lost');
-  const wonDeals = records.filter((r) => r.status === 'Closed Won');
-  const closedCount = wonDeals.length + records.filter((r) => r.status === 'Closed Lost').length;
+  const activeDeals = records.filter((r) => r.status !== 'Declined');
+  const approvedDeals = records.filter((r) => r.status === 'Approved');
+  const declinedDeals = records.filter((r) => r.status === 'Declined');
+  const closedCount = approvedDeals.length + declinedDeals.length;
 
   const pipelineValue = activeDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const weightedForecast = activeDeals.reduce((sum, r) => {
     const prob = Math.min(100, Math.max(0, Number(r.metadata?.winProbability || 0)));
-    const weight = r.status === 'Closed Won' ? 1 : prob / 100;
+    const weight = r.status === 'Approved' ? 1 : prob / 100;
     return sum + Number(r.amount || 0) * weight;
   }, 0);
-  const closedWonValue = wonDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  const approvedValue = approvedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const avgDealSize = activeDeals.length > 0 ? pipelineValue / activeDeals.length : 0;
-  const winRate = closedCount > 0 ? Math.round((wonDeals.length / closedCount) * 100) : 0;
+  const winRate = closedCount > 0 ? Math.round((approvedDeals.length / closedCount) * 100) : 0;
 
   return {
     totalCount: records.length,
     activeCount: activeDeals.length,
-    wonCount: wonDeals.length,
-    leadCount: records.filter((r) => r.status === 'Lead').length,
+    approvedCount: approvedDeals.length,
     quotedCount: records.filter((r) => r.status === 'Quoted').length,
-    approvedCount: records.filter((r) => r.status === 'Approved').length,
+    declinedCount: declinedDeals.length,
     pipelineValue,
     weightedForecast,
-    closedWonValue,
+    approvedValue,
     avgDealSize,
     winRate,
   };
@@ -120,16 +116,16 @@ function computeStandardPipelineKpis(records) {
   return [
     { label: 'Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
     { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
-    { label: 'Closed Won Revenue', value: formatPhp(s.closedWonValue), tone: 'success' },
+    { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
   ];
 }
 
 function computeLeadGenKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Open Prospects', value: `${s.leadCount + s.quotedCount} Leads`, tone: 'info' },
-    { label: 'Qualified Pipeline', value: formatPhp(s.pipelineValue), tone: 'warning' },
-    { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'success' },
+    { label: 'Open Quotes', value: `${s.quotedCount} Quoted`, tone: 'info' },
+    { label: 'Quoted Pipeline', value: formatPhp(s.pipelineValue), tone: 'warning' },
+    { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
   ];
 }
 
@@ -139,7 +135,7 @@ function computeSupportOpsKpis(activeLabel, valueLabel, completedLabel) {
     return [
       { label: activeLabel, value: String(s.activeCount), tone: 'info' },
       { label: valueLabel, value: formatPhp(s.pipelineValue), tone: 'warning' },
-      { label: completedLabel, value: String(s.wonCount + s.approvedCount), tone: 'success' },
+      { label: completedLabel, value: String(s.approvedCount), tone: 'success' },
     ];
   };
 }
@@ -149,7 +145,7 @@ function computeRevOpsKpis(records) {
   return [
     { label: 'Total Pipeline', value: formatPhp(s.pipelineValue), tone: 'info' },
     { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
-    { label: 'Overall Win Rate', value: `${s.winRate}%`, tone: 'success' },
+    { label: 'Approval Rate', value: `${s.winRate}%`, tone: 'success' },
   ];
 }
 
@@ -159,7 +155,7 @@ function computeChannelKpis(revenueLabel) {
     return [
       { label: 'Active Deals', value: String(s.activeCount), tone: 'info' },
       { label: 'Average Deal Size', value: formatPhp(s.avgDealSize), tone: 'warning' },
-      { label: revenueLabel, value: formatPhp(s.closedWonValue), tone: 'success' },
+      { label: revenueLabel, value: formatPhp(s.approvedValue), tone: 'success' },
     ];
   };
 }
@@ -242,7 +238,7 @@ export const SALES_DIVISIONS_CONFIG = {
         category: 'Upsell / Add-On',
         referenceNo: 'AM-2026-002',
         amount: 118000,
-        status: 'Closed Won',
+        status: 'Approved',
         notes: 'Helmets, fire blankets, and chemical gloves',
         metadata: {
           accountName: 'Pacific Cold Storage',
@@ -319,7 +315,7 @@ export const SALES_DIVISIONS_CONFIG = {
         category: 'Cold Outreach',
         referenceNo: 'SDR-2026-201',
         amount: 195000,
-        status: 'Lead',
+        status: 'Quoted',
         notes: 'Initial discovery call scheduled with plant manager',
         metadata: {
           accountName: 'Laguna ChemWorks Corp.',
@@ -469,7 +465,7 @@ export const SALES_DIVISIONS_CONFIG = {
         category: 'Distributor Bulk',
         referenceNo: 'CHN-2026-601',
         amount: 310000,
-        status: 'Closed Won',
+        status: 'Approved',
         notes: '50 units 10lbs ABC + 30 units CO2 extinguishers',
         metadata: {
           accountName: 'Cebu Fire & Safety Distributors',
@@ -531,7 +527,7 @@ export const SALES_DIVISIONS_CONFIG = {
         category: 'Phone Quote',
         referenceNo: 'INS-2026-801',
         amount: 48500,
-        status: 'Closed Won',
+        status: 'Approved',
         notes: 'Closed via phone & email quote within 48 hours',
         metadata: {
           accountName: 'BGC Tech Solutions',

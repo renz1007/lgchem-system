@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -29,6 +30,8 @@ import {
 import { listProducts } from '@/services/products-service';
 import { syncSalesProductsCatalog } from '@/services/sales-catalog-sync';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { exportOfficialQuotationPdf } from '@/utils/sales-quotation-pdf';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/sales-divisions.css';
 
@@ -40,20 +43,37 @@ function formatAmount(value) {
 }
 
 const STATUS_DEFAULTS = {
-  Lead: { winProbability: '25', dealStage: 'Discovery' },
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
-  Approved: { winProbability: '80', dealStage: 'Negotiation' },
-  'Closed Won': { winProbability: '100', dealStage: 'Closed Won' },
-  'Closed Lost': { winProbability: '0', dealStage: 'Closed Lost' },
+  Approved: { winProbability: '100', dealStage: 'Closed Won' },
+  Declined: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
-function buildInitialMeta(extraFields, initialStatus = 'Lead') {
+function normalizeSalesStatus(rawStatus) {
+  if (rawStatus === 'Closed Won') return 'Approved';
+  if (rawStatus === 'Closed Lost') return 'Declined';
+  if (rawStatus === 'Lead') return 'Quoted';
+  if (STATUS_DEFAULTS[rawStatus]) return rawStatus;
+  return 'Quoted';
+}
+
+function incrementRevisionRef(refNo) {
+  const base = String(refNo || '').trim();
+  if (!base) return 'rev.1';
+  const match = base.match(/^(.*?)rev\.(\d+)$/i);
+  if (match) {
+    const nextNum = Number.parseInt(match[2], 10) + 1;
+    return `${match[1]}rev.${nextNum}`;
+  }
+  return `${base}rev.1`;
+}
+
+function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
   const initial = {};
   extraFields.forEach((field) => {
     initial[field.key] =
       field.type === 'select' && field.options?.length ? field.options[0] : '';
   });
-  const defaults = STATUS_DEFAULTS[initialStatus] || STATUS_DEFAULTS.Lead;
+  const defaults = STATUS_DEFAULTS[initialStatus] || STATUS_DEFAULTS.Quoted;
   initial.winProbability = defaults.winProbability;
   initial.dealStage = defaults.dealStage;
   return initial;
@@ -73,6 +93,10 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [syncNotice, setSyncNotice] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [isRevising, setIsRevising] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [pendingDeleteRecord, setPendingDeleteRecord] = useState(null);
+  const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(config.categories[0]);
@@ -83,6 +107,10 @@ export function SalesDivisionPage({ divisionTitle }) {
     new Date().toISOString().slice(0, 10)
   );
   const [notes, setNotes] = useState('');
+  const [attnPerson, setAttnPerson] = useState('');
+  const [clientLocation, setClientLocation] = useState('');
+  const [clientMobile, setClientMobile] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [lineItems, setLineItems] = useState([]);
   const [discount, setDiscount] = useState('');
   const [selectedItemId, setSelectedItemId] = useState(
@@ -137,6 +165,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     setEditingId(null);
     setIsFormOpen(false);
     setShowAdvanced(false);
+    setIsRevising(false);
     setSyncNotice(null);
     setSearch('');
     setStatusFilter('all');
@@ -147,6 +176,10 @@ export function SalesDivisionPage({ divisionTitle }) {
     setStatus(config.statuses[0]);
     setRecordDate(new Date().toISOString().slice(0, 10));
     setNotes('');
+    setAttnPerson('');
+    setClientLocation('');
+    setClientMobile('');
+    setClientEmail('');
     setLineItems([]);
     setDiscount('');
     setItemQty('1');
@@ -158,7 +191,10 @@ export function SalesDivisionPage({ divisionTitle }) {
     listDepartmentRecords('sales', divisionTitle)
       .then(async (data) => {
         if (!active) return;
-        const list = Array.isArray(data) ? data : [];
+        const list = (Array.isArray(data) ? data : []).map((rec) => ({
+          ...rec,
+          status: normalizeSalesStatus(rec.status),
+        }));
         if (
           list.length === 0 &&
           !isApiConfigured() &&
@@ -198,10 +234,19 @@ export function SalesDivisionPage({ divisionTitle }) {
   );
 
   const isPriceLocked = Boolean(
-    editingRecord &&
+    !isRevising &&
+      editingRecord &&
       (editingRecord.metadata?.quoteLocked ||
-        ['Quoted', 'Approved', 'Closed Won'].includes(editingRecord.status))
+        ['Quoted', 'Approved'].includes(editingRecord.status))
   );
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: records.length, Quoted: 0, Approved: 0, Declined: 0 };
+    for (const rec of records) {
+      if (counts[rec.status] !== undefined) counts[rec.status] += 1;
+    }
+    return counts;
+  }, [records]);
 
   const itemsSubtotal = useMemo(
     () => lineItems.reduce((sum, row) => sum + Number(row.lineTotal || 0), 0),
@@ -231,6 +276,8 @@ export function SalesDivisionPage({ divisionTitle }) {
     setEditingId(null);
     setIsFormOpen(false);
     setShowAdvanced(false);
+    setIsRevising(false);
+    setIsRevising(false);
     setTitle('');
     setCategory(config.categories[0]);
     setReferenceNo('');
@@ -238,6 +285,10 @@ export function SalesDivisionPage({ divisionTitle }) {
     setStatus(config.statuses[0]);
     setRecordDate(new Date().toISOString().slice(0, 10));
     setNotes('');
+    setAttnPerson('');
+    setClientLocation('');
+    setClientMobile('');
+    setClientEmail('');
     setLineItems([]);
     setDiscount('');
     setItemQty('1');
@@ -322,6 +373,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   function handleStartEdit(rec) {
     setEditingId(rec.id);
+    setIsRevising(false);
     setIsFormOpen(true);
     setTitle(rec.title || '');
     setCategory(rec.category || config.categories[0]);
@@ -330,6 +382,10 @@ export function SalesDivisionPage({ divisionTitle }) {
     setStatus(rec.status || config.statuses[0]);
     setRecordDate(rec.recordDate || new Date().toISOString().slice(0, 10));
     setNotes(rec.notes || '');
+    setAttnPerson(rec.metadata?.attnPerson || '');
+    setClientLocation(rec.metadata?.clientLocation || '');
+    setClientMobile(rec.metadata?.clientMobile || '');
+    setClientEmail(rec.metadata?.clientEmail || '');
     setLineItems(Array.isArray(rec.metadata?.lineItems) ? rec.metadata.lineItems : []);
     setDiscount(
       rec.metadata?.discount ? String(rec.metadata.discount) : ''
@@ -359,12 +415,18 @@ export function SalesDivisionPage({ divisionTitle }) {
       if (lineItems.length > 0) {
         normalizedMeta.lineItems = lineItems;
       }
+      if (attnPerson.trim()) normalizedMeta.attnPerson = attnPerson.trim();
+      if (clientLocation.trim()) {
+        normalizedMeta.clientLocation = clientLocation.trim();
+      }
+      if (clientMobile.trim()) normalizedMeta.clientMobile = clientMobile.trim();
+      if (clientEmail.trim()) normalizedMeta.clientEmail = clientEmail.trim();
       const disc = Math.max(0, Number(discount || 0));
       if (disc > 0) {
         normalizedMeta.discount = disc;
       }
       normalizedMeta.quoteLocked =
-        isPriceLocked || ['Quoted', 'Approved', 'Closed Won'].includes(status);
+        isPriceLocked || ['Quoted', 'Approved'].includes(status);
 
       const finalAmount = isPriceLocked
         ? Number(editingRecord?.amount ?? amount ?? 0)
@@ -405,7 +467,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  async function handleStatusChange(id, nextStatus) {
+  async function applyStatusChange(id, nextStatus) {
     const existing = records.find((item) => item.id === id);
     const defaults = STATUS_DEFAULTS[nextStatus];
     const nextMeta = existing?.metadata ? { ...existing.metadata } : {};
@@ -420,12 +482,35 @@ export function SalesDivisionPage({ divisionTitle }) {
     });
     if (updated) {
       setRecords((prev) =>
-        prev.map((item) => (item.id === id ? updated : item))
+        prev.map((item) =>
+          item.id === id
+            ? { ...updated, status: normalizeSalesStatus(updated.status) }
+            : item
+        )
       );
     }
   }
 
-  async function handleDelete(id) {
+  function handleStatusSelectChange(record, nextStatus) {
+    if (nextStatus === record.status) return;
+    if (nextStatus === 'Approved' || nextStatus === 'Declined') {
+      setPendingStatusChange({ record, nextStatus });
+      return;
+    }
+    applyStatusChange(record.id, nextStatus);
+  }
+
+  async function handleConfirmStatusChange() {
+    if (!pendingStatusChange) return;
+    const { record, nextStatus } = pendingStatusChange;
+    setPendingStatusChange(null);
+    await applyStatusChange(record.id, nextStatus);
+  }
+
+  async function handleConfirmDelete() {
+    if (!pendingDeleteRecord) return;
+    const { id } = pendingDeleteRecord;
+    setPendingDeleteRecord(null);
     await deleteDepartmentRecord('sales', id);
     if (editingId === id) resetForm();
     setRecords((prev) => prev.filter((item) => item.id !== id));
@@ -448,6 +533,20 @@ export function SalesDivisionPage({ divisionTitle }) {
     } finally {
       setSyncing(false);
     }
+  }
+
+  function handleExportSinglePdf(rec) {
+    let preparedByName = '';
+    try {
+      const currentUser = JSON.parse(
+        localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null'
+      );
+      preparedByName =
+        currentUser?.fullName || currentUser?.name || currentUser?.username || '';
+    } catch {
+      preparedByName = '';
+    }
+    exportOfficialQuotationPdf(rec, preparedByName);
   }
 
   function handleExportPdf() {
@@ -626,10 +725,32 @@ export function SalesDivisionPage({ divisionTitle }) {
             <form className="sales-form-drawer" onSubmit={handleSubmit}>
               {isPriceLocked && (
                 <div className="sales-lock-banner" role="status">
-                  <Lock size={14} aria-hidden="true" />
+                  <span className="sales-lock-banner-text">
+                    <Lock size={14} aria-hidden="true" />
+                    Quoted price is locked for standard edits.
+                  </span>
+                  <button
+                    type="button"
+                    className="dept-btn dept-btn-soft"
+                    onClick={() => {
+                      setIsRevising(true);
+                      setReferenceNo((prev) =>
+                        incrementRevisionRef(
+                          prev || editingRecord?.referenceNo || ''
+                        )
+                      );
+                    }}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" /> Revise Quote
+                  </button>
+                </div>
+              )}
+              {isRevising && (
+                <div className="sales-revise-banner" role="status">
+                  <RefreshCw size={14} aria-hidden="true" />
                   <span>
-                    Quoted price is locked — discount and items can only be set
-                    before quoting.
+                    Revision Mode ({referenceNo}) — items, discount, and pricing
+                    are unlocked.
                   </span>
                 </div>
               )}
@@ -648,7 +769,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
               <div className="dept-field">
                 <label htmlFor="sales-meta-accountName">
-                  {config.accountLabel || 'Client / Account Name'}
+                  {config.accountLabel || 'Client / Company (TO:)'}
                 </label>
                 <input
                   id="sales-meta-accountName"
@@ -660,7 +781,51 @@ export function SalesDivisionPage({ divisionTitle }) {
                       accountName: e.target.value,
                     }))
                   }
-                  placeholder="e.g. Metro Logistics Corp."
+                  placeholder="e.g. Mangelese Construction Corp."
+                />
+              </div>
+
+              <div className="dept-field">
+                <label htmlFor="salesAttn">Attention (Contact Person)</label>
+                <input
+                  id="salesAttn"
+                  type="text"
+                  value={attnPerson}
+                  onChange={(e) => setAttnPerson(e.target.value)}
+                  placeholder="e.g. Mr. Saturnino Mangaoang"
+                />
+              </div>
+
+              <div className="dept-field">
+                <label htmlFor="salesLocation">Client Location</label>
+                <input
+                  id="salesLocation"
+                  type="text"
+                  value={clientLocation}
+                  onChange={(e) => setClientLocation(e.target.value)}
+                  placeholder="e.g. Talon Singko, Las Piñas City"
+                />
+              </div>
+
+              <div className="dept-field">
+                <label htmlFor="salesMobile">Mobile No.</label>
+                <input
+                  id="salesMobile"
+                  type="text"
+                  value={clientMobile}
+                  onChange={(e) => setClientMobile(e.target.value)}
+                  placeholder="e.g. 09998829088"
+                />
+              </div>
+
+              <div className="dept-field">
+                <label htmlFor="salesEmail">Client Email</label>
+                <input
+                  id="salesEmail"
+                  type="email"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  placeholder="e.g. client@company.com"
                 />
               </div>
 
@@ -825,7 +990,8 @@ export function SalesDivisionPage({ divisionTitle }) {
                         field.key !== 'accountName' &&
                         field.key !== 'dealStage' &&
                         field.key !== 'winProbability' &&
-                        field.key !== 'channel'
+                        field.key !== 'channel' &&
+                        field.key !== 'expectedCloseDate'
                     )
                     .map((field) => (
                       <div key={field.key} className="dept-field">
@@ -926,6 +1092,25 @@ export function SalesDivisionPage({ divisionTitle }) {
           </form>
           )}
 
+          <div className="sales-status-tabs" role="tablist" aria-label="Filter deals by status">
+            {['all', ...config.statuses].map((tabKey) => {
+              const label = tabKey === 'all' ? 'All' : tabKey;
+              const count = statusCounts[tabKey] ?? 0;
+              return (
+                <button
+                  key={tabKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === tabKey}
+                  className={`sales-status-tab${statusFilter === tabKey ? ' is-active' : ''}`}
+                  onClick={() => setStatusFilter(tabKey)}
+                >
+                  {label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
           <div className="dept-toolbar">
             <input
               type="search"
@@ -933,17 +1118,6 @@ export function SalesDivisionPage({ divisionTitle }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search deal title, account, channel, or ref #..."
             />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="all">All Statuses</option>
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
             <button
               type="button"
               className="dept-btn dept-btn-soft"
@@ -980,137 +1154,314 @@ export function SalesDivisionPage({ divisionTitle }) {
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((rec) => (
-                    <tr key={rec.id}>
-                      <td>
-                        <div className="sales-deal-meta-line">
-                          <span className="sales-ref-code">
-                            {rec.referenceNo || '—'}
-                          </span>
-                          <span>•</span>
-                          <span>{rec.category}</span>
-                        </div>
-                        <strong>{rec.title}</strong>
-                        {rec.notes && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: 'var(--color-text-muted)',
-                              marginTop: 2,
-                            }}
-                          >
-                            {rec.notes}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: 'var(--color-text-muted)',
-                            display: 'grid',
-                            gap: 3,
-                          }}
-                        >
-                          {rec.metadata?.accountName && (
-                            <span>
-                              <strong>Account:</strong>{' '}
-                              {rec.metadata.accountName}
-                            </span>
-                          )}
-                          {rec.metadata?.expectedCloseDate && (
-                            <span>
-                              <strong>Close:</strong>{' '}
-                              {rec.metadata.expectedCloseDate}
-                            </span>
-                          )}
-                          {Array.isArray(rec.metadata?.lineItems) &&
-                            rec.metadata.lineItems.length > 0 && (
-                              <span>
-                                <strong>Items:</strong>{' '}
-                                {rec.metadata.lineItems
-                                  .map(
-                                    (li) =>
-                                      `${li.qty}× ${li.name} (${formatAmount(li.lineTotal)})`
-                                  )
-                                  .join(', ')}
-                              </span>
-                            )}
-                          {Number(rec.metadata?.discount || 0) > 0 && (
-                            <span>
-                              <strong>Upfront Discount:</strong> −
-                              {formatAmount(rec.metadata.discount)}
-                            </span>
-                          )}
-                          {(() => {
-                            const rowBadges =
-                              config.computeRowBadges?.(rec) || [];
-                            if (rowBadges.length === 0) return null;
-                            return (
-                              <div className="dept-inline-pills">
-                                {rowBadges.map((b) => (
-                                  <span
-                                    key={b.label}
-                                    className="dept-inline-pill"
-                                    data-tone={b.tone}
-                                  >
-                                    {b.label}
-                                  </span>
-                                ))}
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      </td>
-                      <td className="sales-nowrap">
-                        {formatAmount(rec.amount)}
-                      </td>
-                      <td className="sales-nowrap">{rec.recordDate}</td>
-                      <td>
-                        <select
-                          className="dept-status-select"
-                          data-tone={config.statusTones[rec.status] || 'neutral'}
-                          aria-label={`Status for ${rec.title}`}
-                          value={rec.status}
-                          onChange={(e) =>
-                            handleStatusChange(rec.id, e.target.value)
+                  filtered.map((rec) => {
+                    const isExpanded = expandedRecordId === rec.id;
+                    const items = Array.isArray(rec.metadata?.lineItems)
+                      ? rec.metadata.lineItems
+                      : [];
+                    return (
+                      <Fragment key={rec.id}>
+                        <tr
+                          className={`sales-row-clickable${isExpanded ? ' is-expanded' : ''}`}
+                          onClick={() =>
+                            setExpandedRecordId((prev) =>
+                              prev === rec.id ? null : rec.id
+                            )
                           }
                         >
-                          {config.statuses.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="dept-btn dept-btn-soft"
-                            onClick={() => handleStartEdit(rec)}
-                            aria-label={`Edit ${rec.title}`}
-                          >
-                            <Edit3 size={14} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="dept-btn dept-btn-danger"
-                            onClick={() => handleDelete(rec.id)}
-                            aria-label={`Delete ${rec.title}`}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                          <td>
+                            <div className="sales-deal-meta-line">
+                              <span className="sales-ref-code">
+                                {rec.referenceNo || '—'}
+                              </span>
+                              <span>•</span>
+                              <span>{rec.category}</span>
+                            </div>
+                            <strong>{rec.title}</strong>
+                            {rec.notes && (
+                              <div
+                                style={{
+                                  fontSize: 11,
+                                  color: 'var(--color-text-muted)',
+                                  marginTop: 2,
+                                }}
+                              >
+                                {rec.notes}
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: 'var(--color-text-muted)',
+                                display: 'grid',
+                                gap: 3,
+                              }}
+                            >
+                              {rec.metadata?.accountName && (
+                                <span>
+                                  <strong>Account:</strong>{' '}
+                                  {rec.metadata.accountName}
+                                </span>
+                              )}
+                              {items.length > 0 && (
+                                <span>
+                                  <strong>Items:</strong>{' '}
+                                  {items.length} item
+                                  {items.length === 1 ? '' : 's'} (click row to
+                                  view)
+                                </span>
+                              )}
+                              {Number(rec.metadata?.discount || 0) > 0 && (
+                                <span>
+                                  <strong>Upfront Discount:</strong> −
+                                  {formatAmount(rec.metadata.discount)}
+                                </span>
+                              )}
+                              {(() => {
+                                const rowBadges =
+                                  config.computeRowBadges?.(rec) || [];
+                                if (rowBadges.length === 0) return null;
+                                return (
+                                  <div className="dept-inline-pills">
+                                    {rowBadges.map((b) => (
+                                      <span
+                                        key={b.label}
+                                        className="dept-inline-pill"
+                                        data-tone={b.tone}
+                                      >
+                                        {b.label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          </td>
+                          <td className="sales-nowrap">
+                            {formatAmount(rec.amount)}
+                          </td>
+                          <td className="sales-nowrap">{rec.recordDate}</td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <select
+                              className="dept-status-select"
+                              data-tone={
+                                config.statusTones[rec.status] || 'neutral'
+                              }
+                              aria-label={`Status for ${rec.title}`}
+                              value={rec.status}
+                              onChange={(e) =>
+                                handleStatusSelectChange(rec, e.target.value)
+                              }
+                            >
+                              {config.statuses.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                className="dept-btn dept-btn-soft"
+                                onClick={() => handleStartEdit(rec)}
+                                aria-label={`Edit ${rec.title}`}
+                              >
+                                <Edit3 size={14} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                className="dept-btn dept-btn-danger"
+                                onClick={() => setPendingDeleteRecord(rec)}
+                                aria-label={`Delete ${rec.title}`}
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+
+                        {isExpanded && (
+                          <tr className="sales-expanded-row">
+                            <td colSpan={6}>
+                              <div className="sales-expanded-box">
+                                <div className="sales-expanded-meta">
+                                  <span>
+                                    <strong>Reference #:</strong>{' '}
+                                    {rec.referenceNo || '—'}
+                                  </span>
+                                  <span>
+                                    <strong>Category:</strong> {rec.category}
+                                  </span>
+                                  <span>
+                                    <strong>Client / Account:</strong>{' '}
+                                    {rec.metadata?.accountName || '—'}
+                                  </span>
+                                  <span>
+                                    <strong>Channel:</strong>{' '}
+                                    {rec.metadata?.channel ||
+                                      config.defaultChannel}
+                                  </span>
+                                  <span>
+                                    <strong>Record Date:</strong>{' '}
+                                    {rec.recordDate || '—'}
+                                  </span>
+                                  {rec.metadata?.attnPerson && (
+                                    <span>
+                                      <strong>Attention:</strong>{' '}
+                                      {rec.metadata.attnPerson}
+                                    </span>
+                                  )}
+                                  {rec.metadata?.clientMobile && (
+                                    <span>
+                                      <strong>Mobile No.:</strong>{' '}
+                                      {rec.metadata.clientMobile}
+                                    </span>
+                                  )}
+                                  {rec.metadata?.clientLocation && (
+                                    <span>
+                                      <strong>Location:</strong>{' '}
+                                      {rec.metadata.clientLocation}
+                                    </span>
+                                  )}
+                                  {rec.metadata?.clientEmail && (
+                                    <span>
+                                      <strong>Email:</strong>{' '}
+                                      {rec.metadata.clientEmail}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {items.length > 0 && (
+                                  <div className="sales-items-list">
+                                    {items.map((li) => (
+                                      <div
+                                        key={`${rec.id}-${li.id}`}
+                                        className="sales-item-row"
+                                      >
+                                        <span>
+                                          <strong>{li.qty}×</strong> {li.name} @{' '}
+                                          {formatAmount(li.unitPrice)}
+                                        </span>
+                                        <strong>
+                                          {formatAmount(li.lineTotal)}
+                                        </strong>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {rec.notes && (
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      color: 'var(--color-text-muted)',
+                                    }}
+                                  >
+                                    <strong>Notes:</strong> {rec.notes}
+                                  </div>
+                                )}
+
+                                <div className="sales-expanded-footer">
+                                  <span
+                                    style={{
+                                      fontSize: 13,
+                                      fontWeight: 700,
+                                      color: 'var(--color-text-primary)',
+                                    }}
+                                  >
+                                    Total: {formatAmount(rec.amount)}
+                                    {Number(rec.metadata?.discount || 0) > 0 &&
+                                      ` (after −${formatAmount(rec.metadata.discount)} discount)`}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="dept-btn dept-btn-primary"
+                                    onClick={() => handleExportSinglePdf(rec)}
+                                  >
+                                    <FileText size={14} aria-hidden="true" />{' '}
+                                    Export to PDF
+                                  </button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      {(pendingStatusChange || pendingDeleteRecord) &&
+        createPortal(
+          <div
+            className="sales-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="salesConfirmModalTitle"
+          >
+            <div className="sales-modal">
+              <h4 id="salesConfirmModalTitle">
+                {pendingDeleteRecord
+                  ? `Delete ${config.entityLabel}`
+                  : `Confirm ${pendingStatusChange.nextStatus} Status`}
+              </h4>
+              <p>
+                {pendingDeleteRecord ? (
+                  <>
+                    Are you sure you want to delete{' '}
+                    <strong>{pendingDeleteRecord.title}</strong>? This cannot
+                    be undone.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to mark{' '}
+                    <strong>{pendingStatusChange.record.title}</strong> as{' '}
+                    <strong>{pendingStatusChange.nextStatus}</strong>?
+                  </>
+                )}
+              </p>
+              <div className="sales-modal-actions">
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-soft"
+                  onClick={() => {
+                    setPendingStatusChange(null);
+                    setPendingDeleteRecord(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={
+                    pendingDeleteRecord
+                      ? 'dept-btn dept-btn-danger'
+                      : 'dept-btn dept-btn-primary'
+                  }
+                  onClick={
+                    pendingDeleteRecord
+                      ? handleConfirmDelete
+                      : handleConfirmStatusChange
+                  }
+                >
+                  {pendingDeleteRecord
+                    ? 'Confirm Delete'
+                    : `Confirm ${pendingStatusChange.nextStatus}`}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </DashboardView>
   );
 }
