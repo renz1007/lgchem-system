@@ -2022,3 +2022,180 @@
 .store-page.dark .st-cart-popover-price {
   color: #ff8fa3;
 }
+
+/* ==========================================================================
+   Storefront UI Enhancements
+   ========================================================================== */
+
+/* Section headings with brand accent */
+.store-page .st-section-head {
+  position: relative;
+  border-bottom-color: var(--line);
+}
+
+.store-page .st-section-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 64px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--red), #e6b94f);
+}
+
+.store-page .st-section-head h2 {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* Category tiles */
+.store-page .st-category {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 20px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.store-page .st-category .st-emoji {
+  width: 52px;
+  height: 52px;
+  margin: 0 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff0f2;
+  color: var(--red);
+  transition: background 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+.store-page .st-category:hover .st-emoji {
+  background: var(--red);
+  color: #ffffff;
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.store-page .st-category strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.store-page .st-category-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.store-page.dark .st-category .st-emoji {
+  background: #3a1a23;
+  color: #ff8fa3;
+}
+
+/* Filter pills */
+.store-page .st-toolbar button {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.store-page .st-toolbar button.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(210, 10, 46, 0.25);
+}
+
+/* Discount pill */
+.store-page .st-discount {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fff0f2;
+  border: 1px solid #f5c2cb;
+  color: var(--red);
+  font-size: 10.5px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.store-page.dark .st-discount {
+  background: #3a1a23;
+  border-color: #56303a;
+  color: #ff8fa3;
+}
+
+/* Hero side card & trust bar polish */
+.store-page .st-hero-side {
+  border-radius: 14px;
+}
+
+.store-page .st-hero-side button {
+  border-radius: 10px;
+  transition: background 160ms ease, transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.store-page .st-hero-side button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(210, 10, 46, 0.28);
+}
+
+.store-page .st-trust-item {
+  transition: transform 200ms ease;
+}
+
+.store-page .st-trust-item:hover {
+  transform: translateY(-2px);
+}
+
+/* Add-to-cart button feedback */
+.store-page .st-add {
+  border-radius: 8px;
+  font-weight: 700;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease,
+    transform 120ms ease;
+}
+
+/* Floating back-to-top button */
+.store-page .st-back-to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 900;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--red);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(143, 7, 31, 0.35);
+  animation: lgchemFadeSlideUp 220ms ease both;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.store-page .st-back-to-top:hover {
+  background: var(--red-dark);
+  transform: translateY(-3px);
+}
+
+@media (max-width: 900px) {
+  .store-page .st-categories {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .store-page .st-categories {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

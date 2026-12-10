@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowUp,
   Camera,
   Check,
   ChevronDown,
@@ -125,6 +126,14 @@ function productMatchesFilter(product, filter) {
 
 function priceNumber(product) {
   return Number(String(product?.price || '').replace(/[^0-9.]/g, '')) || 0;
+}
+
+function discountPercent(product) {
+  const current = priceNumber(product);
+  const previous =
+    Number(String(product?.old || '').replace(/[^0-9.]/g, '')) || 0;
+  if (!current || !previous || previous <= current) return 0;
+  return Math.round(((previous - current) / previous) * 100);
 }
 
 function isGmailAddress(email) {
@@ -270,6 +279,9 @@ function ProductCard({
         <div className="st-price">
           {product.price}
           {product.old && <span className="st-old">{product.old}</span>}
+          {discountPercent(product) > 0 && (
+            <span className="st-discount">-{discountPercent(product)}%</span>
+          )}
         </div>
         <div className="st-meta">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -341,6 +353,16 @@ export function StorePage() {
     loadDealCycle('promotion', PROMOTION_DURATION)
   );
   const [now, setNow] = useState(() => Date.now());
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setShowBackToTop(window.scrollY > 600);
+    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Customer auth modal state
   const [authOpen, setAuthOpen] = useState(false);
@@ -904,7 +926,15 @@ export function StorePage() {
 
       <header className="st-header">
         <div className="st-head-inner">
-          <Link className="st-brand" to="/store">
+          <Link
+            className="st-brand"
+            to="/store"
+            title="Back to top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Trading & Manufacturing Logo"
@@ -1133,6 +1163,13 @@ export function StorePage() {
                   <Icon size={24} aria-hidden="true" />
                 </span>
                 <strong>{label}</strong>
+                <small className="st-category-count">
+                  {
+                    STORE_PRODUCTS.filter((p) => productMatchesFilter(p, key))
+                      .length
+                  }{' '}
+                  items
+                </small>
               </button>
             ))}
           </div>
@@ -1731,6 +1768,18 @@ export function StorePage() {
           </div>
         );
       })()}
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="st-back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
 
       {toast && (
         <div
