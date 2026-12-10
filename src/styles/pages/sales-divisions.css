@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Sales Portal — Scoped Division Layout & Overflow Safeguards
+   ========================================================================== */
+
+.sales-division-scope,
+.sales-division-scope .dept-card,
+.sales-division-scope .dept-form-grid,
+.sales-division-scope .dept-field,
+.sales-division-scope .dept-kpi-grid,
+.sales-division-scope .dept-toolbar,
+.sales-division-scope .dept-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sales-division-scope .dept-field input,
+.sales-division-scope .dept-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.sales-division-scope .dept-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+.sales-division-scope .dept-form-actions input {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.sales-division-scope .dept-toolbar input[type='search'] {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sales-division-scope .dept-table {
+  min-width: 660px;
+}
+
+.sales-division-scope .dept-table th,
+.sales-division-scope .dept-table td {
+  vertical-align: top;
+}
+
+.sales-division-scope .sales-deal-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.sales-division-scope .sales-ref-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.sales-division-scope .sales-nowrap {
+  white-space: nowrap;
+}
+
+.sales-division-scope .sales-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sales-division-scope .sales-advanced-panel {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.sales-division-scope .sales-form-drawer {
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-tint);
+}
+
+.sales-division-scope .sales-items-box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+}
+
+.sales-division-scope .sales-items-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.sales-division-scope .sales-items-picker select {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.sales-division-scope .sales-items-picker input {
+  width: 82px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.sales-division-scope .sales-items-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sales-division-scope .sales-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.sales-division-scope .sales-item-remove {
+  border: none;
+  background: transparent;
+  color: var(--color-danger);
+  cursor: pointer;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sales-division-scope .sales-discount-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.sales-division-scope .sales-discount-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sales-division-scope .sales-discount-input input {
+  width: 110px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 12px;
+}
+
+.sales-division-scope .sales-lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
+}
+
+@media (max-width: 640px) {
+  .sales-division-scope .sales-quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
