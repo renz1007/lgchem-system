@@ -11,15 +11,15 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 1,
     brandNewWarrantyYears: 2,
     sizes: [
-      { lbs: '1.0 lbs', price: 110 },
-      { lbs: '3.0 lbs', price: 165 },
-      { lbs: '5.0 lbs', price: 275 },
-      { lbs: '10.0 lbs', price: 550 },
-      { lbs: '15.0 lbs', price: 825 },
-      { lbs: '20.0 lbs', price: 1100 },
-      { lbs: '50.0 lbs', price: 2750 },
-      { lbs: '100.0 lbs', price: 5500 },
-      { lbs: '200.0 lbs', price: 11000 },
+      { lbs: '1.0 lbs', price: 110, brandNewPrice: 650 },
+      { lbs: '3.0 lbs', price: 165, brandNewPrice: 950 },
+      { lbs: '5.0 lbs', price: 275, brandNewPrice: 1250 },
+      { lbs: '10.0 lbs', price: 550, brandNewPrice: 2450 },
+      { lbs: '15.0 lbs', price: 825, brandNewPrice: 3200 },
+      { lbs: '20.0 lbs', price: 1100, brandNewPrice: 3950 },
+      { lbs: '50.0 lbs', price: 2750, brandNewPrice: 8500 },
+      { lbs: '100.0 lbs', price: 5500, brandNewPrice: 15500 },
+      { lbs: '200.0 lbs', price: 11000, brandNewPrice: 28500 },
     ],
   },
   {
@@ -29,12 +29,12 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 1,
     brandNewWarrantyYears: 2,
     sizes: [
-      { lbs: '10.0 lbs', price: 550 },
-      { lbs: '15.0 lbs', price: 825 },
-      { lbs: '20.0 lbs', price: 1100 },
-      { lbs: '50.0 lbs', price: 2750 },
-      { lbs: '100.0 lbs', price: 5500 },
-      { lbs: '200.0 lbs', price: 11000 },
+      { lbs: '10.0 lbs', price: 550, brandNewPrice: 2850 },
+      { lbs: '15.0 lbs', price: 825, brandNewPrice: 3650 },
+      { lbs: '20.0 lbs', price: 1100, brandNewPrice: 4450 },
+      { lbs: '50.0 lbs', price: 2750, brandNewPrice: 9500 },
+      { lbs: '100.0 lbs', price: 5500, brandNewPrice: 17500 },
+      { lbs: '200.0 lbs', price: 11000, brandNewPrice: 31500 },
     ],
   },
   {
@@ -44,10 +44,10 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 2,
     brandNewWarrantyYears: 5,
     sizes: [
-      { lbs: '3.0 lbs', price: 1650 },
-      { lbs: '5.0 lbs', price: 2750 },
-      { lbs: '10.0 lbs', price: 5500 },
-      { lbs: '20.0 lbs', price: 11000 },
+      { lbs: '3.0 lbs', price: 1650, brandNewPrice: 3650 },
+      { lbs: '5.0 lbs', price: 2750, brandNewPrice: 4800 },
+      { lbs: '10.0 lbs', price: 5500, brandNewPrice: 7500 },
+      { lbs: '20.0 lbs', price: 11000, brandNewPrice: 14200 },
     ],
   },
   {
@@ -57,8 +57,8 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 2,
     brandNewWarrantyYears: 5,
     sizes: [
-      { lbs: '10.0 lbs', price: 6600 },
-      { lbs: '20.0 lbs', price: 13200 },
+      { lbs: '10.0 lbs', price: 6600, brandNewPrice: 8800 },
+      { lbs: '20.0 lbs', price: 13200, brandNewPrice: 16500 },
     ],
   },
   {
@@ -68,8 +68,8 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 2,
     brandNewWarrantyYears: 5,
     sizes: [
-      { lbs: '10.0 lbs', price: 6600 },
-      { lbs: '20.0 lbs', price: 13200 },
+      { lbs: '10.0 lbs', price: 6600, brandNewPrice: 8800 },
+      { lbs: '20.0 lbs', price: 13200, brandNewPrice: 16500 },
     ],
   },
   {
@@ -79,14 +79,14 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 2,
     brandNewWarrantyYears: 5,
     sizes: [
-      { lbs: '3.0 lbs', price: 1650 },
-      { lbs: '5.0 lbs', price: 2750 },
-      { lbs: '10.0 lbs', price: 5500 },
-      { lbs: '15.0 lbs', price: 8250 },
-      { lbs: '20.0 lbs', price: 11000 },
-      { lbs: '50.0 lbs', price: 27500 },
-      { lbs: '100.0 lbs', price: 55000 },
-      { lbs: '200.0 lbs', price: 110000 },
+      { lbs: '3.0 lbs', price: 1650, brandNewPrice: 3950 },
+      { lbs: '5.0 lbs', price: 2750, brandNewPrice: 5200 },
+      { lbs: '10.0 lbs', price: 5500, brandNewPrice: 8200 },
+      { lbs: '15.0 lbs', price: 8250, brandNewPrice: 11500 },
+      { lbs: '20.0 lbs', price: 11000, brandNewPrice: 14800 },
+      { lbs: '50.0 lbs', price: 27500, brandNewPrice: 34500 },
+      { lbs: '100.0 lbs', price: 55000, brandNewPrice: 66000 },
+      { lbs: '200.0 lbs', price: 110000, brandNewPrice: 128000 },
     ],
   },
   {
@@ -96,12 +96,12 @@ export const REFILLING_PRICELIST = [
     refilledWarrantyYears: 1,
     brandNewWarrantyYears: 1,
     sizes: [
-      { lbs: '5.0 lbs', price: 275 },
-      { lbs: '10.0 lbs', price: 550 },
-      { lbs: '15.0 lbs', price: 825 },
-      { lbs: '20.0 lbs', price: 1100 },
-      { lbs: '50.0 lbs', price: 2750 },
-      { lbs: '100.0 lbs', price: 5500 },
+      { lbs: '5.0 lbs', price: 275, brandNewPrice: 2480 },
+      { lbs: '10.0 lbs', price: 550, brandNewPrice: 3650 },
+      { lbs: '15.0 lbs', price: 825, brandNewPrice: 4850 },
+      { lbs: '20.0 lbs', price: 1100, brandNewPrice: 5950 },
+      { lbs: '50.0 lbs', price: 2750, brandNewPrice: 12500 },
+      { lbs: '100.0 lbs', price: 5500, brandNewPrice: 22500 },
     ],
   },
 ];
@@ -150,5 +150,17 @@ export function getRefillingRate(typeId, sizeLbs) {
     type: typeObj,
     size: sizeObj,
     unitPrice: sizeObj.price,
+  };
+}
+
+export function getBrandNewRate(typeId, sizeLbs) {
+  const typeObj =
+    REFILLING_PRICELIST.find((t) => t.id === typeId) || REFILLING_PRICELIST[0];
+  const sizeObj =
+    typeObj.sizes.find((s) => s.lbs === sizeLbs) || typeObj.sizes[0];
+  return {
+    type: typeObj,
+    size: sizeObj,
+    unitPrice: sizeObj.brandNewPrice || sizeObj.price * 2,
   };
 }

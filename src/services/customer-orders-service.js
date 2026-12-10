@@ -49,7 +49,13 @@ export function computeOrderWarrantySummary(items = [], baseDate = new Date(), c
   };
 }
 
-const SEED_VERSION = 2;
+const SEED_VERSION = 6;
+
+const daysAgoIso = (days) =>
+  new Date(Date.now() - 86400000 * days).toISOString().slice(0, 10);
+
+const daysAgoWarrantyIso = (days, years) =>
+  addYearsIso(new Date(Date.now() - 86400000 * days), years);
 
 const SEED_ORDERS = [
   {
@@ -97,6 +103,178 @@ const SEED_ORDERS = [
     warrantyLabel: '5y (Brand New)',
     serviceRequest: null,
   },
+  {
+    id: 'ord-seed-3',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1076',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '10.0 lbs HCFC-123 Ceiling Mounted',
+        qty: 2,
+        price: 8800,
+      },
+    ],
+    total: 17600,
+    status: 'Delivered',
+    orderDate: daysAgoIso(21),
+    warrantyUntil: daysAgoWarrantyIso(21, 5),
+    warrantyLabel: '5y (Brand New)',
+    serviceRequest: {
+      ticketId: 'INS-202631',
+      type: 'Installation & Setup',
+      division: 'Installation & Upgrades',
+      status: 'Open',
+      requestedAt: daysAgoIso(19),
+    },
+  },
+  {
+    id: 'ord-seed-4',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'RFL-2026-1064',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '10.0 lbs Dry Chemical (Mono Ammonium Phosphate) (Refilling)',
+        qty: 4,
+        price: 550,
+      },
+    ],
+    total: 2200,
+    status: 'Processing',
+    orderDate: daysAgoIso(1),
+    warrantyUntil: daysAgoWarrantyIso(1, 1),
+    warrantyLabel: '1y (Refilled)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-5',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1051',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '15.0 lbs CO₂ (Carbon Dioxide)',
+        qty: 2,
+        price: 4850,
+      },
+    ],
+    total: 9700,
+    status: 'Delivered',
+    orderDate: daysAgoIso(45),
+    warrantyUntil: daysAgoWarrantyIso(45, 1),
+    warrantyLabel: '1y (Brand New)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-6',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'RFL-2026-1038',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '10.0 lbs HCFC-123 (Dichlorotrifluoroethane) (Refilling)',
+        qty: 2,
+        price: 5500,
+      },
+    ],
+    total: 11000,
+    status: 'Delivered',
+    orderDate: daysAgoIso(58),
+    warrantyUntil: daysAgoWarrantyIso(58, 2),
+    warrantyLabel: '2y (Refilled)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-7',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1029',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '20.0 lbs HCFC-123 Therman Type',
+        qty: 1,
+        price: 16500,
+      },
+    ],
+    total: 16500,
+    status: 'Delivered',
+    orderDate: daysAgoIso(74),
+    warrantyUntil: daysAgoWarrantyIso(74, 5),
+    warrantyLabel: '5y (Brand New)',
+    serviceRequest: {
+      ticketId: 'ONB-202618',
+      type: 'Onboarding & Training',
+      division: 'Onboarding & Training',
+      status: 'Resolved',
+      requestedAt: daysAgoIso(70),
+    },
+  },
+  {
+    id: 'ord-seed-8',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1017',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '20.0 lbs AFFF (Aqueous Film Forming Foam)',
+        qty: 3,
+        price: 4450,
+      },
+    ],
+    total: 13350,
+    status: 'Delivered',
+    orderDate: daysAgoIso(92),
+    warrantyUntil: daysAgoWarrantyIso(92, 2),
+    warrantyLabel: '2y (Brand New)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-9',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'RFL-2026-1009',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '10.0 lbs HFC-236fa (Hexafluoropropane) (Refilling)',
+        qty: 2,
+        price: 5500,
+      },
+    ],
+    total: 11000,
+    status: 'Delivered',
+    orderDate: daysAgoIso(110),
+    warrantyUntil: daysAgoWarrantyIso(110, 2),
+    warrantyLabel: '2y (Refilled)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-10',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-0994',
+    customerKey: 'customer',
+    customerName: 'LGChem Demo Customer',
+    items: [
+      {
+        name: '5.0 lbs Dry Chemical (Mono Ammonium Phosphate)',
+        qty: 6,
+        price: 1250,
+      },
+    ],
+    total: 7500,
+    status: 'Delivered',
+    orderDate: daysAgoIso(135),
+    warrantyUntil: daysAgoWarrantyIso(135, 2),
+    warrantyLabel: '2y (Brand New)',
+    serviceRequest: null,
+  },
 ];
 
 function readOrders() {
@@ -113,7 +291,16 @@ function readOrders() {
     if (!Array.isArray(parsed)) return [];
 
     let migrated = false;
-    const updated = parsed.map((order) => {
+    const seedIds = new Set(SEED_ORDERS.map((s) => s.id));
+    const filtered = parsed.filter((order) => {
+      if (String(order?.id || '').startsWith('ord-seed-') && !seedIds.has(order.id)) {
+        migrated = true;
+        return false;
+      }
+      return true;
+    });
+
+    const updated = filtered.map((order) => {
       const freshSeed = SEED_ORDERS.find((s) => s.id === order.id);
       if (freshSeed && order.seedVersion !== SEED_VERSION) {
         migrated = true;
@@ -125,6 +312,14 @@ function readOrders() {
       }
       return order;
     });
+
+    const existingIds = new Set(updated.map((o) => o.id));
+    for (const seed of SEED_ORDERS) {
+      if (!existingIds.has(seed.id)) {
+        updated.push(seed);
+        migrated = true;
+      }
+    }
 
     if (migrated) {
       localStorage.setItem(STORAGE_KEYS.CUSTOMER_ORDERS, JSON.stringify(updated));
@@ -320,4 +515,78 @@ export async function requestOrderFollowUp({
   });
 
   return next.find((item) => item.id === order.id) || null;
+}
+
+export async function createStandaloneRefillTicket({
+  customer,
+  itemName,
+  qty,
+  total,
+  notes,
+}) {
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const refSuffix = String(Date.now()).slice(-6);
+  const referenceNo = `RFL-${now.getFullYear()}-${refSuffix}`;
+  const customerName =
+    customer?.name || customer?.username || 'LGChem Customer';
+
+  const { warrantyUntil, warrantyLabel } = computeOrderWarrantySummary(
+    [{ name: itemName, qty }],
+    now,
+    'refilled'
+  );
+
+  const entry = {
+    id: `rfl-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+    referenceNo,
+    customerKey: resolveCustomerKey(customer),
+    customerName,
+    items: [
+      {
+        name: itemName,
+        qty: Number(qty || 1),
+        price: Number(qty || 1) > 0 ? Number(total || 0) / Number(qty || 1) : 0,
+      },
+    ],
+    total: Number(total || 0),
+    status: 'Service Requested',
+    orderDate: today,
+    warrantyUntil,
+    warrantyLabel,
+    serviceRequest: {
+      type: 'Refilling & Recharging',
+      notes: String(notes || '').trim(),
+      requestedAt: today,
+    },
+  };
+
+  const all = readOrders();
+  writeOrders([entry, ...all]);
+
+  const slaDate = new Date();
+  slaDate.setDate(slaDate.getDate() + 3);
+  const slaDueDate = slaDate.toISOString().slice(0, 10);
+
+  await createDepartmentRecord('after-sales', {
+    division: 'Repairs & Maintenance',
+    title: `${customerName} — Refilling & Recharging (${referenceNo})`,
+    category: 'Refilling & Recharging',
+    referenceNo: `RPL-${refSuffix}`,
+    amount: Number(total || 0),
+    status: 'Open',
+    recordDate: today,
+    notes:
+      String(notes || '').trim() ||
+      `Direct refilling request for ${qty}× ${itemName}`,
+    metadata: {
+      customerName,
+      orderRef: referenceNo,
+      priority: 'High',
+      slaDueDate,
+      assignedTech: 'Unassigned (Refilling Queue)',
+    },
+  });
+
+  return entry;
 }
