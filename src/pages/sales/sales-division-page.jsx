@@ -87,6 +87,8 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -169,6 +171,8 @@ export function SalesDivisionPage({ divisionTitle }) {
     setSyncNotice(null);
     setSearch('');
     setStatusFilter('all');
+    setDateFrom('');
+    setDateTo('');
     setTitle('');
     setCategory(config.categories[0]);
     setReferenceNo('');
@@ -268,9 +272,12 @@ export function SalesDivisionPage({ divisionTitle }) {
         metaValues.includes(q);
       const matchesStatus =
         statusFilter === 'all' || rec.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      const recDate = String(rec.recordDate || '').slice(0, 10);
+      const matchesDateFrom = !dateFrom || (recDate && recDate >= dateFrom);
+      const matchesDateTo = !dateTo || (recDate && recDate <= dateTo);
+      return matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo;
     });
-  }, [records, search, statusFilter]);
+  }, [records, search, statusFilter, dateFrom, dateTo]);
 
   function resetForm() {
     setEditingId(null);
@@ -1118,6 +1125,36 @@ export function SalesDivisionPage({ divisionTitle }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search deal title, account, channel, or ref #..."
             />
+            <label className="sales-date-filter">
+              <span>From</span>
+              <input
+                aria-label="Filter from date"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+              />
+            </label>
+            <label className="sales-date-filter">
+              <span>To</span>
+              <input
+                aria-label="Filter to date"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+              />
+            </label>
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                className="dept-btn dept-btn-soft"
+                onClick={() => {
+                  setDateFrom('');
+                  setDateTo('');
+                }}
+              >
+                <X size={13} aria-hidden="true" /> Clear Dates
+              </button>
+            )}
             <button
               type="button"
               className="dept-btn dept-btn-soft"

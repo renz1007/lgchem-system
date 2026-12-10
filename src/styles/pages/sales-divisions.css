@@ -47,6 +47,19 @@
   min-width: 0;
 }
 
+.sales-division-scope .sales-date-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.sales-division-scope .sales-date-filter input[type='date'] {
+  width: auto;
+  min-width: 130px;
+}
+
 .sales-division-scope .dept-table {
   min-width: 660px;
 }
