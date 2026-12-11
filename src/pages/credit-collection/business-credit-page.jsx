@@ -18,8 +18,10 @@ import { DashboardView } from '@/pages/shared/dashboard-view';
 import {
   BUSINESS_CREDIT_CONFIG,
   RISK_RATINGS,
+  RISK_TONES,
   computeUtilizationPercent,
   formatPhp,
+  getSuggestedRiskRating,
   getUtilizationTone,
 } from '@/config/credit-collection-config';
 import {
@@ -138,6 +140,7 @@ export function BusinessCreditPage({ divisionTitle }) {
   const [creditLimit, setCreditLimit] = useState('');
   const [utilizedAmount, setUtilizedAmount] = useState('');
   const [riskRating, setRiskRating] = useState(RISK_RATINGS[0]);
+  const [riskManuallySet, setRiskManuallySet] = useState(false);
   const [status, setStatus] = useState(config.statuses[0]);
   const [dueDate, setDueDate] = useState('');
   const [lastFollowUp, setLastFollowUp] = useState(() =>
@@ -146,6 +149,7 @@ export function BusinessCreditPage({ divisionTitle }) {
   const [notes, setNotes] = useState('');
 
   const seededDivisionsRef = useRef(new Set());
+  const formPanelRef = useRef(null);
   const clientInputRef = useRef(null);
 
   useEffect(() => {
@@ -164,6 +168,7 @@ export function BusinessCreditPage({ divisionTitle }) {
     setCreditLimit('');
     setUtilizedAmount('');
     setRiskRating(RISK_RATINGS[0]);
+    setRiskManuallySet(false);
     setStatus(config.statuses[0]);
     setDueDate('');
     setLastFollowUp(new Date().toISOString().slice(0, 10));
@@ -173,7 +178,14 @@ export function BusinessCreditPage({ divisionTitle }) {
   useEffect(() => {
     if (!isFormOpen) return undefined;
     const timer = window.setTimeout(() => {
-      clientInputRef.current?.focus();
+      const prefersReduced = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      formPanelRef.current?.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      clientInputRef.current?.focus({ preventScroll: true });
     }, 30);
 
     function handleKeyDown(event) {
@@ -187,7 +199,7 @@ export function BusinessCreditPage({ divisionTitle }) {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isFormOpen]);
+  }, [isFormOpen, editingId]);
 
   useEffect(() => {
     let active = true;
@@ -251,14 +263,29 @@ export function BusinessCreditPage({ divisionTitle }) {
     const limit = Number(creditLimit || 0);
     const utilized = Number(utilizedAmount || 0);
     const utilPct = computeUtilizationPercent(limit, utilized);
+    const suggestedRisk = getSuggestedRiskRating(limit, utilized);
+    const riskRank = (r) => RISK_RATINGS.indexOf(r);
+    const hasUnderRatedRisk =
+      (creditLimit !== '' || utilizedAmount !== '') &&
+      riskRank(riskRating) < riskRank(suggestedRisk);
+
     return {
       limit,
       utilized,
       available: limit - utilized,
       utilPct,
       tone: getUtilizationTone(utilPct),
+      suggestedRisk,
+      suggestedTone: RISK_TONES[suggestedRisk] || 'info',
+      hasUnderRatedRisk,
     };
-  }, [creditLimit, utilizedAmount]);
+  }, [creditLimit, utilizedAmount, riskRating]);
+
+  useEffect(() => {
+    if (riskManuallySet) return;
+    if (creditLimit === '' && utilizedAmount === '') return;
+    setRiskRating(getSuggestedRiskRating(creditLimit, utilizedAmount));
+  }, [creditLimit, utilizedAmount, riskManuallySet]);
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
@@ -331,6 +358,25 @@ export function BusinessCreditPage({ divisionTitle }) {
     });
   }, [records, search, statusFilter, riskFilter, utilChip, sortBy]);
 
+  const filteredSummary = useMemo(() => {
+    const totalLimit = filtered.reduce(
+      (sum, rec) => sum + Number(rec.metadata?.creditLimit || 0),
+      0
+    );
+    const totalUtilized = filtered.reduce(
+      (sum, rec) =>
+        sum + Number(rec.metadata?.utilizedAmount ?? rec.amount ?? 0),
+      0
+    );
+    const utilPct = computeUtilizationPercent(totalLimit, totalUtilized);
+    return {
+      totalLimit,
+      totalUtilized,
+      utilPct,
+      tone: getUtilizationTone(utilPct),
+    };
+  }, [filtered]);
+
   function clearAllFilters() {
     setSearch('');
     setStatusFilter('all');
@@ -347,6 +393,7 @@ export function BusinessCreditPage({ divisionTitle }) {
     setCreditLimit('');
     setUtilizedAmount('');
     setRiskRating(RISK_RATINGS[0]);
+    setRiskManuallySet(false);
     setStatus(config.statuses[0]);
     setDueDate('');
     setLastFollowUp(new Date().toISOString().slice(0, 10));
@@ -383,6 +430,7 @@ export function BusinessCreditPage({ divisionTitle }) {
     setRiskRating(
       RISK_RATINGS.includes(rec.category) ? rec.category : RISK_RATINGS[0]
     );
+    setRiskManuallySet(true);
     setStatus(rec.status || config.statuses[0]);
     setDueDate(rec.metadata?.dueDate || '');
     setLastFollowUp(
@@ -659,7 +707,11 @@ export function BusinessCreditPage({ divisionTitle }) {
           </div>
 
           {isFormOpen && (
-            <div id="businessCreditFormPanel" className="cc-form-panel">
+            <div
+              ref={formPanelRef}
+              id="businessCreditFormPanel"
+              className="cc-form-panel"
+            >
               <div className="cc-form-panel-header">
                 <h4>
                   {editingId
@@ -766,7 +818,11 @@ export function BusinessCreditPage({ divisionTitle }) {
                     <select
                       id="ccRisk"
                       value={riskRating}
-                      onChange={(e) => setRiskRating(e.target.value)}
+                      onChange={(e) => {
+                        setRiskRating(e.target.value);
+                        setRiskManuallySet(true);
+                      }}
+                      aria-describedby="ccRiskHint"
                     >
                       {RISK_RATINGS.map((rating) => (
                         <option key={rating} value={rating}>
@@ -774,6 +830,9 @@ export function BusinessCreditPage({ divisionTitle }) {
                         </option>
                       ))}
                     </select>
+                    <span id="ccRiskHint" className="cc-field-hint">
+                      Auto-suggested from utilization % (override anytime).
+                    </span>
                   </div>
 
                   <div className="dept-field">
@@ -853,6 +912,24 @@ export function BusinessCreditPage({ divisionTitle }) {
                         ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
                         : `Available: ${formatPhp(livePreview.available)}`}
                     </span>
+                    <span
+                      className="dept-inline-pill"
+                      data-tone={livePreview.suggestedTone}
+                    >
+                      Suggested Risk: {livePreview.suggestedRisk}
+                    </span>
+                    {livePreview.hasUnderRatedRisk && (
+                      <button
+                        type="button"
+                        className="cc-inline-action"
+                        onClick={() => {
+                          setRiskRating(livePreview.suggestedRisk);
+                          setRiskManuallySet(false);
+                        }}
+                      >
+                        Apply {livePreview.suggestedRisk}
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -994,7 +1071,7 @@ export function BusinessCreditPage({ divisionTitle }) {
             </button>
           </div>
 
-          <div className="dept-table-wrap">
+          <div className="dept-table-wrap cc-table-scroll">
             <table className="dept-table">
               <caption className="cc-sr-only">
                 {config.title} credit assessment records
@@ -1146,42 +1223,38 @@ export function BusinessCreditPage({ divisionTitle }) {
                               <div className="cc-confirm-delete">
                                 <button
                                   type="button"
-                                  className="dept-btn dept-btn-danger cc-icon-btn"
+                                  className="dept-btn dept-btn-danger cc-action-btn"
                                   onClick={() => handleConfirmDelete(rec)}
-                                  title="Confirm delete"
                                   aria-label={`Confirm delete ${rec.metadata?.clientName || rec.title}`}
                                 >
-                                  <Check size={14} aria-hidden="true" />
+                                  <Check size={13} aria-hidden="true" /> Confirm
                                 </button>
                                 <button
                                   type="button"
-                                  className="dept-btn dept-btn-soft cc-icon-btn"
+                                  className="dept-btn dept-btn-soft cc-action-btn"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  title="Cancel delete"
                                   aria-label="Cancel delete"
                                 >
-                                  <X size={14} aria-hidden="true" />
+                                  Cancel
                                 </button>
                               </div>
                             ) : (
                               <>
                                 <button
                                   type="button"
-                                  className="dept-btn dept-btn-soft cc-icon-btn"
+                                  className="dept-btn dept-btn-soft cc-action-btn"
                                   onClick={() => handleStartEdit(rec)}
-                                  title="Edit credit facility"
                                   aria-label={`Edit ${rec.metadata?.clientName || rec.title}`}
                                 >
-                                  <Edit3 size={14} aria-hidden="true" />
+                                  <Edit3 size={13} aria-hidden="true" /> Edit
                                 </button>
                                 <button
                                   type="button"
-                                  className="dept-btn dept-btn-danger cc-icon-btn"
+                                  className="dept-btn dept-btn-danger cc-action-btn"
                                   onClick={() => setConfirmDeleteId(rec.id)}
-                                  title="Delete credit facility"
                                   aria-label={`Delete ${rec.metadata?.clientName || rec.title}`}
                                 >
-                                  <Trash2 size={14} aria-hidden="true" />
+                                  <Trash2 size={13} aria-hidden="true" /> Delete
                                 </button>
                               </>
                             )}
@@ -1192,6 +1265,40 @@ export function BusinessCreditPage({ divisionTitle }) {
                   })
                 )}
               </tbody>
+              {filtered.length > 0 && (
+                <tfoot>
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="cc-tfoot-bar">
+                        <span>
+                          Filtered Total ({filtered.length} account
+                          {filtered.length === 1 ? '' : 's'})
+                        </span>
+                        <div className="cc-tfoot-metrics">
+                          <span className="cc-tfoot-metric">
+                            Limit:{' '}
+                            <strong className="cc-num">
+                              {formatPhp(filteredSummary.totalLimit)}
+                            </strong>
+                          </span>
+                          <span className="cc-tfoot-metric">
+                            Utilized:{' '}
+                            <strong className="cc-num">
+                              {formatPhp(filteredSummary.totalUtilized)}
+                            </strong>
+                          </span>
+                          <span
+                            className="dept-inline-pill cc-num"
+                            data-tone={filteredSummary.tone}
+                          >
+                            Filtered Util: {filteredSummary.utilPct.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         </section>

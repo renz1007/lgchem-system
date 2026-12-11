@@ -32,6 +32,21 @@ export function getUtilizationTone(percent) {
   return 'success';
 }
 
+/**
+ * Suggest a Risk Rating based on utilization % (US-2.5).
+ *   > 100% -> Critical Risk
+ *   >  85% -> High Risk
+ *   >  60% -> Medium Risk
+ *   <= 60% -> Low Risk
+ */
+export function getSuggestedRiskRating(creditLimit, utilizedAmount) {
+  const pct = computeUtilizationPercent(creditLimit, utilizedAmount);
+  if (pct > 100) return 'Critical Risk';
+  if (pct > 85) return 'High Risk';
+  if (pct > 60) return 'Medium Risk';
+  return 'Low Risk';
+}
+
 export const RISK_RATINGS = Object.freeze([
   'Low Risk',
   'Medium Risk',
@@ -453,6 +468,37 @@ export const AGING_BUCKETS = Object.freeze([
   'Past Due (61–90 Days)',
   'Past Due (90+ Days)',
 ]);
+
+export const COLLECTION_STAGE_ORDER = Object.freeze([
+  'Preventive & Pre-Due Follow-Up',
+  'Soft & Early-Stage Collections',
+  'Hard & Late-Stage Collections',
+  'Third-Party & Agency & Legal Collections',
+]);
+
+export const COLLECTION_STAGE_PATHS = Object.freeze({
+  'Preventive & Pre-Due Follow-Up':
+    '/credit-collection/collection-stages/preventive-pre-due',
+  'Soft & Early-Stage Collections':
+    '/credit-collection/collection-stages/soft-early-stage',
+  'Hard & Late-Stage Collections':
+    '/credit-collection/collection-stages/hard-late-stage',
+  'Third-Party & Agency & Legal Collections':
+    '/credit-collection/collection-stages/third-party-legal',
+});
+
+export function getNextCollectionStage(divisionTitle) {
+  const idx = COLLECTION_STAGE_ORDER.indexOf(divisionTitle);
+  if (idx < 0 || idx >= COLLECTION_STAGE_ORDER.length - 1) return null;
+  return COLLECTION_STAGE_ORDER[idx + 1];
+}
+
+export function getTargetCollectionStageForDpd(dpd) {
+  if (dpd === null || dpd <= 0) return COLLECTION_STAGE_ORDER[0];
+  if (dpd <= 30) return COLLECTION_STAGE_ORDER[1];
+  if (dpd <= 90) return COLLECTION_STAGE_ORDER[2];
+  return COLLECTION_STAGE_ORDER[3];
+}
 
 /**
  * Compute integer Days Past Due from an ISO due date (YYYY-MM-DD).
