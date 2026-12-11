@@ -1,14 +1,20 @@
+import { lazy } from 'react';
 import { Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
   DepartmentDashboardPage,
-  DivisionDashboardView,
   DocumentsView,
   ProfileView,
 } from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+
+const SalesDivisionPage = lazy(() =>
+  import('@/pages/sales/sales-division-page').then((m) => ({
+    default: m.SalesDivisionPage,
+  }))
+);
 
 export function renderSalesRoutes() {
   const portal = PORTALS.sales;
@@ -44,14 +50,7 @@ export function renderSalesRoutes() {
           <Route
             key={item.path}
             path={item.path.slice(prefix.length)}
-            element={
-              <DivisionDashboardView
-                portalName={portal.name}
-                portalBasePath={portal.basePath}
-                groupTitle={group.title}
-                divisionTitle={item.label}
-              />
-            }
+            element={<SalesDivisionPage divisionTitle={item.label} />}
           />
         ))
       )}
