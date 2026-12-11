@@ -10,7 +10,14 @@ import {
   ProfileView,
 } from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+import { OPERATIONAL_ACCOUNTING_CONFIG } from '@/config/operational-accounting-config';
 import { SPECIALIZED_ACCOUNTING_CONFIG } from '@/config/specialized-accounting-config';
+
+const OperationalAccountingPage = lazy(() =>
+  import('@/pages/accounting/operational-accounting-page').then((m) => ({
+    default: m.OperationalAccountingPage,
+  }))
+);
 
 const SpecializedAccountingPage = lazy(() =>
   import('@/pages/accounting/specialized-accounting-page').then((m) => ({
@@ -58,6 +65,9 @@ export function renderAccountingRoutes() {
           const isSpecialized = Boolean(
             SPECIALIZED_ACCOUNTING_CONFIG[item.label]
           );
+          const isOperational = Boolean(
+            OPERATIONAL_ACCOUNTING_CONFIG[item.label]
+          );
           return (
             <Route
               key={item.path}
@@ -65,6 +75,8 @@ export function renderAccountingRoutes() {
               element={
                 isSpecialized ? (
                   <SpecializedAccountingPage divisionTitle={item.label} />
+                ) : isOperational ? (
+                  <OperationalAccountingPage divisionTitle={item.label} />
                 ) : (
                   <DivisionDashboardView
                     portalName={portal.name}

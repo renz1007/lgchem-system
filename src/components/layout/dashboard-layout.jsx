@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { getPortalConfig } from '@/config/portal-config';
 import { useTheme } from '@/hooks/use-theme';
 import { RequireRole } from '@/components/auth/require-role';
+import { LoadingScreen } from '@/components/common/loading-screen';
 import { Topbar } from './topbar';
 import { Sidebar } from './sidebar';
 import { Footer } from './footer';
@@ -95,7 +96,16 @@ export function DashboardLayout({ portalKey }) {
       />
 
       <main className={`main${!isMobile && isCollapsed ? ' expanded' : ''}`}>
-        <Outlet />
+        <Suspense
+          fallback={
+            <LoadingScreen
+              variant="inline"
+              label={`Loading ${portalConfig.name}...`}
+            />
+          }
+        >
+          <Outlet />
+        </Suspense>
         <Footer />
       </main>
     </RequireRole>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Camera,
+  ArrowUp,
   Check,
+  ChevronDown,
   Flame,
   FlameKindling,
   Gift,
-  HardHat,
   Heart,
   Mail,
   Moon,
@@ -18,7 +18,9 @@ import {
   Star,
   Sun,
   Truck,
+  User,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
@@ -29,6 +31,10 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import {
+  computeWarrantyYears,
+  createCustomerOrder,
+} from '@/services/customer-orders-service';
 import '@/styles/pages/store.css';
 
 const DEAL_COUNT = 5;
@@ -42,8 +48,6 @@ const DEAL_KEYS = {
 const CATEGORIES = [
   { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
   { key: 'Suppression', Icon: FlameKindling, label: 'Fire Suppression' },
-  { key: 'CCTV', Icon: Camera, label: 'CCTV' },
-  { key: 'Safety & PPE', Icon: HardHat, label: 'Safety & PPE' },
   { key: 'Services', Icon: Wrench, label: 'Refilling & Services' },
 ];
 
@@ -51,8 +55,6 @@ const FILTERS = [
   'All',
   'Extinguishers',
   'Suppression',
-  'CCTV',
-  'Safety & PPE',
   'Services',
 ];
 
@@ -78,6 +80,7 @@ function loadDealCycle(type, duration) {
     !cycle ||
     !Array.isArray(cycle.indexes) ||
     !cycle.indexes.length ||
+    cycle.indexes.some((idx) => !STORE_PRODUCTS[idx]) ||
     !Number.isFinite(cycle.endsAt) ||
     cycle.endsAt <= now
   ) {
@@ -110,14 +113,20 @@ function productMatchesFilter(product, filter) {
       /suppression|sprinkler/i.test(product.name)
     );
   }
-  if (filter === 'CCTV') return /cctv/i.test(product.cat);
-  if (filter === 'Safety & PPE') return /safety|ppe/i.test(product.cat);
   if (filter === 'Services') return /service|refill/i.test(product.cat);
   return product.cat === filter;
 }
 
 function priceNumber(product) {
   return Number(String(product?.price || '').replace(/[^0-9.]/g, '')) || 0;
+}
+
+function discountPercent(product) {
+  const current = priceNumber(product);
+  const previous =
+    Number(String(product?.old || '').replace(/[^0-9.]/g, '')) || 0;
+  if (!current || !previous || previous <= current) return 0;
+  return Math.round(((previous - current) / previous) * 100);
 }
 
 function isGmailAddress(email) {
@@ -137,9 +146,19 @@ function loadCustomerAccounts() {
 
 function loadCustomerSession() {
   try {
-    return JSON.parse(
+    const stored = JSON.parse(
       localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
     );
+    if (stored) return stored;
+    const current = getCurrentUser();
+    if (current && normalizeRole(current.role) === 'customer') {
+      return {
+        name: current.name || current.username,
+        username: current.username,
+        email: current.email || '',
+      };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -173,6 +192,7 @@ function ProductCard({
   isLiked = false,
   onToggleWishlist,
   onAddToCart,
+  onViewProduct,
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -183,9 +203,26 @@ function ProductCard({
     window.setTimeout(() => setJustAdded(false), 900);
   }
 
+  const warrantyYears = computeWarrantyYears(product.name, 'brand-new');
+  const briefDesc =
+    product.desc ||
+    `LGChem ${product.cat} solution engineered for reliable commercial and industrial fire safety.`;
+
   return (
     <article className="st-product">
-      <div className="st-product-art">
+      <div
+        className="st-product-art st-product-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={`View details for ${product.name}`}
+        onClick={() => onViewProduct?.(index)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onViewProduct?.(index);
+          }
+        }}
+      >
         <span className="st-product-fallback" aria-hidden="true">
           <Package size={42} />
         </span>
@@ -198,6 +235,13 @@ function ProductCard({
             onError={() => setImgFailed(true)}
           />
         )}
+        <div className="st-product-hover-detail" aria-hidden="true">
+          <span className="st-hover-badge">
+            {product.cat} · {warrantyYears}y Warranty
+          </span>
+          <p>{briefDesc}</p>
+          <span className="st-hover-cta">Click for Quick View →</span>
+        </div>
         {badge && <span className="st-tag">{badge}</span>}
         {showWishlist && (
           <button
@@ -205,7 +249,10 @@ function ProductCard({
             type="button"
             aria-label={`${isLiked ? 'Remove' : 'Add'} ${product.name} ${isLiked ? 'from' : 'to'} wishlist`}
             aria-pressed={isLiked}
-            onClick={() => onToggleWishlist(index)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(index);
+            }}
           >
             <Heart
               size={16}
@@ -216,10 +263,18 @@ function ProductCard({
         )}
       </div>
       <div className="st-product-info">
-        <div className="st-product-name">{product.name}</div>
+        <div
+          className="st-product-name st-product-clickable"
+          onClick={() => onViewProduct?.(index)}
+        >
+          {product.name}
+        </div>
         <div className="st-price">
           {product.price}
           {product.old && <span className="st-old">{product.old}</span>}
+          {discountPercent(product) > 0 && (
+            <span className="st-discount">-{discountPercent(product)}%</span>
+          )}
         </div>
         <div className="st-meta">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -280,6 +335,8 @@ export function StorePage() {
   const [wishlist, setWishlist] = useState(() => new Set());
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [selectedProductIndex, setSelectedProductIndex] = useState(null);
+  const [modalQty, setModalQty] = useState(1);
 
   // Deal cycles & countdowns
   const [flashCycle, setFlashCycle] = useState(() =>
@@ -289,6 +346,16 @@ export function StorePage() {
     loadDealCycle('promotion', PROMOTION_DURATION)
   );
   const [now, setNow] = useState(() => Date.now());
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setShowBackToTop(window.scrollY > 600);
+    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Customer auth modal state
   const [authOpen, setAuthOpen] = useState(false);
@@ -323,6 +390,35 @@ export function StorePage() {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Sync session & cart across same-origin tabs
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (
+        event.key === STORAGE_KEYS.CUSTOMER_SESSION ||
+        event.key === STORAGE_KEYS.ACTIVE_SESSION
+      ) {
+        try {
+          const next = JSON.parse(
+            localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+          );
+          setCustomerSession(next);
+        } catch {
+          setCustomerSession(null);
+        }
+      } else if (event.key === STORAGE_KEYS.STORE_CART) {
+        try {
+          const nextCart = JSON.parse(event.newValue || '[]');
+          setCart(Array.isArray(nextCart) ? nextCart : []);
+        } catch {
+          setCart([]);
+        }
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
   }, []);
 
   // Persist cart when logged in
@@ -382,11 +478,24 @@ export function StorePage() {
       if (event.key === 'Escape') {
         setIsCartOpen(false);
         setAuthOpen(false);
+        setSelectedProductIndex(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Lock background page scroll while viewing a product, cart, or auth modal
+  useEffect(() => {
+    const isModalOpen =
+      selectedProductIndex !== null || isCartOpen || authOpen;
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProductIndex, isCartOpen, authOpen]);
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -450,7 +559,7 @@ export function StorePage() {
   }, [selectedItems.length, cart.length]);
 
   const addItemToCart = useCallback(
-    (productIndex, customerOverride = null) => {
+    (productIndex, customerOverride = null, qtyToAdd = 1) => {
       const product = STORE_PRODUCTS[productIndex];
       if (!product) return;
 
@@ -463,16 +572,17 @@ export function StorePage() {
         return;
       }
 
+      const amount = Math.max(1, Number(qtyToAdd || 1));
       setCart((prev) => {
         const existing = prev.find((item) => item.index === productIndex);
         if (existing) {
           return prev.map((item) =>
             item.index === productIndex
-              ? { ...item, qty: item.qty + 1 }
+              ? { ...item, qty: item.qty + amount }
               : item
           );
         }
-        return [...prev, { index: productIndex, qty: 1, selected: true }];
+        return [...prev, { index: productIndex, qty: amount, selected: true }];
       });
       showToast(`${product.name} added to cart`);
     },
@@ -709,6 +819,11 @@ export function StorePage() {
     );
   }
 
+  function handleOpenProduct(index) {
+    setSelectedProductIndex(index);
+    setModalQty(1);
+  }
+
   function handleToggleSelectAll(checked) {
     setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
   }
@@ -723,17 +838,24 @@ export function StorePage() {
     );
     if (!confirmed) return;
 
+    const order = createCustomerOrder({
+      customer: customerSession || getCurrentUser(),
+      items: selectedItems,
+      total: selectedTotal,
+    });
+
     setCart((prev) => {
       const remaining = prev.filter((item) => !item.selected);
       if (!remaining.length) setIsCartOpen(false);
       return remaining;
     });
-    showToast('Demo checkout complete!');
+    showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
   }
 
   return (
     <div className={`store-page${isDark ? ' dark' : ''}`}>
-      <div className="st-topline">
+      <div className="st-sticky-chrome" ref={headerRef}>
+        <div className="st-topline">
         <div className="st-topline-inner">
           <span>Welcome to LGChem Trading &amp; Manufacturing</span>
           <span>
@@ -744,16 +866,40 @@ export function StorePage() {
             <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
               Contact
             </a>
-            <button
-              className="st-account-link"
-              id="accountLink"
-              type="button"
-              onClick={handleAccountClick}
-            >
-              {currentCustomer
-                ? `Hi, ${currentCustomer.name} / Logout`
-                : 'Login / Sign Up'}
-            </button>
+            {currentCustomer ? (
+              <div className="st-account-menu">
+                <button
+                  className="st-account-trigger"
+                  id="accountLink"
+                  type="button"
+                >
+                  <User size={14} aria-hidden="true" />
+                  <span>{currentCustomer.name}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                <div className="st-account-dropdown" role="menu">
+                  <Link to="/customer" role="menuitem">
+                    My Account &amp; Purchases
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleAccountClick}
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="st-account-link"
+                id="accountLink"
+                type="button"
+                onClick={handleAccountClick}
+              >
+                Login / Sign Up
+              </button>
+            )}
             <button
               type="button"
               className="st-theme-btn"
@@ -771,9 +917,17 @@ export function StorePage() {
         </div>
       </div>
 
-      <header className="st-header" ref={headerRef}>
+      <header className="st-header">
         <div className="st-head-inner">
-          <Link className="st-brand" to="/store">
+          <Link
+            className="st-brand"
+            to="/store"
+            title="Back to top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Trading & Manufacturing Logo"
@@ -803,34 +957,100 @@ export function StorePage() {
             <button type="submit">SEARCH</button>
           </form>
 
-          <button
-            className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
-            id="cartLink"
-            type="button"
-            aria-label="Open shopping cart"
-            aria-disabled={!currentCustomer}
-            title={
-              currentCustomer
-                ? 'Open shopping cart'
-                : 'Log in to enable your shopping cart'
-            }
-            onClick={() => {
-              if (!currentCustomer) {
-                setAuthMode('login');
-                setAuthOpen(true);
-                showToast('Please log in to open your shopping cart.');
-                return;
+          <div className="st-cart-wrap">
+            <button
+              className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
+              id="cartLink"
+              type="button"
+              aria-label="Open shopping cart"
+              aria-disabled={!currentCustomer}
+              title={
+                currentCustomer
+                  ? 'Open shopping cart'
+                  : 'Log in to enable your shopping cart'
               }
-              setIsCartOpen(true);
-            }}
-          >
-            <span className="st-cart-icon" aria-hidden="true">
-              <ShoppingCart size={20} />
-            </span>
-            <span>
-              Cart (<b id="cartCount">{cartQtyTotal}</b>)
-            </span>
-          </button>
+              onClick={() => {
+                if (!currentCustomer) {
+                  setAuthMode('login');
+                  setAuthOpen(true);
+                  showToast('Please log in to open your shopping cart.');
+                  return;
+                }
+                setIsCartOpen(true);
+              }}
+            >
+              <span className="st-cart-icon" aria-hidden="true">
+                <ShoppingCart size={20} />
+              </span>
+              <span>
+                Cart (<b id="cartCount">{cartQtyTotal}</b>)
+              </span>
+            </button>
+
+            <div className="st-cart-popover" role="region" aria-label="Cart preview">
+              <div className="st-cart-popover-head">
+                <span>Recently Added Products</span>
+                {cart.length > 0 && (
+                  <small>{cartQtyTotal} item{cartQtyTotal === 1 ? '' : 's'}</small>
+                )}
+              </div>
+              {cart.length === 0 ? (
+                <div className="st-cart-popover-empty">
+                  <Package size={24} aria-hidden="true" />
+                  <span>No products added yet.</span>
+                </div>
+              ) : (
+                <>
+                  <ul className="st-cart-popover-list">
+                    {cart.slice(0, 5).map((item) => {
+                      const p = STORE_PRODUCTS[item.index];
+                      if (!p) return null;
+                      return (
+                        <li key={item.index} className="st-cart-popover-item">
+                          <div className="st-cart-popover-thumb">
+                            {p.image ? (
+                              <img src={p.image} alt={p.name} />
+                            ) : (
+                              <Package size={16} aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="st-cart-popover-name">
+                            <span>{p.name}</span>
+                            <small>Qty: {item.qty}</small>
+                          </div>
+                          <strong className="st-cart-popover-price">
+                            {p.price}
+                          </strong>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="st-cart-popover-foot">
+                    <span>
+                      {cart.length > 5
+                        ? `+${cart.length - 5} more in cart`
+                        : `${cart.length} product${cart.length === 1 ? '' : 's'} in cart`}
+                    </span>
+                    <button
+                      type="button"
+                      className="st-cart-popover-btn"
+                      onClick={() => {
+                        if (!currentCustomer) {
+                          setAuthMode('login');
+                          setAuthOpen(true);
+                          showToast('Please log in to open your shopping cart.');
+                          return;
+                        }
+                        setIsCartOpen(true);
+                      }}
+                    >
+                      View My Shopping Cart
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <nav className="st-nav" aria-label="Store navigation">
@@ -860,6 +1080,7 @@ export function StorePage() {
           </a>
         </nav>
       </header>
+      </div>
 
       <main className="st-page">
         <div className="st-hero">
@@ -935,6 +1156,13 @@ export function StorePage() {
                   <Icon size={24} aria-hidden="true" />
                 </span>
                 <strong>{label}</strong>
+                <small className="st-category-count">
+                  {
+                    STORE_PRODUCTS.filter((p) => productMatchesFilter(p, key))
+                      .length
+                  }{' '}
+                  items
+                </small>
               </button>
             ))}
           </div>
@@ -969,15 +1197,18 @@ export function StorePage() {
             </div>
           </div>
           <div className="st-products" id="flashDealGrid">
-            {flashCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`flash-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="FLASH DEAL"
-                onAddToCart={addItemToCart}
-              />
-            ))}
+            {flashCycle.indexes
+              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+              .map((idx) => (
+                <ProductCard
+                  key={`flash-${idx}`}
+                  product={STORE_PRODUCTS[idx]}
+                  index={idx}
+                  badge="FLASH DEAL"
+                  onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
+                />
+              ))}
           </div>
         </section>
 
@@ -996,15 +1227,18 @@ export function StorePage() {
             </div>
           </div>
           <div className="st-products" id="promotionProductGrid">
-            {promoCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`promo-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="PROMOTION"
-                onAddToCart={addItemToCart}
-              />
-            ))}
+            {promoCycle.indexes
+              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+              .map((idx) => (
+                <ProductCard
+                  key={`promo-${idx}`}
+                  product={STORE_PRODUCTS[idx]}
+                  index={idx}
+                  badge="PROMOTION"
+                  onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
+                />
+              ))}
           </div>
         </section>
 
@@ -1066,6 +1300,7 @@ export function StorePage() {
                   isLiked={wishlist.has(index)}
                   onToggleWishlist={handleToggleWishlist}
                   onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
                 />
               ))
             )}
@@ -1076,11 +1311,11 @@ export function StorePage() {
           <div className="st-section-head">
             <h2>ABOUT LGChem</h2>
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.7, color: '#666', margin: 0 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--muted)', margin: 0 }}>
             LGChem Trading and Manufacturing provides fire protection and
             safety-related products and services. Browse the catalog to explore
-            fire extinguishers, fire suppression, alarm systems, CCTV and
-            emergency systems, safety equipment, and refilling services.
+            fire extinguishers, fire suppression, alarm and emergency systems,
+            safety equipment, and refilling services.
           </p>
         </section>
       </main>
@@ -1088,7 +1323,7 @@ export function StorePage() {
       <footer className="st-footer" id="contact">
         <div className="st-foot-inner">
           <div className="st-foot-col">
-            <div className="st-foot-title">LGChem TRADING &amp; MANUFACTURING</div>
+            <div className="st-foot-title">LGCHEM TRADING &amp; MANUFACTURING</div>
             Your Partner in Fire Safety Solutions. West Service Road, Alabang,
             Muntinlupa City, Metro Manila, Philippines.
           </div>
@@ -1102,7 +1337,9 @@ export function StorePage() {
             <div className="st-foot-title">Quick Links</div>
             <Link to="/">Company Homepage</Link>
             <br />
-            <Link to="/login">Portal Login</Link>
+            <Link to={currentCustomer ? '/customer' : '/login'}>
+              {currentCustomer ? 'Customer Portal' : 'Portal Login'}
+            </Link>
           </div>
         </div>
         <div className="st-copyright">
@@ -1314,6 +1551,13 @@ export function StorePage() {
               ) : (
                 cart.map((item) => {
                   const p = STORE_PRODUCTS[item.index];
+                  const warrantyYears = computeWarrantyYears(
+                    p.name,
+                    'brand-new'
+                  );
+                  const briefDesc =
+                    p.desc ||
+                    `LGChem ${p.cat} solution engineered for commercial and industrial fire safety.`;
                   return (
                     <div className="st-cart-row" key={item.index}>
                       <input
@@ -1328,6 +1572,12 @@ export function StorePage() {
                       <div className="st-cart-row-info">
                         <div className="st-cart-row-name">{p.name}</div>
                         <div className="st-cart-row-price">{p.price}</div>
+                        <div className="st-cart-row-hover">
+                          <span className="st-cart-hover-meta">
+                            {p.cat} · {warrantyYears}y Warranty
+                          </span>
+                          <p>{briefDesc}</p>
+                        </div>
                         <div className="st-cart-qty">
                           <button
                             type="button"
@@ -1402,8 +1652,143 @@ export function StorePage() {
         </div>
       )}
 
+      {selectedProductIndex !== null && STORE_PRODUCTS[selectedProductIndex] && (() => {
+        const viewed = STORE_PRODUCTS[selectedProductIndex];
+        const isLiked = wishlist.has(selectedProductIndex);
+        return (
+          <div
+            className="st-product-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedProductIndex(null);
+            }}
+          >
+            <section
+              className="st-product-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="productModalTitle"
+            >
+              <button
+                type="button"
+                className="st-product-modal-close"
+                aria-label="Close product view"
+                onClick={() => setSelectedProductIndex(null)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+
+              <div className="st-product-modal-media">
+                {viewed.image ? (
+                  <img src={viewed.image} alt={viewed.name} />
+                ) : (
+                  <Package size={64} aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="st-product-modal-body">
+                <div className="st-product-modal-badges">
+                  <span className="st-product-cat-pill">{viewed.cat}</span>
+                  {viewed.tag && <span className="st-tag-inline">{viewed.tag}</span>}
+                </div>
+
+                <h2 id="productModalTitle">{viewed.name}</h2>
+
+                <div className="st-product-modal-price">
+                  <strong>{viewed.price}</strong>
+                  {viewed.old && <span className="st-old">{viewed.old}</span>}
+                </div>
+
+                <div className="st-product-modal-meta">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Star size={14} fill="currentColor" aria-hidden="true" />{' '}
+                    {viewed.rating || '4.8'} rating
+                  </span>
+                  <span>·</span>
+                  <span>{viewed.sold || 'In Stock'}</span>
+                </div>
+
+                <p className="st-product-modal-desc">
+                  {viewed.desc
+                    ? `${viewed.desc} `
+                    : `Certified LGChem ${viewed.cat.toLowerCase()} equipment built for commercial, industrial, and residential fire safety compliance. `}
+                  Includes {computeWarrantyYears(viewed.name, 'brand-new')}-year
+                  brand-new warranty (
+                  {computeWarrantyYears(viewed.name, 'refilled')}-year on
+                  refill) and after-sales support.
+                </p>
+
+                <div className="st-product-modal-actions">
+                  <div className="st-modal-qty" aria-label="Quantity">
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <span>{modalQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.min(99, q + 1))}
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="st-modal-add-btn"
+                    onClick={() => {
+                      addItemToCart(selectedProductIndex, null, modalQty);
+                      setSelectedProductIndex(null);
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add to Cart
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`st-modal-wish-btn${isLiked ? ' liked' : ''}`}
+                    aria-label="Toggle wishlist"
+                    onClick={() => handleToggleWishlist(selectedProductIndex)}
+                  >
+                    <Heart
+                      size={16}
+                      fill={isLiked ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="st-back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
+
       {toast && (
-        <div className="st-toast" role="status" aria-live="polite">
+        <div
+          className="st-toast"
+          data-tone={
+            /placed|added|welcome|signed|verified/i.test(toast)
+              ? 'success'
+              : 'info'
+          }
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

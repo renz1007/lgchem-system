@@ -192,7 +192,7 @@ export function AttendanceView({ department = 'Administration' }) {
         <div className="dv-primary-content">
           <section className="dv-welcome">
             <h1>
-              Welcome to <strong>LGChem TRADING &amp; MANUFACTURING</strong>
+              Welcome to <strong>LGCHEM TRADING &amp; MANUFACTURING</strong>
             </h1>
             <p>{department} — Employee Timekeeping</p>
           </section>

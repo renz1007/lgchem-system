@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
+  getCurrentUser,
   getDefaultDestination,
   normalizeRole,
   recordAuthEvent,
@@ -102,6 +103,22 @@ function saveAccounts(accounts) {
 function startSession(account, rememberMe) {
   const sessionUser = setCurrentUser(account, rememberMe);
   if (!sessionUser) return null;
+  if (normalizeRole(sessionUser.role) === 'customer') {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_SESSION,
+        JSON.stringify({
+          name: sessionUser.name || sessionUser.username,
+          username: sessionUser.username,
+          email: sessionUser.email || '',
+          role: 'customer',
+          signedInAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
   recordAuthEvent('LOGIN', sessionUser);
   return sessionUser;
 }
@@ -134,7 +151,27 @@ export function LoginPage({ mode = 'login' }) {
   useEffect(() => {
     setActiveMode(mode === 'register' ? 'signup' : 'login');
     setNotice({ text: '', type: '' });
-  }, [mode]);
+
+    if (mode !== 'register') {
+      const activeUser = getCurrentUser();
+      let activeCustomer = null;
+      try {
+        activeCustomer = JSON.parse(
+          localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+        );
+      } catch {
+        activeCustomer = null;
+      }
+      const existingRole =
+        activeUser?.role || (activeCustomer ? 'customer' : null);
+      const destination = existingRole
+        ? getDefaultDestination(existingRole)
+        : null;
+      if (destination) {
+        navigate(destination, { replace: true });
+      }
+    }
+  }, [mode, navigate]);
 
   useEffect(() => {
     return () => {
@@ -361,7 +398,7 @@ export function LoginPage({ mode = 'login' }) {
             />
             <div>
               <h1>
-                LGChem TRADING &amp;
+                LGCHEM TRADING &amp;
                 <br />
                 MANUFACTURING
               </h1>
@@ -395,7 +432,7 @@ export function LoginPage({ mode = 'login' }) {
           </div>
 
           <div className="al-visual-foot">
-            <span>LGChem TRADING &amp; MANUFACTURING</span>
+            <span>LGCHEM TRADING &amp; MANUFACTURING</span>
             <Link to="/">← Back to Website</Link>
           </div>
         </section>

@@ -11,7 +11,7 @@
   --color-bg-page: #fff4f6;
   --color-bg-card: #ffffff;
   --color-text-primary: #3d1721;
-  --color-text-muted: #8c6872;
+  --color-text-muted: #5c3b44;
   --color-border: #f0c5d0;
   --color-danger: #b42318;
   --color-danger-bg: #fef3f2;
@@ -54,4 +54,6 @@ body.dark {
   --color-info: #93c5fd;
   --color-info-bg: rgba(59, 130, 246, 0.18);
   --color-info-border: rgba(96, 165, 250, 0.42);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.55);
 }

@@ -1,6 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  ExternalLink,
+  Globe,
+  LogOut,
+  Moon,
+  Package,
+  Phone,
+  ShieldCheck,
+  ShoppingBag,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -8,11 +24,26 @@ import {
   getCurrentUser,
   recordAuthEvent,
 } from '@/utils/auth-session';
+import { listCustomerOrders } from '@/services/customer-orders-service';
+import { formatPhp } from '@/pages/customer/customer-exports';
+import { CustomerOrderRow } from '@/pages/customer/customer-order-row';
+import { CustomerAccountSection } from '@/pages/customer/customer-account-section';
+import { CustomerQuickOrderModal } from '@/pages/customer/customer-quick-order-modal';
+import '@/styles/pages/customer.css';
+
+const ACTIVE_PREVIEW_LIMIT = 5;
+const DISCLOSURE_STEP = 5;
+
+function isOrderActiveStatus(status) {
+  return status === 'Processing' || status === 'Order Placed';
+}
 
 function readCustomer() {
   try {
     return (
-      JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null') ||
+      JSON.parse(
+        localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+      ) ||
       JSON.parse(sessionStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null')
     );
   } catch {
@@ -34,12 +65,40 @@ function readCartCount() {
 }
 
 export function CustomerPage({ section = 'home' }) {
-  const isReferrals = section === 'referrals';
+  const isAccount = section === 'account' || section === 'referrals';
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
-  const [customer] = useState(readCustomer);
-  const [cartCount] = useState(readCartCount);
-  const [copied, setCopied] = useState(false);
+  const [customer, setCustomer] = useState(readCustomer);
+  const [cartCount, setCartCount] = useState(readCartCount);
+  const [orders, setOrders] = useState(() => listCustomerOrders(readCustomer()));
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [activeExtra, setActiveExtra] = useState(0);
+  const [pastExtra, setPastExtra] = useState(0);
+  const [copiedRef, setCopiedRef] = useState('');
+  const [activeOrder, setActiveOrder] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (event.key === STORAGE_KEYS.STORE_CART) {
+        setCartCount(readCartCount());
+      } else if (event.key === STORAGE_KEYS.CUSTOMER_ORDERS) {
+        setOrders(listCustomerOrders(readCustomer()));
+      } else if (
+        event.key === STORAGE_KEYS.CUSTOMER_SESSION ||
+        event.key === STORAGE_KEYS.ACTIVE_SESSION
+      ) {
+        const nextCustomer = readCustomer();
+        setCustomer(nextCustomer);
+        setOrders(listCustomerOrders(nextCustomer));
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
 
   function handleLogout() {
     const currentUser = getCurrentUser();
@@ -55,141 +114,496 @@ export function CustomerPage({ section = 'home' }) {
     navigate('/login', { replace: true });
   }
 
-  const referralCode = customer?.username
-    ? `LGCHEM-${customer.username.toUpperCase().slice(0, 8)}`
-    : 'LGCHEM-PARTNER2026';
-
-  function handleCopyCode() {
-    navigator.clipboard?.writeText(referralCode).catch(() => {});
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  function handleCopyOrderRef(refNo) {
+    navigator.clipboard?.writeText(refNo).catch(() => {});
+    setCopiedRef(refNo);
+    window.setTimeout(() => {
+      setCopiedRef((prev) => (prev === refNo ? '' : prev));
+    }, 1800);
   }
 
+  const activeOrders = useMemo(
+    () =>
+      orders
+        .filter((o) => isOrderActiveStatus(o.status))
+        .sort((a, b) =>
+          String(b.orderDate || '').localeCompare(String(a.orderDate || ''))
+        ),
+    [orders]
+  );
+
+  const visibleActiveOrders = useMemo(
+    () => activeOrders.slice(0, ACTIVE_PREVIEW_LIMIT + activeExtra),
+    [activeOrders, activeExtra]
+  );
+  const remainingActive = Math.max(
+    0,
+    activeOrders.length - visibleActiveOrders.length
+  );
+
+  const allPastOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders
+      .filter((order) => {
+        if (isOrderActiveStatus(order.status)) return false;
+        const itemsText = (order.items || [])
+          .map((i) => i.name)
+          .join(' ')
+          .toLowerCase();
+        const matchesSearch =
+          !q ||
+          order.referenceNo.toLowerCase().includes(q) ||
+          itemsText.includes(q);
+        const matchesStatus =
+          statusFilter === 'all' || order.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      })
+      .sort((a, b) =>
+        String(b.orderDate || '').localeCompare(String(a.orderDate || ''))
+      );
+  }, [orders, search, statusFilter]);
+
+  const pastCap = activeOrders.length >= 4 ? 2 : 3;
+
+  const pastOrders = useMemo(
+    () => allPastOrders.slice(0, pastCap + pastExtra),
+    [allPastOrders, pastCap, pastExtra]
+  );
+  const remainingPast = Math.max(0, allPastOrders.length - pastOrders.length);
+
+  function handleOrderUpdated(updated) {
+    setOrders((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
+  }
+
+  const totalSpent = useMemo(
+    () => orders.reduce((sum, o) => sum + Number(o.total || 0), 0),
+    [orders]
+  );
+  const activeCount = useMemo(
+    () => orders.filter((o) => o.status !== 'Delivered').length,
+    [orders]
+  );
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', padding: '32px 20px' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto' }}>
-        <header
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 14,
-            padding: '16px 22px',
-            background: 'var(--color-bg-card)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 14,
-            marginBottom: 22,
-            boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="customer-portal">
+      <div className="customer-portal__shell">
+        <header className="customer-portal__header">
+          <div className="customer-portal__brand">
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Logo"
-              style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'contain' }}
+              className="customer-portal__logo"
             />
             <div>
-              <strong style={{ color: 'var(--color-primary-dark)', display: 'block' }}>
+              <strong className="customer-portal__brand-title">
                 LGChem Customer Portal
               </strong>
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                {customer ? `Signed in as ${customer.name || customer.username}` : 'Guest Preview'}
+              <span className="customer-portal__brand-sub">
+                {customer
+                  ? `Signed in as ${customer.name || customer.username}`
+                  : 'Guest Preview'}
               </span>
             </div>
           </div>
 
-          <nav style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link to="/customer" className="page-placeholder__btn">
-              <i className="fa-solid fa-house" /> Overview
-            </Link>
-            <Link to="/customer/referrals" className="page-placeholder__btn">
-              <i className="fa-solid fa-share-nodes" /> Referrals
-            </Link>
-            <Link to="/store" className="page-placeholder__btn page-placeholder__btn--primary">
-              <i className="fa-solid fa-store" /> Store ({cartCount})
-            </Link>
-            <Link to="/" className="page-placeholder__btn">
-              Company Site
-            </Link>
-            <button
-              type="button"
-              className="page-placeholder__btn"
-              aria-label="Toggle dark mode"
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={toggleTheme}
-            >
-              {isDark ? (
-                <Sun size={15} aria-hidden="true" />
-              ) : (
-                <Moon size={15} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              className="page-placeholder__btn"
-              onClick={handleLogout}
-            >
-              <LogOut size={15} aria-hidden="true" /> Logout
-            </button>
+          <nav className="customer-portal__nav" aria-label="Customer Portal Navigation">
+            <div className="cp-nav-tabs">
+              <Link
+                to="/customer"
+                className={`cp-nav-tab${!isAccount ? ' cp-nav-tab--active' : ''}`}
+                aria-current={!isAccount ? 'page' : undefined}
+              >
+                <Package size={14} aria-hidden="true" /> Overview
+              </Link>
+              <Link
+                to="/customer/account"
+                className={`cp-nav-tab${isAccount ? ' cp-nav-tab--active' : ''}`}
+                aria-current={isAccount ? 'page' : undefined}
+              >
+                <User size={14} aria-hidden="true" /> My Account
+              </Link>
+            </div>
+
+            <span className="cp-nav-divider" aria-hidden="true" />
+
+            <div className="cp-nav-actions">
+              <Link
+                to="/"
+                className="cp-btn cp-btn--site"
+                onClick={(e) => {
+                  if (
+                    activeOrder &&
+                    !window.confirm(
+                      `You have an open ${activeOrder.referenceNo} form. Leave Customer Portal and go to the Company Site?`
+                    )
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+              >
+                <Globe size={14} aria-hidden="true" /> Company Site
+              </Link>
+              <Link
+                to="/store"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cp-btn cp-btn--primary"
+              >
+                <ShoppingBag size={14} aria-hidden="true" /> Store ({cartCount}){' '}
+                <ExternalLink size={12} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                className="cp-btn"
+                aria-label="Toggle dark mode"
+                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                onClick={toggleTheme}
+              >
+                {isDark ? (
+                  <Sun size={15} aria-hidden="true" />
+                ) : (
+                  <Moon size={15} aria-hidden="true" />
+                )}
+              </button>
+              <button type="button" className="cp-btn" onClick={handleLogout}>
+                <LogOut size={14} aria-hidden="true" /> Logout
+              </button>
+            </div>
           </nav>
         </header>
 
-        {!isReferrals ? (
-          <section className="page-placeholder" style={{ maxWidth: '100%' }}>
-            <div className="page-placeholder__header">
-              <span className="page-placeholder__badge">
-                <i className="fa-solid fa-shield-halved" /> Customer Self-Service
-              </span>
-              <span className="page-placeholder__portal">LGChem Trading &amp; Manufacturing</span>
-            </div>
-            <h1 className="page-placeholder__title">
-              Welcome{customer ? `, ${customer.name || customer.username}` : ''}
-            </h1>
-            <p className="page-placeholder__subtitle">
-              Browse certified fire protection equipment, manage your shopping cart, or share your referral code with partners.
-            </p>
-            <div className="page-placeholder__meta">
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Items in Store Cart</span>
-                <span className="page-placeholder__meta-value">{cartCount} item(s)</span>
-              </div>
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Support Hotline</span>
-                <span className="page-placeholder__meta-value">0917 133 3207 · lgchemt@gmail.com</span>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section className="page-placeholder" style={{ maxWidth: '100%' }}>
-            <div className="page-placeholder__header">
-              <span className="page-placeholder__badge">
-                <i className="fa-solid fa-gift" /> Referral Program
-              </span>
-              <span className="page-placeholder__portal">Customer Rewards</span>
-            </div>
-            <h1 className="page-placeholder__title">Refer a Partner or Business</h1>
-            <p className="page-placeholder__subtitle">
-              Share your unique LGChem referral code with businesses looking for fire extinguishers, suppression systems, or PPE.
-            </p>
-            <div className="page-placeholder__meta">
-              <div className="page-placeholder__meta-item">
-                <span className="page-placeholder__meta-label">Your Referral Code</span>
-                <span className="page-placeholder__meta-value" style={{ fontSize: 18, fontWeight: 800 }}>
-                  {referralCode}
-                </span>
-              </div>
-            </div>
+        {notice && (
+          <div className="cp-notice" role="status" aria-live="polite">
+            <span>{notice}</span>
             <button
               type="button"
-              className="page-placeholder__btn page-placeholder__btn--primary"
-              onClick={handleCopyCode}
+              className="cp-btn"
+              onClick={() => setNotice('')}
+              aria-label="Dismiss notice"
             >
-              <i className="fa-solid fa-copy" /> {copied ? 'Copied!' : 'Copy Referral Code'}
+              <X size={13} aria-hidden="true" />
             </button>
-          </section>
+          </div>
+        )}
+
+        {!isAccount ? (
+          <>
+            <section className="cp-hero">
+              <div>
+                <span className="cp-hero__eyebrow">
+                  <ShieldCheck size={13} aria-hidden="true" /> Customer
+                  Self-Service
+                </span>
+                <h1 className="cp-hero__title">
+                  Welcome back
+                  {customer ? `, ${customer.name || customer.username}` : ''}
+                </h1>
+                <p className="cp-hero__subtitle">
+                  Track your LGChem storefront orders, inspect warranty coverage,
+                  or request cylinder refilling and technical support in one
+                  place.
+                </p>
+              </div>
+            </section>
+
+            <section className="cp-kpi-grid" aria-label="Customer Summary">
+              <div className="cp-kpi-card">
+                <small>Total Orders</small>
+                <strong>{orders.length}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Active / Service Orders</small>
+                <strong>{activeCount}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Total Order Value</small>
+                <strong>{formatPhp(totalSpent)}</strong>
+              </div>
+              <div className="cp-kpi-card">
+                <small>Items in Store Cart</small>
+                <strong>{cartCount} item(s)</strong>
+              </div>
+            </section>
+
+            <section
+              className="cp-card cp-card--active-orders"
+              aria-label="Active and Processing Orders"
+            >
+              <div className="cp-card__header">
+                <h2 className="cp-card__title">
+                  <Clock size={18} aria-hidden="true" /> Active &amp; Processing
+                  Orders
+                  <span className="cp-group-count">
+                    {activeOrders.length > visibleActiveOrders.length
+                      ? `${visibleActiveOrders.length} of ${activeOrders.length}`
+                      : activeOrders.length}
+                  </span>
+                </h2>
+                <div className="cp-header-actions">
+                  <Link
+                    to="/store"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cp-btn"
+                  >
+                    + New Order in Store{' '}
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="cp-table-wrap">
+                <table className="cp-table">
+                  <thead>
+                    <tr>
+                      <th>Order Ref #</th>
+                      <th>Items</th>
+                      <th>Order Date</th>
+                      <th>Warranty Until</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>After-Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeOrders.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          style={{
+                            textAlign: 'center',
+                            padding: 20,
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
+                          No active or processing orders right now. Use Quick
+                          Order / Refill or the Storefront to place a new order.
+                        </td>
+                      </tr>
+                    ) : (
+                      <>
+                        {visibleActiveOrders.map((order) => (
+                          <CustomerOrderRow
+                            key={order.id}
+                            order={order}
+                            customer={customer}
+                            isExpanded={activeOrder?.id === order.id}
+                            copiedRef={copiedRef}
+                            onCopyOrderRef={handleCopyOrderRef}
+                            onToggleExpand={setActiveOrder}
+                            onOrderUpdated={handleOrderUpdated}
+                            onNotify={setNotice}
+                          />
+                        ))}
+                        {(remainingActive > 0 || activeExtra > 0) && (
+                          <tr className="cp-disclosure-row">
+                            <td colSpan={7}>
+                              <div className="cp-disclosure-actions">
+                                {remainingActive > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() =>
+                                      setActiveExtra(
+                                        (prev) => prev + DISCLOSURE_STEP
+                                      )
+                                    }
+                                  >
+                                    <ChevronDown
+                                      size={14}
+                                      aria-hidden="true"
+                                    />{' '}
+                                    See more active orders
+                                  </button>
+                                )}
+                                {activeExtra > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() => setActiveExtra(0)}
+                                  >
+                                    <ChevronUp size={14} aria-hidden="true" />{' '}
+                                    See less
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section
+              className="cp-card"
+              aria-label="Completed and Past Orders"
+            >
+              <div className="cp-card__header">
+                <h2 className="cp-card__title">
+                  <Package size={18} aria-hidden="true" /> Completed &amp; Past
+                  Orders
+                  <span className="cp-group-count">
+                    {allPastOrders.length > pastOrders.length
+                      ? `${pastOrders.length} of ${allPastOrders.length}`
+                      : allPastOrders.length}
+                  </span>
+                </h2>
+                <div className="cp-header-actions">
+                  <Link
+                    to="/customer/account#history"
+                    className="cp-divider-link"
+                  >
+                    Full History ({orders.length}){' '}
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="cp-toolbar">
+                <input
+                  type="search"
+                  className="cp-input"
+                  placeholder="Search past order reference # or product..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                  className="cp-select"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label="Filter past order status"
+                >
+                  <option value="all">All Past Statuses</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Service Requested">Service Requested</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <div className="cp-table-wrap">
+                <table className="cp-table">
+                  <thead>
+                    <tr>
+                      <th>Order Ref #</th>
+                      <th>Items</th>
+                      <th>Order Date</th>
+                      <th>Warranty Until</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>After-Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pastOrders.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          style={{
+                            textAlign: 'center',
+                            padding: 20,
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
+                          No completed or past orders match your filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      <>
+                        {pastOrders.map((order) => (
+                          <CustomerOrderRow
+                            key={order.id}
+                            order={order}
+                            customer={customer}
+                            isExpanded={activeOrder?.id === order.id}
+                            copiedRef={copiedRef}
+                            onCopyOrderRef={handleCopyOrderRef}
+                            onToggleExpand={setActiveOrder}
+                            onOrderUpdated={handleOrderUpdated}
+                            onNotify={setNotice}
+                          />
+                        ))}
+                        {(remainingPast > 0 || pastExtra > 0) && (
+                          <tr className="cp-disclosure-row">
+                            <td colSpan={7}>
+                              <div className="cp-disclosure-actions">
+                                {remainingPast > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() =>
+                                      setPastExtra(
+                                        (prev) => prev + DISCLOSURE_STEP
+                                      )
+                                    }
+                                  >
+                                    <ChevronDown
+                                      size={14}
+                                      aria-hidden="true"
+                                    />{' '}
+                                    See more past orders
+                                  </button>
+                                )}
+                                {pastExtra > 0 && (
+                                  <button
+                                    type="button"
+                                    className="cp-disclosure-btn"
+                                    onClick={() => setPastExtra(0)}
+                                  >
+                                    <ChevronUp size={14} aria-hidden="true" />{' '}
+                                    See less
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="cp-card">
+              <div className="cp-support-bar">
+                <span>
+                  <Phone
+                    size={14}
+                    aria-hidden="true"
+                    style={{ verticalAlign: 'middle', marginRight: 6 }}
+                  />
+                  <strong>LGChem Support Hotline:</strong> (02) 8809-4889 · 0917
+                  133 3207 · sales@lgchem.com.ph
+                </span>
+                <span>Alabang Corporate Center, Muntinlupa City</span>
+              </div>
+            </section>
+          </>
+        ) : (
+          <CustomerAccountSection
+            customer={customer}
+            onUpdateCustomer={setCustomer}
+            orders={orders}
+            copiedRef={copiedRef}
+            onCopyOrderRef={handleCopyOrderRef}
+            activeOrder={activeOrder}
+            onToggleExpand={setActiveOrder}
+            onOrderUpdated={handleOrderUpdated}
+            onNotify={setNotice}
+          />
         )}
       </div>
+
+      <CustomerQuickOrderModal
+        customer={customer}
+        onOrderCreated={(entry) => setOrders((prev) => [entry, ...prev])}
+        onNotify={setNotice}
+      />
     </div>
   );
 }
