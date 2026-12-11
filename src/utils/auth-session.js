@@ -137,14 +137,10 @@ export function setCurrentUser(account, rememberMe = false) {
       STORAGE_KEYS.CURRENT_USER,
       JSON.stringify(sessionUser)
     );
-    if (rememberMe) {
-      localStorage.setItem(
-        STORAGE_KEYS.ACTIVE_SESSION,
-        JSON.stringify(sessionUser)
-      );
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-    }
+    localStorage.setItem(
+      STORAGE_KEYS.ACTIVE_SESSION,
+      JSON.stringify({ ...sessionUser, rememberMe: Boolean(rememberMe) })
+    );
     return sessionUser;
   } catch {
     return null;

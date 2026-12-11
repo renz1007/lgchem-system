@@ -262,7 +262,7 @@ export function CalendarView({ portalName = 'Administration' }) {
         <div className="dv-primary-content">
           <section className="dv-welcome">
             <h1>
-              Welcome to <strong>LGChem TRADING &amp; MANUFACTURING</strong>
+              Welcome to <strong>LGCHEM TRADING &amp; MANUFACTURING</strong>
             </h1>
             <p>{portalName} — Company Calendar, Tasks &amp; Birthdays</p>
           </section>

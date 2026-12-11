@@ -21,6 +21,7 @@ export const STORAGE_KEYS = Object.freeze({
   CUSTOMER_ACCOUNTS: 'lgchem_customer_accounts_v1',
   CUSTOMER_SESSION: 'lgchem_customer_session_v1',
   STORE_CART: 'lgchem_store_cart_v1',
+  CUSTOMER_ORDERS: 'lgchem_customer_orders_v1',
 
   // Operational Data (localStorage)
   ANNOUNCEMENTS: 'lgchem_company_announcements',

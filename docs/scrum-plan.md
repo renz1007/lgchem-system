@@ -188,6 +188,29 @@ flowchart LR
    - After Sprint Review and a passing `npm run build` on `dev`, merge `dev` into `main` as a verified sprint milestone so `main` always stays deployable and up to date.
    - Enable a GitHub **branch protection rule on `main`** (require Pull Requests and disable direct pushes/web uploads) to protect verified sprint releases.
 
+### PR Review Workflow
+
+Before approving and merging any Pull Request into `dev`, the reviewer follows these steps:
+
+1. **Inspect GitHub Diff (`Files changed`):**
+   - Confirm changes stay within the author's assigned portal/files and follow lowercase `kebab-case` naming and `@/` import conventions.
+   - Flag any uncoordinated edits to shared files (`portal-config.js`, `department-records-service.js`, `src/styles/`).
+2. **Pull & Test Locally:**
+
+   ```bash
+   git fetch origin
+   git checkout <author-branch>
+   npm run build
+   npm run dev
+   ```
+
+   - Verify `npm run build` passes with **0 errors and 0 warnings**.
+   - Check the affected routes in the browser for **0 console errors**, working CSV/PDF exports, Light & Dark mode (`body.dark`), and mobile layout (`<= 900px`).
+3. **Submit Review & Merge:**
+   - **Approve** if the build and browser checks pass; leave non-blocking comments for minor polish or employee-validation items.
+   - **Request Changes** if the build fails, routes throw console errors, or shared files break other portals.
+   - Switch back to your own branch after testing (`git checkout <your-branch>`), and once the PR is merged, sync with `git pull origin dev`.
+
 ### Per-Sprint Push, Pull & Merge Order
 
 | Sprint       | Step              | Who                           | Action                                                          |
