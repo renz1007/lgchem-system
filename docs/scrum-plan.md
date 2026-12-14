@@ -6,12 +6,12 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ## 1. Scrum Team & 4-Person Ownership
 
-| Member                     | Portals                    | Feature Branch                           |
-| :------------------------- | :------------------------- | :--------------------------------------- |
-| **Bryan Cuellar**          | Accounting (10) & Admin    | `feat/accounting-operational-divisions`  |
-| **John Wayne Landong**     | After-Sales (8) & Customer | `feat/after-sales-customer`              |
-| **Terrence John Manlapaz** | Credit & Collection (9)    | `feat/credit-collection-portal`          |
-| **Raymark Oronan**         | Sales (10 divisions)       | `feat/sales-portal`                      |
+| Member                     | Portals                    | Feature Branch                          |
+| :------------------------- | :------------------------- | :-------------------------------------- |
+| **Bryan Cuellar**          | Accounting (10) & Admin    | `feat/accounting-operational-divisions` |
+| **John Wayne Landong**     | After-Sales (8) & Customer | `feat/after-sales-customer`             |
+| **Terrence John Manlapaz** | Credit & Collection (9)    | `feat/credit-collection-portal`         |
+| **Raymark Oronan**         | Sales (10 divisions)       | `feat/sales-portal`                     |
 
 **Owned Folders (Zero Overlap):**
 
@@ -62,7 +62,7 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ---
 
-### Sprint 2 — Parallel Department Portal Build _(Current Sprint)_
+### Sprint 2 — Parallel Department Portal Build _(Completed)_
 
 **Sprint Goal:** Deliver tailored, schema-driven division workspaces across **Common Operational Accounting**, **Sales**, **Credit & Collection**, and **After-Sales + Customer/Store** in parallel.
 
@@ -104,21 +104,23 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ---
 
-### Sprint 3 — PHP / Laravel Backend, MySQL 8.0 & Live API Integration
+### Sprint 3 — PHP / Laravel Backend, MySQL 8.0 & Live API Integration _(Current Sprint)_
 
 **Sprint Goal:** Build the **PHP / Laravel REST API** (`backend/`) backed by **MySQL 8.0**, replace local demo auth with **Laravel Sanctum + Email MFA**, move file storage to Laravel `Storage`, and connect the React SPA via `VITE_API_BASE_URL`.
 
-| ID         | Summary                                          | Owner                | Pts |
-| :--------- | :----------------------------------------------- | :------------------- | :-: |
-| **US-3.1** | Laravel API + MySQL 8.0 migrations & CRUD routes | Bryan & Terrence     | 13  |
-| **US-3.2** | Laravel Sanctum auth, RBAC middleware & Mail MFA | Bryan Cuellar        |  8  |
-| **US-3.3** | Laravel Storage upload/download for files/images | John Wayne & Raymark |  8  |
-| **US-3.4** | Connect React SPA (`VITE_API_BASE_URL`) & QA     | All (4)              |  5  |
+| ID         | Summary                                                                             | Owner      | Pts |
+| :--------- | :---------------------------------------------------------------------------------- | :--------- | :-: |
+| **US-3.1** | Sanctum auth, RBAC middleware & Mail MFA (`01`–`03`)                                | Bryan      | 13  |
+| **US-3.2** | Operational CRUD: Announcements, Attendance, Calendar & ID (`04`, `05`, `06`, `08`) | Terrence   |  8  |
+| **US-3.3** | Department Records (`metadata` JSON cast) & Products CRUD (`09`, `10`)              | Raymark    |  8  |
+| **US-3.4** | Laravel `Storage` upload/download & `src/services/` audit (`07` + media)            | John Wayne |  8  |
+| **US-3.5** | Connect React SPA (`VITE_API_BASE_URL`) & E2E API QA                                | All (4)    |  5  |
 
-- **US-3.1 Acceptance Criteria:** All `database/schemas/01_*.sql` – `10_department_records.sql` tables deployed in MySQL 8.0; Eloquent models (`metadata` cast as `array`) and `/api/departments/*`, `/api/products`, `/api/announcements`, `/api/attendance`, `/api/calendar`, `/api/id-register` routes match `docs/api-contract.md`.
-- **US-3.2 Acceptance Criteria:** Passwords hashed via Bcrypt/Argon2, Sanctum token/session auth active, role middleware enforces RBAC, and Laravel Mail sends/verifies email MFA codes.
-- **US-3.3 Acceptance Criteria:** Documents, Announcement attachments, and Product images upload/download through Laravel `Storage` instead of browser-only IndexedDB.
-- **US-3.4 Acceptance Criteria:** CORS configured for `http://localhost:5173`, `.env.local` points to `http://localhost:8000`, and all operational portals show `REST API Connected` (green).
+- **US-3.1 Acceptance Criteria:** Schemas `01_user_accounts.sql`–`03_login_logout_history.sql` deployed in MySQL 8.0; passwords hashed via Bcrypt/Argon2, Sanctum token/session auth active, RBAC middleware enforced, and Laravel Mail sends/verifies email MFA codes (`routes/api/auth.php`).
+- **US-3.2 Acceptance Criteria:** `/api/announcements`, `/api/attendance` (including `PATCH /timeout`), `/api/calendar`, and `/api/id-register` endpoints match `docs/api-contract.md` (`routes/api/operations.php`).
+- **US-3.3 Acceptance Criteria:** `DepartmentRecord` Eloquent model (`metadata` cast as `array`) and `/api/departments/{portalKey}/records` + `/api/products` CRUD match `docs/api-contract.md` (`routes/api/departments.php`), with realistic seed SQL under `database/seeds/`.
+- **US-3.4 Acceptance Criteria:** Documents, Announcement attachments, Product images, and ID photos upload/download through Laravel `Storage` (`routes/api/storage.php`) instead of browser-only IndexedDB, and `src/services/` matches `docs/api-contract.md`.
+- **US-3.5 Acceptance Criteria:** CORS configured for `http://localhost:5173`, `.env.local` points to `http://localhost:8000`, and all operational portals show `REST API Connected` (green).
 
 ---
 
@@ -164,7 +166,7 @@ flowchart LR
 
 2. **Stay inside your assigned files:**
    - **Frontend (Sprint 2):** Keep new code inside your own portal folder (`src/pages/<portal>/`), config (`src/config/<portal>-config.js`), and stylesheet (`src/styles/pages/<portal>.css`). Do not modify shared files (`portal-config.js`, `department-records-service.js`, `department-modules.css`, `variables.css`) without coordinating in Daily Standup first.
-   - **Laravel Backend (Sprint 3):** Split `backend/` ownership to avoid collisions on `routes/api.php` and `database/migrations/` — use modular route files (`routes/api/auth.php`, `routes/api/departments.php`, `routes/api/storage.php`), with Bryan owning schemas `01`–`05` + Sanctum auth, Terrence owning schemas `06`–`10` + department CRUD, and John Wayne & Raymark owning Laravel `Storage` file endpoints.
+   - **Laravel Backend (Sprint 3):** Split `backend/` ownership across 4 modular route files (`routes/api/auth.php`, `routes/api/operations.php`, `routes/api/departments.php`, `routes/api/storage.php`) so nobody edits `routes/api.php` directly — Bryan owns `auth.php` (`01`–`03`), Terrence owns `operations.php` (`04`, `05`, `06`, `08`), Raymark owns `departments.php` (`09`, `10` + `database/seeds/`), and John Wayne owns `storage.php` (`07` + media storage).
 
 3. **Pull `dev` into your feature branch before every push (daily & pre-PR):**
 
@@ -206,6 +208,7 @@ Before approving and merging any Pull Request into `dev`, the reviewer follows t
 
    - Verify `npm run build` passes with **0 errors and 0 warnings**.
    - Check the affected routes in the browser for **0 console errors**, working CSV/PDF exports, Light & Dark mode (`body.dark`), and mobile layout (`<= 900px`).
+
 3. **Submit Review & Merge:**
    - **Approve** if the build and browser checks pass; leave non-blocking comments for minor polish or employee-validation items.
    - **Request Changes** if the build fails, routes throw console errors, or shared files break other portals.
@@ -213,22 +216,24 @@ Before approving and merging any Pull Request into `dev`, the reviewer follows t
 
 ### Per-Sprint Push, Pull & Merge Order
 
-| Sprint       | Step              | Who                           | Action                                                          |
-| :----------- | :---------------- | :---------------------------- | :-------------------------------------------------------------- |
-| **Sprint 1** | 1. Core & Reports | John Wayne                    | Merged `feat/accounting-dashboard-reports` → `dev` _(Done)_     |
-| **Sprint 1** | 2. Specialized    | John Wayne                    | Merged `feat/accounting-specialized-functions` → `dev` _(Done)_ |
-| **Sprint 1** | 3. Milestone      | John Wayne                    | Merged verified `dev` → `main` _(Sprint 1 Release — Done)_      |
-| **Sprint 1** | 4. Baseline Sync  | Bryan, Terrence, Raymark      | Pull `origin/dev` to sync Sprint 1 baseline                     |
-| **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`                       |
-| **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                                 |
-| **Sprint 2** | 3. Merge 1        | Bryan                         | PR `feat/accounting-operational-divisions` → `dev`              |
-| **Sprint 2** | 4. Sync & Merge 2 | John Wayne                    | Pull `origin/dev`, build, PR → `dev`                            |
-| **Sprint 2** | 5. Sync & Merge 3 | Terrence                      | Pull `origin/dev`, build, PR → `dev`                            |
-| **Sprint 2** | 6. Sync & Merge 4 | Raymark                       | Pull `origin/dev`, build, PR → `dev`                            |
-| **Sprint 2** | 7. Milestone      | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Sprint 2 Release)  |
-| **Sprint 3** | 1. Backend Base   | Bryan & Terrence              | Push `feat/laravel-backend-api`, PR → `dev`                     |
-| **Sprint 3** | 2. File Storage   | John Wayne & Raymark          | Pull `origin/dev`, push `feat/laravel-storage`, PR → `dev`      |
-| **Sprint 3** | 3. API QA         | All (4)                       | Pull `origin/dev`, test live `VITE_API_BASE_URL`                |
-| **Sprint 3** | 4. Milestone      | Bryan                         | Verify build & API on `dev`; merge `dev` → `main` (Sprint 3)    |
-| **Sprint 4** | 1. QA Fixes       | John Wayne, Terrence, Raymark | Pull `origin/dev`, push `fix/*` branches, PR → `dev`            |
-| **Sprint 4** | 2. Final Release  | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Production)        |
+| Sprint       | Step              | Who                           | Action                                                  |
+| :----------- | :---------------- | :---------------------------- | :------------------------------------------------------ |
+| **Sprint 1** | 1. Core & Reports | John Wayne                    | Merged `feat/accounting-dashboard-reports` _(Done)_     |
+| **Sprint 1** | 2. Specialized    | John Wayne                    | Merged `feat/accounting-specialized-functions` _(Done)_ |
+| **Sprint 1** | 3. Milestone      | John Wayne                    | Merged `dev` → `main` _(Sprint 1 Release — Done)_       |
+| **Sprint 1** | 4. Baseline Sync  | Bryan, Terrence, Raymark      | Pull `origin/dev` to sync Sprint 1 baseline             |
+| **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`               |
+| **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                         |
+| **Sprint 2** | 3. Merge 1        | Bryan                         | Merged `feat/accounting-operational-divisions` _(Done)_ |
+| **Sprint 2** | 4. Sync & Merge 2 | John Wayne                    | Merged `feat/after-sales-customer` _(Done)_             |
+| **Sprint 2** | 5. Sync & Merge 3 | Terrence                      | Merged `feat/credit-collection-portal` _(Done)_         |
+| **Sprint 2** | 6. Sync & Merge 4 | Raymark                       | Merged `feat/sales-portal` _(Done)_                     |
+| **Sprint 2** | 7. Responsive Fix | Terrence                      | Merged `fix/responsive-layout` _(Done)_                 |
+| **Sprint 2** | 8. Milestone      | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Sprint 2)  |
+| **Sprint 3** | 1. Scaffold       | Team                          | Merged `chore/backend-scaffold` _(Done)_                |
+| **Sprint 3** | 2. UI/UX Polish   | Terrence                      | Push `style/ui-ux-polish`, PR → `dev` (Day 1)           |
+| **Sprint 3** | 3. Backend APIs   | All (4)                       | Parallel backend PRs (4 branches) → `dev`               |
+| **Sprint 3** | 4. API QA         | All (4)                       | Pull `origin/dev`, test live `VITE_API_BASE_URL`        |
+| **Sprint 3** | 5. Milestone      | Bryan                         | Verify build & API on `dev`; merge `dev` → `main`       |
+| **Sprint 4** | 1. QA Fixes       | John Wayne, Terrence, Raymark | Pull `origin/dev`, push `fix/*` branches, PR → `dev`    |
+| **Sprint 4** | 2. Final Release  | Bryan                         | Verify build on `dev`; merge `dev` → `main`             |

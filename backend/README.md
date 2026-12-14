@@ -2,20 +2,22 @@
 
 PHP 8.2+ / Laravel 11 REST API backed by **MySQL 8.0** (`lgchem_management`) and **Laravel Sanctum**, implementing the contract in `../docs/api-contract.md`.
 
-## Folder Structure & 3-Member Ownership (Zero Overlap)
+## Folder Structure & 4-Member Ownership (Zero Overlap)
 
 To avoid merge conflicts, keep your work inside your assigned route, controller, request, and service folders. Do **not** edit `routes/api.php` directly — add endpoints to your modular route file under `routes/api/`.
 
-| Member                 | Branch                         | Route File                   | Schemas                |
-| :--------------------- | :----------------------------- | :--------------------------- | :--------------------- |
-| **Bryan Cuellar**      | `feat/laravel-backend-api`     | `routes/api/auth.php`        | `01`–`05`              |
-| **Raymark Oronan**     | `feat/backend-department-crud` | `routes/api/departments.php` | `06`, `08`, `09`, `10` |
-| **John Wayne Landong** | `feat/api-storage-prep`        | `routes/api/storage.php`     | `07` + Media Storage   |
+| Member                     | Branch                         | Route File                   | Schemas                |
+| :------------------------- | :----------------------------- | :--------------------------- | :--------------------- |
+| **Bryan Cuellar**          | `feat/laravel-backend-api`     | `routes/api/auth.php`        | `01`–`03`              |
+| **Terrence John Manlapaz** | `feat/backend-operations`      | `routes/api/operations.php`  | `04`, `05`, `06`, `08` |
+| **Raymark Oronan**         | `feat/backend-department-crud` | `routes/api/departments.php` | `09`, `10`             |
+| **John Wayne Landong**     | `feat/api-storage-prep`        | `routes/api/storage.php`     | `07` + Media Storage   |
 
 ### Owned Folders
 
-- **Bryan Cuellar:** `Api/Auth/`, `Api/Operations/`, `Requests/Auth/`, `Services/Auth/` (Accounts, Profiles, Login History, Announcements, Attendance)
-- **Raymark Oronan:** `Api/Departments/`, `Requests/Departments/`, `Services/Departments/` (Calendar, ID Register, Products, Department Records)
+- **Bryan Cuellar:** `Api/Auth/`, `Requests/Auth/`, `Services/Auth/` (Sanctum Auth, Email MFA, Admin Accounts, Login History)
+- **Terrence John Manlapaz:** `Api/Operations/`, `Requests/Operations/`, `Services/Operations/` (Announcements, Attendance, Calendar, ID Register)
+- **Raymark Oronan:** `Api/Departments/`, `Requests/Departments/`, `Services/Departments/` (Department Records, Products)
 - **John Wayne Landong:** `Api/Storage/`, `Requests/Storage/`, `Services/Storage/` (Documents, Attachments, Product Images, ID Photos)
 
 ## Local Setup

@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Route;
 | Keep this file minimal to avoid merge conflicts across the backend team.
 | Add endpoints inside your assigned modular route file under routes/api/:
 |
-| - routes/api/auth.php        (Bryan: Auth, MFA, Accounts, History, Announcements, Attendance)
-| - routes/api/departments.php (Raymark: Department Records, Products, Calendar, ID Register)
+| - routes/api/auth.php        (Bryan: Sanctum Auth, MFA, Admin Accounts, Login History)
+| - routes/api/operations.php  (Terrence: Announcements, Attendance, Calendar, ID Register)
+| - routes/api/departments.php (Raymark: Department Records, Products)
 | - routes/api/storage.php     (John Wayne: Documents, Attachments, Product Images, ID Photos)
 |
 */
@@ -30,5 +31,6 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 require __DIR__.'/api/auth.php';
+require __DIR__.'/api/operations.php';
 require __DIR__.'/api/departments.php';
 require __DIR__.'/api/storage.php';
