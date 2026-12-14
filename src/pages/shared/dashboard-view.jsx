@@ -110,6 +110,7 @@ function createId() {
 export function DashboardView({
   portalSubtitle = 'Management System Dashboard',
   canManageAnnouncements = true,
+  showAnnouncements = true,
   children = null,
 }) {
   const [announcements, setAnnouncements] = useState(loadAnnouncements);
@@ -415,8 +416,9 @@ export function DashboardView({
             <p>{portalSubtitle}</p>
           </section>
 
-          <section className="dv-card">
-            <div className="dv-section-heading">
+          {showAnnouncements && (
+            <section className="dv-card">
+              <div className="dv-section-heading">
               <div>
                 <h2>
                   <i className="fa-solid fa-bullhorn" /> Company Announcements
@@ -607,9 +609,10 @@ export function DashboardView({
                     </div>
                   ))
                 )}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {children}
         </div>

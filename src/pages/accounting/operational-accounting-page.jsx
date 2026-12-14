@@ -883,6 +883,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
     <DashboardView
       portalSubtitle={`Accounting Portal — ${config.title}`}
       canManageAnnouncements={false}
+      showAnnouncements={false}
     >
       <div className="dept-module op-accounting-module">
         <section className="dept-card" aria-label={`${config.title} Overview`}>

@@ -629,6 +629,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     <DashboardView
       portalSubtitle={`Sales Portal — ${config.title}`}
       canManageAnnouncements={false}
+      showAnnouncements={false}
     >
       <div className="dept-module sales-division-scope">
         <section className="dept-card" aria-label={`${config.title} Overview`}>

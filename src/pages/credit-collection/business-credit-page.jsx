@@ -618,6 +618,7 @@ export function BusinessCreditPage({ divisionTitle }) {
     <DashboardView
       portalSubtitle={`Credit & Collection Portal — ${config.title}`}
       canManageAnnouncements={false}
+      showAnnouncements={false}
     >
       <div className="dept-module">
         <section className="dept-card" aria-label={`${config.title} Assessment`}>
