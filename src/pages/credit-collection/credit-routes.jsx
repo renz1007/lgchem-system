@@ -4,7 +4,6 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DepartmentDashboardPage,
   DivisionDashboardView,
   DocumentsView,
   ProfileView,
@@ -14,6 +13,12 @@ import {
   BUSINESS_CREDIT_CONFIG,
   COLLECTION_STAGES_CONFIG,
 } from '@/config/credit-collection-config';
+
+const CreditDashboardPage = lazy(() =>
+  import('@/pages/credit-collection/credit-dashboard-page').then((m) => ({
+    default: m.CreditDashboardPage,
+  }))
+);
 
 const BusinessCreditPage = lazy(() =>
   import('@/pages/credit-collection/business-credit-page').then((m) => ({
@@ -36,15 +41,7 @@ export function renderCreditRoutes() {
       path={portal.basePath}
       element={<DashboardLayout portalKey="credit-collection" />}
     >
-      <Route
-        index
-        element={
-          <DepartmentDashboardPage
-            portalKey="credit-collection"
-            portalSubtitle="Credit & Collection Department Dashboard"
-          />
-        }
-      />
+      <Route index element={<CreditDashboardPage />} />
       <Route
         path="attendance"
         element={<AttendanceView department="Credit & Collection Department" />}

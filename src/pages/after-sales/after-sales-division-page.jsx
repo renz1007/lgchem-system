@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
+import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
   AFTER_SALES_CONFIG,
   computeAfterSalesKpis,
@@ -134,7 +135,137 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         if (active) setLoadingRecords(false);
       });
 
-    return () => {
+    function renderAfterSalesFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="asTitle">{config.titleLabel}</label>
+          <input
+            id="asTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asCategory">Category</label>
+          <select
+            id="asCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asRef">Ticket / Ref #</label>
+          <input
+            id="asRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asAmount">{config.amountLabel}</label>
+          <input
+            id="asAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asStatus">Status</label>
+          <select
+            id="asStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asDate">Logged Date</label>
+          <input
+            id="asDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`asMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`asMeta-${field.key}`}
+                type={field.type}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="asNotes">Resolution Notes / Service Log</label>
+          <input
+            id="asNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Cylinder count, inspection remarks, or customer feedback..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       active = false;
     };
   }, [divisionTitle, config]);
@@ -326,10 +457,141 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
     doc.save(`lgchem-after-sales-${config.slug}-${dateStamp}.pdf`);
   }
 
+  function renderAfterSalesFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="asTitle">{config.titleLabel}</label>
+          <input
+            id="asTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asCategory">Category</label>
+          <select
+            id="asCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asRef">Ticket / Ref #</label>
+          <input
+            id="asRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asAmount">{config.amountLabel}</label>
+          <input
+            id="asAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asStatus">Status</label>
+          <select
+            id="asStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asDate">Logged Date</label>
+          <input
+            id="asDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`asMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`asMeta-${field.key}`}
+                type={field.type}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="asNotes">Resolution Notes / Service Log</label>
+          <input
+            id="asNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Cylinder count, inspection remarks, or customer feedback..."
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DashboardView
       portalSubtitle={`After-Sales Portal — ${config.title}`}
       canManageAnnouncements={false}
+      showAnnouncements={false}
     >
       <div className="dept-module">
         <section className="dept-card" aria-label={`${config.title} Workspace`}>
@@ -371,165 +633,25 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="dept-form-grid">
-              <div className="dept-field">
-                <label htmlFor="asTitle">{config.titleLabel}</label>
-                <input
-                  id="asTitle"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={config.titlePlaceholder}
-                  required
-                />
-              </div>
+          {!editingId && (
+            <form onSubmit={handleSubmit}>
+              {renderAfterSalesFormFields()}
 
-              <div className="dept-field">
-                <label htmlFor="asCategory">Category</label>
-                <select
-                  id="asCategory"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                >
-                  {config.categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="asRef">Ticket / Ref #</label>
-                <input
-                  id="asRef"
-                  type="text"
-                  value={referenceNo}
-                  onChange={(e) => setReferenceNo(e.target.value)}
-                  placeholder={`Auto (${config.referencePrefix}-...)`}
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="asAmount">{config.amountLabel}</label>
-                <input
-                  id="asAmount"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="asStatus">Status</label>
-                <select
-                  id="asStatus"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  {config.statuses.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="asDate">Logged Date</label>
-                <input
-                  id="asDate"
-                  type="date"
-                  value={recordDate}
-                  onChange={(e) => setRecordDate(e.target.value)}
-                />
-              </div>
-
-              {config.extraFields.map((field) => (
-                <div key={field.key} className="dept-field">
-                  <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
-                  {field.type === 'select' ? (
-                    <select
-                      id={`asMeta-${field.key}`}
-                      value={meta[field.key] ?? ''}
-                      onChange={(e) =>
-                        setMeta((prev) => ({
-                          ...prev,
-                          [field.key]: e.target.value,
-                        }))
-                      }
-                    >
-                      {field.options.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={`asMeta-${field.key}`}
-                      type={field.type}
-                      value={meta[field.key] ?? ''}
-                      onChange={(e) =>
-                        setMeta((prev) => ({
-                          ...prev,
-                          [field.key]: e.target.value,
-                        }))
-                      }
-                      placeholder={field.placeholder || ''}
-                    />
-                  )}
-                </div>
-              ))}
-
-              <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-                <label htmlFor="asNotes">Resolution Notes / Service Log</label>
-                <input
-                  id="asNotes"
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Cylinder count, inspection remarks, or customer feedback..."
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                flexWrap: 'wrap',
-                marginBottom: 16,
-              }}
-            >
-              <button type="submit" className="dept-btn" disabled={saving}>
-                {editingId ? (
-                  <>
-                    <Save size={14} aria-hidden="true" />{' '}
-                    {saving ? 'Updating...' : `Save ${config.entityLabel}`}
-                  </>
-                ) : (
-                  <>
-                    <Plus size={14} aria-hidden="true" />{' '}
-                    {saving ? 'Saving...' : `Add ${config.entityLabel}`}
-                  </>
-                )}
-              </button>
-              {editingId && (
-                <button
-                  type="button"
-                  className="dept-btn dept-btn-soft"
-                  onClick={resetForm}
-                >
-                  <X size={14} aria-hidden="true" /> Cancel Edit
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                  marginBottom: 16,
+                }}
+              >
+                <button type="submit" className="dept-btn" disabled={saving}>
+                  <Plus size={14} aria-hidden="true" />{' '}
+                  {saving ? 'Saving...' : `Add ${config.entityLabel}`}
                 </button>
-              )}
-            </div>
-          </form>
+              </div>
+            </form>
+          )}
 
           <div className="dept-toolbar">
             <input
@@ -608,7 +730,137 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                 ) : (
                   filtered.map((rec) => {
                     const rowBadges = computeAfterSalesRowBadges(rec);
-                    return (
+                    function renderAfterSalesFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="asTitle">{config.titleLabel}</label>
+          <input
+            id="asTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asCategory">Category</label>
+          <select
+            id="asCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asRef">Ticket / Ref #</label>
+          <input
+            id="asRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asAmount">{config.amountLabel}</label>
+          <input
+            id="asAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asStatus">Status</label>
+          <select
+            id="asStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="asDate">Logged Date</label>
+          <input
+            id="asDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`asMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`asMeta-${field.key}`}
+                type={field.type}
+                value={meta[field.key] ?? ''}
+                onChange={(e) =>
+                  setMeta((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="asNotes">Resolution Notes / Service Log</label>
+          <input
+            id="asNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Cylinder count, inspection remarks, or customer feedback..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
                       <tr key={rec.id}>
                         <td>{rec.referenceNo || '—'}</td>
                         <td>
@@ -722,6 +974,30 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
           </div>
         </section>
       </div>
+      <DepartmentEditModal
+        isOpen={Boolean(editingId)}
+        title={`Edit ${config.entityLabel}`}
+        referenceNo={referenceNo || editingId}
+        onClose={resetForm}
+        onSubmit={handleSubmit}
+        saving={saving}
+        saveLabel="Save Changes"
+        savingLabel="Updating..."
+        summary={
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <span>
+              Priority: <strong>{meta.priority || 'Medium'}</strong> · Status:{' '}
+              <strong>{status}</strong>
+            </span>
+            <span>
+              {config.amountLabel}:{' '}
+              <strong>{formatAmount(Number(amount || 0))}</strong>
+            </span>
+          </div>
+        }
+      >
+        {renderAfterSalesFormFields()}
+      </DepartmentEditModal>
     </DashboardView>
   );
 }

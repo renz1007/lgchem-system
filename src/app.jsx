@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { useTheme } from '@/hooks/use-theme';
 import { RequireRole } from '@/components/auth/require-role';
 import { LoadingScreen } from '@/components/common/loading-screen';
@@ -35,6 +35,12 @@ const NotFoundPage = lazy(() =>
 export function App() {
   // Ensure saved lgchem_theme applies even on standalone routes
   useTheme();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname, hash]);
 
   return (
     <Suspense fallback={<LoadingScreen label="Loading LGChem..." />}>

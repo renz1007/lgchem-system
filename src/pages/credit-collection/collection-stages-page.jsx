@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
+import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
   COLLECTION_STAGES_CONFIG,
   COLLECTION_STAGE_PATHS,
@@ -191,7 +192,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   }, [divisionTitle, config]);
 
   useEffect(() => {
-    if (!isFormOpen) return undefined;
+    if (!isFormOpen || editingId) return undefined;
     const timer = window.setTimeout(() => {
       const prefersReduced = window.matchMedia?.(
         '(prefers-reduced-motion: reduce)'
@@ -210,7 +211,159 @@ export function CollectionStagesPage({ divisionTitle }) {
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
+    const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -228,7 +381,159 @@ export function CollectionStagesPage({ divisionTitle }) {
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
+    const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -246,7 +551,159 @@ export function CollectionStagesPage({ divisionTitle }) {
     }
     document.addEventListener('click', handleDocClick);
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
+    const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       document.removeEventListener('click', handleDocClick);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -287,7 +744,159 @@ export function CollectionStagesPage({ divisionTitle }) {
         if (active) setRecords([]);
       });
 
-    return () => {
+    const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       active = false;
     };
   }, [divisionTitle, config]);
@@ -427,7 +1036,159 @@ export function CollectionStagesPage({ divisionTitle }) {
     const overdueCount = filtered.filter((rec) => {
       if (rec.status === 'Collected') return false;
       const dpd = computeDaysPastDue(rec.metadata?.dueDate);
-      return (dpd !== null && dpd > 0) || rec.status === 'Overdue';
+      const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (dpd !== null && dpd > 0) || rec.status === 'Overdue';
     }).length;
     return { totalAmount, openAmount, overdueCount };
   }, [filtered]);
@@ -868,10 +1629,163 @@ export function CollectionStagesPage({ divisionTitle }) {
     );
   }
 
+  const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DashboardView
       portalSubtitle={`Credit & Collection Portal — ${config.title}`}
       canManageAnnouncements={false}
+      showAnnouncements={false}
     >
       <div className="dept-module">
         <section className="dept-card" aria-label={`${config.title} Workflow`}>
@@ -1000,18 +1914,14 @@ export function CollectionStagesPage({ divisionTitle }) {
             ))}
           </div>
 
-          {isFormOpen && (
+          {isFormOpen && !editingId && (
             <div
               ref={formPanelRef}
               id="collectionStageFormPanel"
               className="cc-form-panel"
             >
               <div className="cc-form-panel-header">
-                <h4>
-                  {editingId
-                    ? `Edit ${config.entityLabel}`
-                    : `New ${config.entityLabel}`}
-                </h4>
+                <h4>New {config.entityLabel}</h4>
                 <button
                   type="button"
                   className="dept-btn dept-btn-soft"
@@ -1023,178 +1933,13 @@ export function CollectionStagesPage({ divisionTitle }) {
               </div>
 
               <form onSubmit={handleSubmit}>
-                <div className="dept-form-grid">
-                  <div className="dept-field">
-                    <label htmlFor="colClientName">
-                      Client / Company Name *
-                    </label>
-                    <input
-                      ref={clientInputRef}
-                      id="colClientName"
-                      type="text"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      placeholder="e.g. Eastside Builders & Dev Corp."
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colTitle">{config.titleLabel} *</label>
-                    <input
-                      id="colTitle"
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder={config.titlePlaceholder}
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colRef">Reference / Invoice #</label>
-                    <input
-                      id="colRef"
-                      type="text"
-                      value={referenceNo}
-                      onChange={(e) => setReferenceNo(e.target.value)}
-                      placeholder={`Auto (${config.referencePrefix}-...)`}
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colAmount">Amount Due (PHP) *</label>
-                    <input
-                      id="colAmount"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      placeholder="0.00"
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colLimit">Credit Limit (PHP)</label>
-                    <input
-                      id="colLimit"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={creditLimit}
-                      onChange={(e) => setCreditLimit(e.target.value)}
-                      placeholder="Optional"
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colTerm">Credit / Recovery Term</label>
-                    <select
-                      id="colTerm"
-                      value={creditTerm}
-                      onChange={(e) => setCreditTerm(e.target.value)}
-                    >
-                      {config.creditTermOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colDueDate">Invoice Due Date *</label>
-                    <input
-                      id="colDueDate"
-                      type="date"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      aria-describedby="colDueDateHint"
-                      required
-                    />
-                    <span id="colDueDateHint" className="cc-field-hint">
-                      Days Past Due and Aging Bucket calculate automatically.
-                    </span>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
-                    <input
-                      id="colLastFollowUp"
-                      type="date"
-                      value={lastFollowUp}
-                      onChange={(e) => setLastFollowUp(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="colStatus">Collection Status</label>
-                    <select
-                      id="colStatus"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value)}
-                    >
-                      {config.statuses.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-                    <label htmlFor="colNotes">
-                      Follow-Up / Escalation Notes
-                    </label>
-                    <input
-                      id="colNotes"
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
-                    />
-                  </div>
-                </div>
-
-                {liveDpdPreview && (
-                  <div
-                    className="cc-live-preview"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span>Live Aging Assessment:</span>
-                    <span
-                      className="dept-inline-pill"
-                      data-tone={liveDpdPreview.badge.tone}
-                    >
-                      {liveDpdPreview.badge.label}
-                    </span>
-                    <span className="dept-inline-pill" data-tone="info">
-                      {liveDpdPreview.bucket}
-                    </span>
-                    {liveDpdPreview.isDifferentStage && (
-                      <span className="dept-inline-pill" data-tone="warning">
-                        Fits stage: {liveDpdPreview.recommendedStage}
-                      </span>
-                    )}
-                  </div>
-                )}
+                {renderStageFormFields()}
+                {liveAgingSummary}
 
                 <div className="cc-form-actions">
                   <button type="submit" className="dept-btn" disabled={saving}>
-                    {editingId ? (
-                      <>
-                        <Save size={14} aria-hidden="true" />{' '}
-                        {saving ? 'Updating...' : `Save ${config.entityLabel}`}
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={14} aria-hidden="true" />{' '}
-                        {saving ? 'Saving...' : `Add ${config.entityLabel}`}
-                      </>
-                    )}
+                    <Plus size={14} aria-hidden="true" />{' '}
+                    {saving ? 'Saving...' : `Add ${config.entityLabel}`}
                   </button>
                   <button
                     type="button"
@@ -1359,7 +2104,159 @@ export function CollectionStagesPage({ divisionTitle }) {
                             ? 'warning'
                             : undefined;
 
-                    return (
+                    const liveAgingSummary = liveDpdPreview ? (
+    <div className="cc-live-preview" role="status" aria-live="polite">
+      <span>Live Aging Assessment:</span>
+      <span className="dept-inline-pill" data-tone={liveDpdPreview.badge.tone}>
+        {liveDpdPreview.badge.label}
+      </span>
+      <span className="dept-inline-pill" data-tone="info">
+        {liveDpdPreview.bucket}
+      </span>
+      {liveDpdPreview.isDifferentStage && (
+        <span className="dept-inline-pill" data-tone="warning">
+          Fits stage: {liveDpdPreview.recommendedStage}
+        </span>
+      )}
+    </div>
+  ) : null;
+
+  function renderStageFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="colClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="colClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Eastside Builders & Dev Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTitle">{config.titleLabel} *</label>
+          <input
+            id="colTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colRef">Reference / Invoice #</label>
+          <input
+            id="colRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colAmount">Amount Due (PHP) *</label>
+          <input
+            id="colAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLimit">Credit Limit (PHP)</label>
+          <input
+            id="colLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <select
+            id="colTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colDueDate">Invoice Due Date *</label>
+          <input
+            id="colDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby="colDueDateHint"
+            required
+          />
+          <span id="colDueDateHint" className="cc-field-hint">
+            Days Past Due and Aging Bucket calculate automatically.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colLastFollowUp">Last Follow-Up Date</label>
+          <input
+            id="colLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="colStatus">Collection Status</label>
+          <select
+            id="colStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="colNotes">Follow-Up / Escalation Notes</label>
+          <input
+            id="colNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
                       <tr
                         key={rec.id}
                         className="cc-row-priority"
@@ -1761,6 +2658,19 @@ export function CollectionStagesPage({ divisionTitle }) {
           </div>
         </div>
       )}
+      <DepartmentEditModal
+        isOpen={Boolean(editingId)}
+        title={`Edit ${config.entityLabel}`}
+        referenceNo={referenceNo || editingId}
+        onClose={() => resetForm(true)}
+        onSubmit={handleSubmit}
+        saving={saving}
+        saveLabel="Save Changes"
+        savingLabel="Updating..."
+        summary={liveAgingSummary}
+      >
+        {renderStageFormFields()}
+      </DepartmentEditModal>
     </DashboardView>
   );
 }

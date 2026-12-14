@@ -4,7 +4,6 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DepartmentDashboardPage,
   DivisionDashboardView,
   DocumentsView,
   ProfileView,
@@ -12,6 +11,12 @@ import {
 import { PORTALS } from '@/config/portal-config';
 import { OPERATIONAL_ACCOUNTING_CONFIG } from '@/config/operational-accounting-config';
 import { SPECIALIZED_ACCOUNTING_CONFIG } from '@/config/specialized-accounting-config';
+
+const AccountingDashboardPage = lazy(() =>
+  import('@/pages/accounting/accounting-dashboard-page').then((m) => ({
+    default: m.AccountingDashboardPage,
+  }))
+);
 
 const OperationalAccountingPage = lazy(() =>
   import('@/pages/accounting/operational-accounting-page').then((m) => ({
@@ -34,15 +39,7 @@ export function renderAccountingRoutes() {
       path={portal.basePath}
       element={<DashboardLayout portalKey="accounting" />}
     >
-      <Route
-        index
-        element={
-          <DepartmentDashboardPage
-            portalKey="accounting"
-            portalSubtitle="Accounting Department Dashboard"
-          />
-        }
-      />
+      <Route index element={<AccountingDashboardPage />} />
       <Route
         path="attendance"
         element={<AttendanceView department="Accounting Department" />}

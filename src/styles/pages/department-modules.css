@@ -525,9 +525,35 @@ body.dark .dept-kpi-card strong {
   font-weight: 600;
 }
 
+.dept-field select,
+.dept-toolbar select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233d1721' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
 body.dark .dept-field select,
 body.dark .dept-toolbar select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23d9a8b4' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+body.dark .dept-field,
+body.dark .dept-toolbar {
+  color-scheme: dark;
+}
+
+.dept-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-bg-page);
+  border-radius: 8px;
 }
 
 body.dark .dept-status-select {
@@ -560,6 +586,194 @@ body.dark .dept-status-select[data-tone='danger'] {
 
 body.dark .dept-pie-total {
   color: #ff8fa3;
+}
+
+/* ==========================================================================
+   Shared Department Edit Modal
+   ========================================================================== */
+
+.dept-edit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: rgba(23, 11, 16, 0.58);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dept-edit-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  animation: lgchemFadeSlideUp var(--duration-fast, 180ms)
+    var(--ease-out-smooth, ease) both;
+}
+
+.dept-edit-modal.dept-edit-modal-wide {
+  max-width: 900px;
+}
+
+.dept-edit-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  flex-shrink: 0;
+}
+
+.dept-edit-modal-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dept-edit-modal-header h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.dept-edit-modal-ref {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: var(--color-surface-tint, #fff4f6);
+  color: var(--color-primary-dark, #8f071f);
+  border: 1px solid var(--color-border);
+}
+
+.dept-edit-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--duration-fast, 160ms) ease,
+    color var(--duration-fast, 160ms) ease,
+    border-color var(--duration-fast, 160ms) ease;
+}
+
+.dept-edit-modal-close:hover:not(:disabled) {
+  background: var(--color-surface-tint, #fff4f6);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.dept-edit-modal-subtitle {
+  margin: 0;
+  padding: 10px 20px 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.dept-edit-modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.dept-edit-modal-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 14px;
+}
+
+.dept-edit-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.dept-edit-modal-grid .dept-field-full {
+  grid-column: 1 / -1;
+}
+
+.dept-edit-modal-body .dept-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+.dept-edit-modal-summary {
+  padding: 10px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  font-size: 12.5px;
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+}
+
+.dept-edit-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  flex-shrink: 0;
+}
+
+body.dark .dept-edit-modal-ref {
+  background: rgba(210, 10, 46, 0.16);
+  color: #ff8fa3;
+}
+
+body.dark .dept-edit-modal-close:hover:not(:disabled) {
+  background: rgba(210, 10, 46, 0.16);
+  color: #ff8fa3;
+}
+
+@media (max-width: 900px) {
+  .dept-edit-modal-backdrop {
+    padding: 10px;
+  }
+
+  .dept-edit-modal {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .dept-edit-modal-grid,
+  .dept-edit-modal-body .dept-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dept-edit-modal-header,
+  .dept-edit-modal-body,
+  .dept-edit-modal-summary,
+  .dept-edit-modal-footer {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
 }
 
 @media (max-width: 760px) {
