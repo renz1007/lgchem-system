@@ -23,6 +23,11 @@
     border-color var(--duration-fast, 160ms) ease;
 }
 
+.dept-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .dept-card:hover {
   box-shadow: var(--shadow-card-hover, 0 10px 26px rgba(143, 7, 31, 0.14));
 }

@@ -609,10 +609,14 @@ body.dark .dashboard-view .dv-weather-current {
 }
 
 .dashboard-view .dv-fire-news-item a {
+  display: inline-block;
+  max-width: 100%;
   color: var(--dv-deep);
   text-decoration: none;
   font-size: 12px;
   font-weight: 650;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .dashboard-view .dv-fire-news-item a:hover {

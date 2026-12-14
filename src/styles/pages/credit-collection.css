@@ -199,6 +199,11 @@
   white-space: nowrap;
 }
 
+.dept-kpi-card .cc-num {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .cc-util-meter {
   margin-top: 6px;
   display: flex;
@@ -592,11 +597,39 @@ body.dark .cc-modal {
     max-width: 120px;
   }
 
+  .cc-live-preview,
+  .cc-subtitle,
+  .cc-form-panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .cc-live-preview {
     font-size: 11.5px;
   }
 
+  .cc-filter-bar input[type='search'] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .cc-filter-bar,
+  .cc-header-actions,
+  .cc-chips,
+  .cc-table-scroll {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cc-header-actions,
+  .cc-chips {
+    flex-wrap: wrap;
+  }
+
   .cc-division-nav {
+    max-width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 10px;
