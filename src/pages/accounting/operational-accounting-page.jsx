@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
+import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
   OPERATIONAL_ACCOUNTING_CONFIG,
   buildLegacySeedMetadata,
@@ -366,7 +367,159 @@ export function OperationalAccountingPage({ divisionTitle }) {
   );
 
   useEffect(() => {
-    return () => clearNoticeTimer();
+    const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => clearNoticeTimer();
   }, [clearNoticeTimer]);
 
   useEffect(() => {
@@ -377,7 +530,159 @@ export function OperationalAccountingPage({ divisionTitle }) {
       }
     }
     document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => document.removeEventListener('keydown', handleEscape);
   }, [confirmDeleteId]);
 
   useEffect(() => {
@@ -451,7 +756,159 @@ export function OperationalAccountingPage({ divisionTitle }) {
         if (active) setRecords([]);
       });
 
-    return () => {
+    const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       active = false;
     };
   }, [divisionTitle, config]);
@@ -608,9 +1065,6 @@ export function OperationalAccountingPage({ divisionTitle }) {
       nextMeta.deductions = '0';
     }
     setMeta(nextMeta);
-
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    window.setTimeout(() => titleInputRef.current?.focus({ preventScroll: true }), 220);
   }
 
   async function handleSubmit(e) {
@@ -879,6 +1333,158 @@ export function OperationalAccountingPage({ divisionTitle }) {
 
   const isAmountComputed = Boolean(config.computedAmountFromMeta);
 
+  const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DashboardView
       portalSubtitle={`Accounting Portal — ${config.title}`}
@@ -948,218 +1554,35 @@ export function OperationalAccountingPage({ divisionTitle }) {
             ))}
           </div>
 
-          <form
-            ref={formRef}
-            onSubmit={handleSubmit}
-            style={{ scrollMarginTop: 84 }}
-          >
-            {editingRecord && (
-              <div className="op-editing-banner" role="status">
-                <span>
-                  Editing {config.entityLabel.toLowerCase()}{' '}
-                  <strong>
-                    {editingRecord.referenceNo || editingRecord.title}
-                  </strong>
-                  {editingRecord.referenceNo && editingRecord.title
-                    ? ` — ${editingRecord.title}`
-                    : ''}
-                </span>
-                <button
-                  type="button"
-                  className="op-reset-link"
-                  onClick={() => resetForm(true)}
-                  title="Cancel editing and clear form"
-                >
-                  <X size={12} aria-hidden="true" /> Cancel Edit
-                </button>
-              </div>
-            )}
-
-            <div className="dept-form-grid">
-              <div className="dept-field">
-                <label htmlFor="opTitle">{config.titleLabel}</label>
-                <input
-                  ref={titleInputRef}
-                  id="opTitle"
-                  type="text"
-                  maxLength={200}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={config.titlePlaceholder}
-                  required
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="opCategory">Category</label>
-                <select
-                  id="opCategory"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                >
-                  {config.categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="opRef">Reference #</label>
-                <input
-                  id="opRef"
-                  type="text"
-                  maxLength={80}
-                  value={referenceNo}
-                  onChange={(e) => setReferenceNo(e.target.value)}
-                  placeholder={`Auto (${config.referencePrefix}-...)`}
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="opAmount">
-                  {config.amountLabel}
-                  {isAmountComputed ? ' (Auto)' : ''}
-                </label>
-                <input
-                  id="opAmount"
-                  type="number"
-                  min="0"
-                  max="999999999999.99"
-                  step="0.01"
-                  value={displayAmountValue}
-                  readOnly={isAmountComputed}
-                  onChange={
-                    isAmountComputed
-                      ? undefined
-                      : (e) => setAmount(e.target.value)
-                  }
-                  placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="opStatus">Status</label>
-                <select
-                  id="opStatus"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  {config.statuses.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="opDate">Record Date</label>
-                <input
-                  id="opDate"
-                  type="date"
-                  value={recordDate}
-                  onChange={(e) => setRecordDate(e.target.value)}
-                />
-              </div>
-
-              {config.extraFields.map((field) => (
-                <div key={field.key} className="dept-field">
-                  <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
-                  {field.type === 'select' ? (
-                    <select
-                      id={`opMeta-${field.key}`}
-                      value={meta[field.key] ?? ''}
-                      onChange={(e) => handleMetaChange(field, e.target.value)}
-                    >
-                      {field.options.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={`opMeta-${field.key}`}
-                      type={field.type}
-                      min={field.type === 'number' ? '0' : undefined}
-                      max={
-                        field.type === 'number' ? '999999999999.99' : undefined
-                      }
-                      step={field.type === 'number' ? '0.01' : undefined}
-                      maxLength={field.type === 'text' ? 180 : undefined}
-                      value={meta[field.key] ?? ''}
-                      onChange={(e) => handleMetaChange(field, e.target.value)}
-                      placeholder={field.placeholder || ''}
-                    />
-                  )}
-                </div>
-              ))}
-
-              <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-                <label htmlFor="opNotes">Notes</label>
-                <input
-                  id="opNotes"
-                  type="text"
-                  maxLength={1000}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional remarks, voucher #, or audit reference..."
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                flexWrap: 'wrap',
-                marginBottom: 16,
-              }}
+          {!editingId && (
+            <form
+              ref={formRef}
+              onSubmit={handleSubmit}
+              style={{ scrollMarginTop: 84 }}
             >
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="submit" className="dept-btn" disabled={saving}>
-                  {editingId ? (
-                    <>
-                      <Save size={14} aria-hidden="true" />{' '}
-                      {saving ? 'Updating...' : `Save ${config.entityLabel}`}
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={14} aria-hidden="true" />{' '}
-                      {saving ? 'Saving...' : `Add ${config.entityLabel}`}
-                    </>
-                  )}
-                </button>
-                {editingId && (
-                  <button
-                    type="button"
-                    className="dept-btn dept-btn-soft"
-                    onClick={() => resetForm(true)}
-                  >
-                    <X size={14} aria-hidden="true" /> Cancel Edit
-                  </button>
-                )}
-              </div>
+              {renderRecordFormFields()}
 
-              {formPreviewPills.length > 0 && (
-                <div className="dept-inline-pills" aria-live="polite">
-                  {formPreviewPills.map((pill) => (
-                    <span
-                      key={pill.label}
-                      className="dept-inline-pill"
-                      data-tone={pill.tone}
-                    >
-                      {pill.label}
-                    </span>
-                  ))}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="submit" className="dept-btn" disabled={saving}>
+                    <Plus size={14} aria-hidden="true" />{' '}
+                    {saving ? 'Saving...' : `Add ${config.entityLabel}`}
+                  </button>
                 </div>
-              )}
-            </div>
-          </form>
+
+                {formPreviewSummary}
+              </div>
+            </form>
+          )}
 
           <div className="dept-toolbar">
             <input
@@ -1305,7 +1728,159 @@ export function OperationalAccountingPage({ divisionTitle }) {
                         ? 'op-row-editing'
                         : undefined;
 
-                    return (
+                    const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
                       <tr key={rec.id} className={rowClassName}>
                         <td className="op-col-ref">{rec.referenceNo || '—'}</td>
                         <td className="op-col-title">
@@ -1337,7 +1912,159 @@ export function OperationalAccountingPage({ divisionTitle }) {
                               const isLongValue =
                                 formatted.length > 26 ||
                                 shortLabel.length + formatted.length > 36;
-                              return (
+                              const formPreviewSummary =
+    formPreviewPills.length > 0 ? (
+      <div className="dept-inline-pills" aria-live="polite">
+        {formPreviewPills.map((pill) => (
+          <span
+            key={pill.label}
+            className="dept-inline-pill"
+            data-tone={pill.tone}
+          >
+            {pill.label}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  function renderRecordFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="opTitle">{config.titleLabel}</label>
+          <input
+            ref={titleInputRef}
+            id="opTitle"
+            type="text"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opCategory">Category</label>
+          <select
+            id="opCategory"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {config.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opRef">Reference #</label>
+          <input
+            id="opRef"
+            type="text"
+            maxLength={80}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opAmount">
+            {config.amountLabel}
+            {isAmountComputed ? ' (Auto)' : ''}
+          </label>
+          <input
+            id="opAmount"
+            type="number"
+            min="0"
+            max="999999999999.99"
+            step="0.01"
+            value={displayAmountValue}
+            readOnly={isAmountComputed}
+            onChange={
+              isAmountComputed ? undefined : (e) => setAmount(e.target.value)
+            }
+            placeholder={isAmountComputed ? 'Auto-computed' : '0.00'}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opStatus">Status</label>
+          <select
+            id="opStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="opDate">Record Date</label>
+          <input
+            id="opDate"
+            type="date"
+            value={recordDate}
+            onChange={(e) => setRecordDate(e.target.value)}
+          />
+        </div>
+
+        {config.extraFields.map((field) => (
+          <div key={field.key} className="dept-field">
+            <label htmlFor={`opMeta-${field.key}`}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                id={`opMeta-${field.key}`}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+              >
+                {field.options.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`opMeta-${field.key}`}
+                type={field.type}
+                min={field.type === 'number' ? '0' : undefined}
+                max={
+                  field.type === 'number' ? '999999999999.99' : undefined
+                }
+                step={field.type === 'number' ? '0.01' : undefined}
+                maxLength={field.type === 'text' ? 180 : undefined}
+                value={meta[field.key] ?? ''}
+                onChange={(e) => handleMetaChange(field, e.target.value)}
+                placeholder={field.placeholder || ''}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="opNotes">Notes</label>
+          <input
+            id="opNotes"
+            type="text"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional remarks, voucher #, or audit reference..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
                                 <div
                                   key={f.key}
                                   className={`op-detail-item${isLongValue ? ' op-detail-item--wide' : ''}`}
@@ -1484,6 +2211,19 @@ export function OperationalAccountingPage({ divisionTitle }) {
           </div>
         </section>
       </div>
+      <DepartmentEditModal
+        isOpen={Boolean(editingId)}
+        title={`Edit ${config.entityLabel}`}
+        referenceNo={editingRecord?.referenceNo || referenceNo || editingId}
+        onClose={() => resetForm(true)}
+        onSubmit={handleSubmit}
+        saving={saving}
+        saveLabel="Save Changes"
+        savingLabel="Updating..."
+        summary={formPreviewSummary}
+      >
+        {renderRecordFormFields()}
+      </DepartmentEditModal>
     </DashboardView>
   );
 }

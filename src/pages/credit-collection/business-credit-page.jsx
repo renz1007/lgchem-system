@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
+import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
   BUSINESS_CREDIT_CONFIG,
   RISK_RATINGS,
@@ -176,7 +177,7 @@ export function BusinessCreditPage({ divisionTitle }) {
   }, [divisionTitle, config]);
 
   useEffect(() => {
-    if (!isFormOpen) return undefined;
+    if (!isFormOpen || editingId) return undefined;
     const timer = window.setTimeout(() => {
       const prefersReduced = window.matchMedia?.(
         '(prefers-reduced-motion: reduce)'
@@ -195,7 +196,208 @@ export function BusinessCreditPage({ divisionTitle }) {
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
+    const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -236,7 +438,208 @@ export function BusinessCreditPage({ divisionTitle }) {
         if (active) setRecords([]);
       });
 
-    return () => {
+    const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
       active = false;
     };
   }, [divisionTitle, config]);
@@ -344,7 +747,208 @@ export function BusinessCreditPage({ divisionTitle }) {
         return ub - ua;
       }
       if (sortBy === 'limit-desc') {
-        return (
+        const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
           Number(b.metadata?.creditLimit || 0) -
           Number(a.metadata?.creditLimit || 0)
         );
@@ -614,6 +1218,207 @@ export function BusinessCreditPage({ divisionTitle }) {
     );
   }
 
+  const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DashboardView
       portalSubtitle={`Credit & Collection Portal — ${config.title}`}
@@ -707,18 +1512,14 @@ export function BusinessCreditPage({ divisionTitle }) {
             ))}
           </div>
 
-          {isFormOpen && (
+          {isFormOpen && !editingId && (
             <div
               ref={formPanelRef}
               id="businessCreditFormPanel"
               className="cc-form-panel"
             >
               <div className="cc-form-panel-header">
-                <h4>
-                  {editingId
-                    ? `Edit ${config.entityLabel}`
-                    : `New ${config.entityLabel}`}
-                </h4>
+                <h4>New {config.entityLabel}</h4>
                 <button
                   type="button"
                   className="dept-btn dept-btn-soft"
@@ -730,223 +1531,13 @@ export function BusinessCreditPage({ divisionTitle }) {
               </div>
 
               <form onSubmit={handleSubmit}>
-                <div className="dept-form-grid">
-                  <div className="dept-field">
-                    <label htmlFor="ccClientName">Client / Company Name *</label>
-                    <input
-                      ref={clientInputRef}
-                      id="ccClientName"
-                      type="text"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      placeholder="e.g. Summit Industrial Park Corp."
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccTitle">{config.titleLabel} *</label>
-                    <input
-                      id="ccTitle"
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder={config.titlePlaceholder}
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccRef">Reference #</label>
-                    <input
-                      id="ccRef"
-                      type="text"
-                      value={referenceNo}
-                      onChange={(e) => setReferenceNo(e.target.value)}
-                      placeholder={`Auto (${config.referencePrefix}-...)`}
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccTerm">Credit Term</label>
-                    <select
-                      id="ccTerm"
-                      value={creditTerm}
-                      onChange={(e) => setCreditTerm(e.target.value)}
-                    >
-                      {config.creditTermOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
-                    <input
-                      id="ccLimit"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={creditLimit}
-                      onChange={(e) => setCreditLimit(e.target.value)}
-                      placeholder="0.00"
-                      aria-describedby="ccLimitHint"
-                      required
-                    />
-                    <span id="ccLimitHint" className="cc-field-hint">
-                      Amber warning triggers above 85%; red alert above 100%.
-                    </span>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
-                    <input
-                      id="ccUtilized"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={utilizedAmount}
-                      onChange={(e) => setUtilizedAmount(e.target.value)}
-                      placeholder="0.00"
-                      required
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccRisk">Risk Rating</label>
-                    <select
-                      id="ccRisk"
-                      value={riskRating}
-                      onChange={(e) => {
-                        setRiskRating(e.target.value);
-                        setRiskManuallySet(true);
-                      }}
-                      aria-describedby="ccRiskHint"
-                    >
-                      {RISK_RATINGS.map((rating) => (
-                        <option key={rating} value={rating}>
-                          {rating}
-                        </option>
-                      ))}
-                    </select>
-                    <span id="ccRiskHint" className="cc-field-hint">
-                      Auto-suggested from utilization % (override anytime).
-                    </span>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccStatus">Account Status</label>
-                    <select
-                      id="ccStatus"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value)}
-                    >
-                      {config.statuses.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccDueDate">Due / Maturity Date</label>
-                    <input
-                      id="ccDueDate"
-                      type="date"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="ccLastFollowUp">Last Credit Review</label>
-                    <input
-                      id="ccLastFollowUp"
-                      type="date"
-                      value={lastFollowUp}
-                      onChange={(e) => setLastFollowUp(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-                    <label htmlFor="ccNotes">Credit Analyst Notes</label>
-                    <input
-                      id="ccNotes"
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
-                    />
-                  </div>
-                </div>
-
-                {(creditLimit !== '' || utilizedAmount !== '') && (
-                  <div
-                    className="cc-live-preview"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span>
-                      Live Assessment:{' '}
-                      <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
-                      <strong>{formatPhp(livePreview.limit)}</strong>
-                    </span>
-                    <span
-                      className="dept-inline-pill"
-                      data-tone={livePreview.tone}
-                    >
-                      Utilization: {livePreview.utilPct.toFixed(1)}%
-                      {livePreview.utilPct > 100
-                        ? ' (Over Limit)'
-                        : livePreview.utilPct > 85
-                          ? ' (Near Limit)'
-                          : ''}
-                    </span>
-                    <span
-                      className="dept-inline-pill"
-                      data-tone={livePreview.available < 0 ? 'danger' : 'info'}
-                    >
-                      {livePreview.available < 0
-                        ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
-                        : `Available: ${formatPhp(livePreview.available)}`}
-                    </span>
-                    <span
-                      className="dept-inline-pill"
-                      data-tone={livePreview.suggestedTone}
-                    >
-                      Suggested Risk: {livePreview.suggestedRisk}
-                    </span>
-                    {livePreview.hasUnderRatedRisk && (
-                      <button
-                        type="button"
-                        className="cc-inline-action"
-                        onClick={() => {
-                          setRiskRating(livePreview.suggestedRisk);
-                          setRiskManuallySet(false);
-                        }}
-                      >
-                        Apply {livePreview.suggestedRisk}
-                      </button>
-                    )}
-                  </div>
-                )}
+                {renderFacilityFormFields()}
+                {liveAssessmentSummary}
 
                 <div className="cc-form-actions">
                   <button type="submit" className="dept-btn" disabled={saving}>
-                    {editingId ? (
-                      <>
-                        <Save size={14} aria-hidden="true" />{' '}
-                        {saving ? 'Updating...' : `Save ${config.entityLabel}`}
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={14} aria-hidden="true" />{' '}
-                        {saving ? 'Saving...' : `Add ${config.entityLabel}`}
-                      </>
-                    )}
+                    <Plus size={14} aria-hidden="true" />{' '}
+                    {saving ? 'Saving...' : `Add ${config.entityLabel}`}
                   </button>
                   <button
                     type="button"
@@ -1120,7 +1711,208 @@ export function BusinessCreditPage({ divisionTitle }) {
                           ? 'warning'
                           : undefined;
 
-                    return (
+                    const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
                       <tr
                         key={rec.id}
                         className="cc-row-priority"
@@ -1304,6 +2096,20 @@ export function BusinessCreditPage({ divisionTitle }) {
           </div>
         </section>
       </div>
+
+      <DepartmentEditModal
+        isOpen={Boolean(editingId)}
+        title={`Edit ${config.entityLabel}`}
+        referenceNo={referenceNo || editingId}
+        onClose={() => resetForm(true)}
+        onSubmit={handleSubmit}
+        saving={saving}
+        saveLabel="Save Changes"
+        savingLabel="Updating..."
+        summary={liveAssessmentSummary}
+      >
+        {renderFacilityFormFields()}
+      </DepartmentEditModal>
     </DashboardView>
   );
 }
