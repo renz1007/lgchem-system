@@ -4,11 +4,16 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DepartmentDashboardPage,
   DocumentsView,
   ProfileView,
 } from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+
+const AfterSalesDashboardPage = lazy(() =>
+  import('@/pages/after-sales/after-sales-dashboard-page').then((m) => ({
+    default: m.AfterSalesDashboardPage,
+  }))
+);
 
 const AfterSalesDivisionPage = lazy(() =>
   import('@/pages/after-sales/after-sales-division-page').then((m) => ({
@@ -25,15 +30,7 @@ export function renderAfterSalesRoutes() {
       path={portal.basePath}
       element={<DashboardLayout portalKey="after-sales" />}
     >
-      <Route
-        index
-        element={
-          <DepartmentDashboardPage
-            portalKey="after-sales"
-            portalSubtitle="After-Sales Department Dashboard"
-          />
-        }
-      />
+      <Route index element={<AfterSalesDashboardPage />} />
       <Route
         path="attendance"
         element={<AttendanceView department="After-Sales Department" />}

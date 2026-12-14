@@ -4,11 +4,16 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DepartmentDashboardPage,
   DocumentsView,
   ProfileView,
 } from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+
+const SalesDashboardPage = lazy(() =>
+  import('@/pages/sales/sales-dashboard-page').then((m) => ({
+    default: m.SalesDashboardPage,
+  }))
+);
 
 const SalesDivisionPage = lazy(() =>
   import('@/pages/sales/sales-division-page').then((m) => ({
@@ -22,15 +27,7 @@ export function renderSalesRoutes() {
 
   return (
     <Route path={portal.basePath} element={<DashboardLayout portalKey="sales" />}>
-      <Route
-        index
-        element={
-          <DepartmentDashboardPage
-            portalKey="sales"
-            portalSubtitle="Sales Department Dashboard"
-          />
-        }
-      />
+      <Route index element={<SalesDashboardPage />} />
       <Route
         path="attendance"
         element={<AttendanceView department="Sales Department" />}

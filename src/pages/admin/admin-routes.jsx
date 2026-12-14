@@ -4,11 +4,16 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
   CalendarView,
-  DashboardView,
   DocumentsView,
   ProfileView,
 } from '@/pages/shared/lazy-portal-views';
 import { PORTALS } from '@/config/portal-config';
+
+const AdminDashboardPage = lazy(() =>
+  import('./admin-dashboard-page').then((m) => ({
+    default: m.AdminDashboardPage,
+  }))
+);
 
 const AccessAccountsPage = lazy(() =>
   import('./access-accounts-page').then((m) => ({
@@ -30,15 +35,7 @@ export function renderAdminRoutes() {
 
   return (
     <Route path={portal.basePath} element={<DashboardLayout portalKey="admin" />}>
-      <Route
-        index
-        element={
-          <DashboardView
-            portalSubtitle="Administration — Management System Dashboard"
-            canManageAnnouncements
-          />
-        }
-      />
+      <Route index element={<AdminDashboardPage />} />
       <Route
         path="attendance"
         element={<AttendanceView department="Administration" />}
