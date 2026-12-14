@@ -1,0 +1,169 @@
+{
+  "info": {
+    "name": "LGChem Departments & Products API (US-3.3)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman / Thunder Client collection for Department Records (accounting, sales, after-sales, credit-collection) and Products CRUD."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "portalKey",
+      "value": "sales"
+    },
+    {
+      "key": "recordId",
+      "value": "seed-sal-ae-001"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Department Records",
+      "item": [
+        {
+          "name": "List Department Records",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{portalKey}}/records",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "departments", "{{portalKey}}", "records"]
+            }
+          }
+        },
+        {
+          "name": "Create Department Record (Sales)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"division\": \"Closing & Opportunity Management (Account Executives)\",\n  \"title\": \"Sample Industrial Fire Extinguisher Quote\",\n  \"category\": \"Quotation\",\n  \"referenceNo\": \"AE-2026-999\",\n  \"amount\": 18000,\n  \"status\": \"Quoted\",\n  \"recordDate\": \"2026-12-14\",\n  \"notes\": \"10 units 10lbs Dry Chemical\",\n  \"metadata\": {\n    \"accountName\": \"Sample Industrial Corp.\",\n    \"attnPerson\": \"Ms. Reyes\",\n    \"dealStage\": \"Proposal / Quote\",\n    \"winProbability\": 50,\n    \"channel\": \"Direct / Enterprise\",\n    \"quoteLocked\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{portalKey}}/records",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "departments", "{{portalKey}}", "records"]
+            }
+          }
+        },
+        {
+          "name": "Update Department Record",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\",\n  \"metadata\": {\n    \"dealStage\": \"Closed Won\",\n    \"winProbability\": 100\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{portalKey}}/records/{{recordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "departments", "{{portalKey}}", "records", "{{recordId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Department Record",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{portalKey}}/records/{{recordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "departments", "{{portalKey}}", "records", "{{recordId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fire Pro 5lbs Dry Chemical Extinguisher\",\n  \"sku\": \"LGC-DRY-05\",\n  \"category\": \"Fire Extinguishers\",\n  \"unit\": \"unit\",\n  \"cost\": 950,\n  \"margin\": 30,\n  \"stock\": 25,\n  \"status\": \"active\",\n  \"description\": \"Compact 5lbs ABC Dry Chemical unit.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 30,\n  \"price\": 1250\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "{{productId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "{{productId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
