@@ -107,6 +107,9 @@ lgchem-system/
 
 - **Node.js** `18+` (tested on Node `24.5.0`)
 - **npm** `9+`
+- **PHP** `8.2+` (tested on `8.2.12`)
+- **Composer** `2.x` (tested on `2.8.10`)
+- **MySQL** `8.0+` (tested on `8.0.46`)
 
 ### Local Development
 
