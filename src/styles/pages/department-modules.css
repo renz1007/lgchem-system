@@ -4,11 +4,14 @@
 
 .dept-module {
   width: 100%;
+  min-width: 0;
   display: grid;
   gap: 16px;
 }
 
 .dept-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -305,6 +308,7 @@ body.dark .dept-kpi-card strong {
 }
 
 .dept-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -319,6 +323,9 @@ body.dark .dept-kpi-card strong {
 
 .dept-field input,
 .dept-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--color-border);
@@ -362,6 +369,8 @@ body.dark .dept-kpi-card strong {
 
 .dept-toolbar input,
 .dept-toolbar select {
+  min-width: 0;
+  max-width: 100%;
   padding: 7px 10px;
   border-radius: 8px;
   border: 1px solid var(--color-border);
@@ -412,6 +421,7 @@ body.dark .dept-kpi-card strong {
 }
 
 .dept-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -550,5 +560,23 @@ body.dark .dept-pie-total {
 @media (max-width: 760px) {
   .dept-summary-layout {
     grid-template-columns: 1fr;
+  }
+
+  .dept-card {
+    padding: 14px;
+  }
+
+  .dept-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+
+  .dept-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dept-toolbar input,
+  .dept-toolbar select {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
