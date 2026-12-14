@@ -247,7 +247,7 @@ export function AdminDashboardPage() {
                     </div>
                     <div className="po-division-right">
                       <span className="po-pill" data-tone="info">
-                        {dept.count} records
+                        {dept.count} {dept.count === 1 ? 'record' : 'records'}
                       </span>
                       <ArrowRight size={14} aria-hidden="true" />
                     </div>

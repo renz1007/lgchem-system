@@ -147,7 +147,10 @@ export function SalesDashboardPage() {
                       >
                         <div className="po-division-info">
                           <strong>{item.label}</strong>
-                          <span>{stats.count} deal(s) tracked</span>
+                          <span>
+                            {stats.count}{' '}
+                            {stats.count === 1 ? 'deal' : 'deals'} tracked
+                          </span>
                         </div>
                         <div className="po-division-right">
                           <span className="po-pill" data-tone="info">

@@ -51,7 +51,7 @@
 
 .po-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -107,6 +107,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.po-split-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.po-split-grid > :last-child:nth-child(odd) .po-division-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .po-group-title {
@@ -261,17 +269,24 @@
     padding: 14px;
   }
 
-  .po-split-grid {
+  .po-split-grid,
+  .po-split-grid > :last-child:nth-child(odd) .po-division-list {
     grid-template-columns: 1fr;
   }
 
   .po-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .po-division-link {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 540px) {
+  .po-kpi-grid {
+    grid-template-columns: 1fr;
   }
 }
 
