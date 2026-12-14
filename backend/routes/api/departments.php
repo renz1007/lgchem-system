@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Departments\DepartmentRecordController;
+use App\Http\Controllers\Api\Departments\ProductController;
+use App\Services\Departments\DepartmentRecordService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,11 +13,20 @@ use Illuminate\Support\Facades\Route;
 | Schemas: 09_products.sql, 10_department_records.sql
 | Controllers: App\Http\Controllers\Api\Departments\*
 |
-| Planned endpoints (see docs/api-contract.md):
-| - GET                    /api/departments/{portalKey}/records
-| - POST                   /api/departments/{portalKey}/records
-| - PATCH                  /api/departments/{portalKey}/records/{id}
-| - DELETE                 /api/departments/{portalKey}/records/{id}
-| - GET/POST/PATCH/DELETE  /api/products
-|
 */
+
+Route::prefix('departments/{portalKey}')
+    ->whereIn('portalKey', DepartmentRecordService::VALID_PORTALS)
+    ->group(function () {
+        Route::get('/records', [DepartmentRecordController::class, 'index']);
+        Route::post('/records', [DepartmentRecordController::class, 'store']);
+        Route::patch('/records/{id}', [DepartmentRecordController::class, 'update']);
+        Route::delete('/records/{id}', [DepartmentRecordController::class, 'destroy']);
+    });
+
+Route::prefix('products')->group(function () {
+    Route::get('/', [ProductController::class, 'index']);
+    Route::post('/', [ProductController::class, 'store']);
+    Route::patch('/{id}', [ProductController::class, 'update']);
+    Route::delete('/{id}', [ProductController::class, 'destroy']);
+});
