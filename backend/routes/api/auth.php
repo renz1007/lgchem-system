@@ -4,11 +4,11 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Auth, Admin Accounts & Operational Routes (Owner: Bryan Cuellar)
+| Auth, MFA & Admin Accounts Routes (Owner: Bryan Cuellar)
 |--------------------------------------------------------------------------
 |
-| Schemas: 01_user_accounts.sql – 05_attendance.sql
-| Controllers: App\Http\Controllers\Api\Auth\*, App\Http\Controllers\Api\Operations\*
+| Schemas: 01_user_accounts.sql, 02_users_and_profiles.sql, 03_login_logout_history.sql
+| Controllers: App\Http\Controllers\Api\Auth\*
 |
 | Planned endpoints (see docs/api-contract.md):
 | - POST   /api/auth/login
@@ -20,7 +20,5 @@ use Illuminate\Support\Facades\Route;
 | - PATCH  /api/admin/accounts/{id}
 | - DELETE /api/admin/accounts/{id}
 | - GET    /api/admin/login-history
-| - GET/POST/DELETE /api/announcements
-| - GET/POST /api/attendance, PATCH /api/attendance/{id}/timeout
 |
 */
