@@ -20,6 +20,13 @@ To avoid merge conflicts, keep your work inside your assigned route, controller,
 - **Raymark Oronan:** `Api/Departments/`, `Requests/Departments/`, `Services/Departments/` (Department Records, Products)
 - **John Wayne Landong:** `Api/Storage/`, `Requests/Storage/`, `Services/Storage/` (Documents, Attachments, Product Images, ID Photos)
 
+## Prerequisites
+
+- **PHP:** `8.2+` (tested on `8.2.12`)
+- **Composer:** `2.x` (tested on `2.8.10`)
+- **Laravel:** `11.x` + **Laravel Sanctum** `4.x`
+- **MySQL:** `8.0+` (tested on `8.0.46`)
+
 ## Local Setup
 
 1. **Install PHP dependencies:**

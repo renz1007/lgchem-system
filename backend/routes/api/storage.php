@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\Storage\DocumentController;
+use App\Http\Controllers\Api\Storage\MediaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -7,15 +9,21 @@ use Illuminate\Support\Facades\Route;
 | Laravel Storage File & Media Routes (Owner: John Wayne Landong)
 |--------------------------------------------------------------------------
 |
-| Schemas: 07_documents.sql + media columns on announcements, products, id_register
+| Schemas: 07_documents.sql + 12_storage_paths.sql
 | Controllers: App\Http\Controllers\Api\Storage\*
 |
-| Planned endpoints (see docs/api-contract.md):
-| - GET    /api/documents/types
-| - GET/POST/DELETE /api/documents
-| - GET    /api/documents/{id}/download
-| - GET    /api/announcements/{id}/attachment
-| - GET    /api/products/{id}/image
-| - GET    /api/id-register/{employeeId}/photo
-|
 */
+
+Route::get('/documents/types', [DocumentController::class, 'types']);
+Route::get('/documents', [DocumentController::class, 'index']);
+Route::post('/documents', [DocumentController::class, 'store']);
+Route::get('/documents/{id}/download', [DocumentController::class, 'download'])
+    ->whereNumber('id');
+Route::delete('/documents/{id}', [DocumentController::class, 'destroy'])
+    ->whereNumber('id');
+
+Route::get('/announcements/{id}/attachment', [MediaController::class, 'announcementAttachment'])
+    ->whereNumber('id');
+Route::get('/products/{id}/image', [MediaController::class, 'productImage'])
+    ->whereNumber('id');
+Route::get('/id-register/{employeeId}/photo', [MediaController::class, 'idRegisterPhoto']);

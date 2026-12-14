@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
-import { apiRequest, isApiConfigured } from './api-client';
+import { apiRequest, getApiBaseUrl, isApiConfigured } from './api-client';
 
 function readLocalProfiles() {
   try {
@@ -22,8 +22,28 @@ export async function listIdProfiles() {
   return readLocalProfiles();
 }
 
+export function getIdProfilePhotoUrl(employeeId) {
+  return `${getApiBaseUrl()}/api/id-register/${encodeURIComponent(employeeId)}/photo`;
+}
+
 export async function createIdProfile(entry) {
   if (isApiConfigured()) {
+    if (entry?.photoFile instanceof Blob) {
+      const formData = new FormData();
+      Object.entries(entry).forEach(([key, value]) => {
+        if (key === 'photoFile' || value === undefined || value === null) return;
+        formData.append(key, String(value));
+      });
+      formData.append(
+        'profile_photo',
+        entry.photoFile,
+        entry.photoFile.name || 'photo.jpg'
+      );
+      return apiRequest('/api/id-register', {
+        method: 'POST',
+        body: formData,
+      });
+    }
     return apiRequest('/api/id-register', {
       method: 'POST',
       body: JSON.stringify(entry),

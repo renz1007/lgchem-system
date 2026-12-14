@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { apiRequest, isApiConfigured } from '@/services/api-client';
 import { createDepartmentRecord } from '@/services/department-records-service';
 
 export function computeWarrantyYears(itemName, condition = 'brand-new') {
@@ -355,6 +356,21 @@ export function listCustomerOrders(customer) {
   );
 }
 
+/**
+ * Async API-aware order listing (falls back to localStorage in demo mode).
+ */
+export async function fetchCustomerOrders(customer) {
+  if (isApiConfigured()) {
+    const key = resolveCustomerKey(customer);
+    const query =
+      customer && key !== 'customer'
+        ? `?customer_key=${encodeURIComponent(key)}`
+        : '';
+    return apiRequest(`/api/customer-orders${query}`);
+  }
+  return listCustomerOrders(customer);
+}
+
 export function createCustomerOrder({ customer, items, total }) {
   const now = new Date();
   const orderDate = now.toISOString().slice(0, 10);
@@ -386,6 +402,38 @@ export function createCustomerOrder({ customer, items, total }) {
   const all = readOrders();
   writeOrders([entry, ...all]);
   return entry;
+}
+
+/**
+ * Async API-aware order creation (falls back to localStorage in demo mode).
+ */
+export async function submitCustomerOrder(payload) {
+  const entry = createCustomerOrder(payload);
+  if (isApiConfigured()) {
+    return apiRequest('/api/customer-orders', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    });
+  }
+  return entry;
+}
+
+export async function updateCustomerOrder(id, updates) {
+  if (isApiConfigured()) {
+    return apiRequest(`/api/customer-orders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
+  }
+  const all = readOrders();
+  let updated = null;
+  const next = all.map((item) => {
+    if (item.id !== id) return item;
+    updated = { ...item, ...updates };
+    return updated;
+  });
+  writeOrders(next);
+  return updated;
 }
 
 export async function requestOrderService({
