@@ -381,7 +381,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   function handleStartEdit(rec) {
     setEditingId(rec.id);
     setIsRevising(false);
-    setIsFormOpen(true);
+    setIsFormOpen(false);
     setTitle(rec.title || '');
     setCategory(rec.category || config.categories[0]);
     setReferenceNo(rec.referenceNo || '');
@@ -625,6 +625,351 @@ export function SalesDivisionPage({ divisionTitle }) {
     doc.save(`lgchem-sales-${config.slug}-${dateStamp}.pdf`);
   }
 
+  const dealFormElement = (
+    <form onSubmit={handleSubmit}>
+      {isPriceLocked && (
+        <div className="sales-lock-banner" role="status">
+          <span className="sales-lock-banner-text">
+            <Lock size={14} aria-hidden="true" />
+            Quoted price is locked for standard edits.
+          </span>
+          <button
+            type="button"
+            className="dept-btn dept-btn-soft"
+            onClick={() => {
+              setIsRevising(true);
+              setReferenceNo((prev) =>
+                incrementRevisionRef(prev || editingRecord?.referenceNo || '')
+              );
+            }}
+          >
+            <RefreshCw size={13} aria-hidden="true" /> Revise Quote
+          </button>
+        </div>
+      )}
+      {isRevising && (
+        <div className="sales-revise-banner" role="status">
+          <RefreshCw size={14} aria-hidden="true" />
+          <span>
+            Revision Mode ({referenceNo}) — items, discount, and pricing are
+            unlocked.
+          </span>
+        </div>
+      )}
+      <div className="sales-quick-grid">
+        <div className="dept-field">
+          <label htmlFor="salesTitle">{config.titleLabel}</label>
+          <input
+            id="salesTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="sales-meta-accountName">
+            {config.accountLabel || 'Client / Company (TO:)'}
+          </label>
+          <input
+            id="sales-meta-accountName"
+            type="text"
+            value={meta.accountName ?? ''}
+            onChange={(e) =>
+              setMeta((prev) => ({
+                ...prev,
+                accountName: e.target.value,
+              }))
+            }
+            placeholder="e.g. Mangelese Construction Corp."
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesAttn">Attention (Contact Person)</label>
+          <input
+            id="salesAttn"
+            type="text"
+            value={attnPerson}
+            onChange={(e) => setAttnPerson(e.target.value)}
+            placeholder="e.g. Mr. Saturnino Mangaoang"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesLocation">Client Location</label>
+          <input
+            id="salesLocation"
+            type="text"
+            value={clientLocation}
+            onChange={(e) => setClientLocation(e.target.value)}
+            placeholder="e.g. Talon Singko, Las Piñas City"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesMobile">Mobile No.</label>
+          <input
+            id="salesMobile"
+            type="text"
+            value={clientMobile}
+            onChange={(e) => setClientMobile(e.target.value)}
+            placeholder="e.g. 09998829088"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesEmail">Client Email</label>
+          <input
+            id="salesEmail"
+            type="email"
+            value={clientEmail}
+            onChange={(e) => setClientEmail(e.target.value)}
+            placeholder="e.g. client@company.com"
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesAmount">{config.amountLabel}</label>
+          <input
+            id="salesAmount"
+            type="number"
+            step="0.01"
+            min="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            disabled={isPriceLocked}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="salesStatus">Status</label>
+          <select
+            id="salesStatus"
+            value={status}
+            onChange={(e) => handleFormStatusSelect(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="sales-items-box">
+        <div className="dept-field">
+          <label htmlFor="salesItemPicker">
+            Quote / Order Items (2026 Pricelist &amp; Catalog — auto-computes
+            Deal Value)
+          </label>
+          <div className="sales-items-picker">
+            <select
+              id="salesItemPicker"
+              value={selectedItemId}
+              onChange={(e) => setSelectedItemId(e.target.value)}
+              disabled={isPriceLocked}
+            >
+              {groupedCatalog.map(([groupName, groupItems]) => (
+                <optgroup key={groupName} label={groupName}>
+                  {groupItems.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.shortName || item.name} —{' '}
+                      {formatAmount(item.unitPrice)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <input
+              aria-label="Item quantity"
+              type="number"
+              min="1"
+              value={itemQty}
+              onChange={(e) => setItemQty(e.target.value)}
+              disabled={isPriceLocked}
+            />
+            <button
+              type="button"
+              className="dept-btn dept-btn-soft"
+              onClick={handleAddLineItem}
+              disabled={isPriceLocked}
+            >
+              <Plus size={14} aria-hidden="true" /> Add Item
+            </button>
+          </div>
+        </div>
+
+        {lineItems.length > 0 && (
+          <div className="sales-items-list">
+            {lineItems.map((item) => (
+              <div key={item.id} className="sales-item-row">
+                <span>
+                  <strong>{item.qty}×</strong> {item.name} @{' '}
+                  {formatAmount(item.unitPrice)} ={' '}
+                  <strong>{formatAmount(item.lineTotal)}</strong>
+                </span>
+                {!isPriceLocked && (
+                  <button
+                    type="button"
+                    className="sales-item-remove"
+                    onClick={() => handleRemoveLineItem(item.id)}
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="sales-discount-bar">
+          <span>
+            {lineItems.length > 0
+              ? `Items Subtotal: ${formatAmount(itemsSubtotal)}`
+              : 'Optional: set an upfront discount before quoting'}
+          </span>
+          <label className="sales-discount-input">
+            <span>Discount (₱):</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              value={discount}
+              onChange={(e) => handleDiscountChange(e.target.value)}
+              disabled={isPriceLocked}
+            />
+          </label>
+        </div>
+      </div>
+
+      {showAdvanced && (
+        <div className="sales-advanced-panel">
+          <div className="dept-form-grid">
+            <div className="dept-field">
+              <label htmlFor="salesCategory">Category</label>
+              <select
+                id="salesCategory"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {config.categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="dept-field">
+              <label htmlFor="salesRef">Reference #</label>
+              <input
+                id="salesRef"
+                type="text"
+                value={referenceNo}
+                onChange={(e) => setReferenceNo(e.target.value)}
+                placeholder={`Auto (${config.referencePrefix}-...)`}
+              />
+            </div>
+
+            <div className="dept-field">
+              <label htmlFor="salesDate">Record Date</label>
+              <input
+                id="salesDate"
+                type="date"
+                value={recordDate}
+                onChange={(e) => setRecordDate(e.target.value)}
+              />
+            </div>
+
+            {config.extraFields
+              .filter(
+                (field) =>
+                  field.key !== 'accountName' &&
+                  field.key !== 'dealStage' &&
+                  field.key !== 'winProbability' &&
+                  field.key !== 'channel' &&
+                  field.key !== 'expectedCloseDate'
+              )
+              .map((field) => (
+                <div key={field.key} className="dept-field">
+                  <label htmlFor={`sales-meta-${field.key}`}>
+                    {field.label}
+                  </label>
+                  <input
+                    id={`sales-meta-${field.key}`}
+                    type={field.type || 'text'}
+                    value={meta[field.key] ?? ''}
+                    onChange={(e) =>
+                      setMeta((prev) => ({
+                        ...prev,
+                        [field.key]: e.target.value,
+                      }))
+                    }
+                    placeholder={field.placeholder || ''}
+                  />
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      <div className="dept-form-actions">
+        {showAdvanced && (
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional deal notes, next steps, or client requirements..."
+          />
+        )}
+        <button
+          type="submit"
+          className="dept-btn dept-btn-primary"
+          disabled={saving}
+        >
+          {editingId ? (
+            <>
+              <Save size={15} aria-hidden="true" /> Save Changes
+            </>
+          ) : (
+            <>
+              <Plus size={15} aria-hidden="true" /> Add {config.entityLabel}
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className="dept-btn dept-btn-soft"
+          onClick={() => setShowAdvanced((prev) => !prev)}
+        >
+          {showAdvanced ? (
+            <>
+              <ChevronUp size={15} aria-hidden="true" /> Less Details
+            </>
+          ) : (
+            <>
+              <ChevronDown size={15} aria-hidden="true" /> More Details
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className="dept-btn dept-btn-soft"
+          onClick={resetForm}
+        >
+          <X size={15} aria-hidden="true" /> Cancel
+        </button>
+      </div>
+    </form>
+  );
+
   return (
     <DashboardView
       portalSubtitle={`Sales Portal — ${config.title}`}
@@ -728,375 +1073,8 @@ export function SalesDivisionPage({ divisionTitle }) {
             ))}
           </div>
 
-          {isFormOpen && (
-            <form className="sales-form-drawer" onSubmit={handleSubmit}>
-              {isPriceLocked && (
-                <div className="sales-lock-banner" role="status">
-                  <span className="sales-lock-banner-text">
-                    <Lock size={14} aria-hidden="true" />
-                    Quoted price is locked for standard edits.
-                  </span>
-                  <button
-                    type="button"
-                    className="dept-btn dept-btn-soft"
-                    onClick={() => {
-                      setIsRevising(true);
-                      setReferenceNo((prev) =>
-                        incrementRevisionRef(
-                          prev || editingRecord?.referenceNo || ''
-                        )
-                      );
-                    }}
-                  >
-                    <RefreshCw size={13} aria-hidden="true" /> Revise Quote
-                  </button>
-                </div>
-              )}
-              {isRevising && (
-                <div className="sales-revise-banner" role="status">
-                  <RefreshCw size={14} aria-hidden="true" />
-                  <span>
-                    Revision Mode ({referenceNo}) — items, discount, and pricing
-                    are unlocked.
-                  </span>
-                </div>
-              )}
-            <div className="sales-quick-grid">
-              <div className="dept-field">
-                <label htmlFor="salesTitle">{config.titleLabel}</label>
-                <input
-                  id="salesTitle"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={config.titlePlaceholder}
-                  required
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="sales-meta-accountName">
-                  {config.accountLabel || 'Client / Company (TO:)'}
-                </label>
-                <input
-                  id="sales-meta-accountName"
-                  type="text"
-                  value={meta.accountName ?? ''}
-                  onChange={(e) =>
-                    setMeta((prev) => ({
-                      ...prev,
-                      accountName: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Mangelese Construction Corp."
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesAttn">Attention (Contact Person)</label>
-                <input
-                  id="salesAttn"
-                  type="text"
-                  value={attnPerson}
-                  onChange={(e) => setAttnPerson(e.target.value)}
-                  placeholder="e.g. Mr. Saturnino Mangaoang"
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesLocation">Client Location</label>
-                <input
-                  id="salesLocation"
-                  type="text"
-                  value={clientLocation}
-                  onChange={(e) => setClientLocation(e.target.value)}
-                  placeholder="e.g. Talon Singko, Las Piñas City"
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesMobile">Mobile No.</label>
-                <input
-                  id="salesMobile"
-                  type="text"
-                  value={clientMobile}
-                  onChange={(e) => setClientMobile(e.target.value)}
-                  placeholder="e.g. 09998829088"
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesEmail">Client Email</label>
-                <input
-                  id="salesEmail"
-                  type="email"
-                  value={clientEmail}
-                  onChange={(e) => setClientEmail(e.target.value)}
-                  placeholder="e.g. client@company.com"
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesAmount">{config.amountLabel}</label>
-                <input
-                  id="salesAmount"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  disabled={isPriceLocked}
-                />
-              </div>
-
-              <div className="dept-field">
-                <label htmlFor="salesStatus">Status</label>
-                <select
-                  id="salesStatus"
-                  value={status}
-                  onChange={(e) => handleFormStatusSelect(e.target.value)}
-                >
-                  {config.statuses.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="sales-items-box">
-              <div className="dept-field">
-                <label htmlFor="salesItemPicker">
-                  Quote / Order Items (2026 Pricelist &amp; Catalog — auto-computes Deal Value)
-                </label>
-                <div className="sales-items-picker">
-                  <select
-                    id="salesItemPicker"
-                    value={selectedItemId}
-                    onChange={(e) => setSelectedItemId(e.target.value)}
-                    disabled={isPriceLocked}
-                  >
-                    {groupedCatalog.map(([groupName, groupItems]) => (
-                      <optgroup key={groupName} label={groupName}>
-                        {groupItems.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.shortName || item.name} — {formatAmount(item.unitPrice)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <input
-                    aria-label="Item quantity"
-                    type="number"
-                    min="1"
-                    value={itemQty}
-                    onChange={(e) => setItemQty(e.target.value)}
-                    disabled={isPriceLocked}
-                  />
-                  <button
-                    type="button"
-                    className="dept-btn dept-btn-soft"
-                    onClick={handleAddLineItem}
-                    disabled={isPriceLocked}
-                  >
-                    <Plus size={14} aria-hidden="true" /> Add Item
-                  </button>
-                </div>
-              </div>
-
-              {lineItems.length > 0 && (
-                <div className="sales-items-list">
-                  {lineItems.map((item) => (
-                    <div key={item.id} className="sales-item-row">
-                      <span>
-                        <strong>{item.qty}×</strong> {item.name} @{' '}
-                        {formatAmount(item.unitPrice)} ={' '}
-                        <strong>{formatAmount(item.lineTotal)}</strong>
-                      </span>
-                      {!isPriceLocked && (
-                        <button
-                          type="button"
-                          className="sales-item-remove"
-                          onClick={() => handleRemoveLineItem(item.id)}
-                          aria-label={`Remove ${item.name}`}
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="sales-discount-bar">
-                <span>
-                  {lineItems.length > 0
-                    ? `Items Subtotal: ${formatAmount(itemsSubtotal)}`
-                    : 'Optional: set an upfront discount before quoting'}
-                </span>
-                <label className="sales-discount-input">
-                  <span>Discount (₱):</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={discount}
-                    onChange={(e) => handleDiscountChange(e.target.value)}
-                    disabled={isPriceLocked}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {showAdvanced && (
-              <div className="sales-advanced-panel">
-                <div className="dept-form-grid">
-                  <div className="dept-field">
-                    <label htmlFor="salesCategory">Category</label>
-                    <select
-                      id="salesCategory"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      {config.categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="salesRef">Reference #</label>
-                    <input
-                      id="salesRef"
-                      type="text"
-                      value={referenceNo}
-                      onChange={(e) => setReferenceNo(e.target.value)}
-                      placeholder={`Auto (${config.referencePrefix}-...)`}
-                    />
-                  </div>
-
-                  <div className="dept-field">
-                    <label htmlFor="salesDate">Record Date</label>
-                    <input
-                      id="salesDate"
-                      type="date"
-                      value={recordDate}
-                      onChange={(e) => setRecordDate(e.target.value)}
-                    />
-                  </div>
-
-                  {config.extraFields
-                    .filter(
-                      (field) =>
-                        field.key !== 'accountName' &&
-                        field.key !== 'dealStage' &&
-                        field.key !== 'winProbability' &&
-                        field.key !== 'channel' &&
-                        field.key !== 'expectedCloseDate'
-                    )
-                    .map((field) => (
-                      <div key={field.key} className="dept-field">
-                        <label htmlFor={`sales-meta-${field.key}`}>
-                          {field.label}
-                        </label>
-                        {field.type === 'select' ? (
-                          <select
-                            id={`sales-meta-${field.key}`}
-                            value={meta[field.key] ?? ''}
-                            onChange={(e) =>
-                              setMeta((prev) => ({
-                                ...prev,
-                                [field.key]: e.target.value,
-                              }))
-                            }
-                          >
-                            {field.options.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <input
-                            id={`sales-meta-${field.key}`}
-                            type={field.type || 'text'}
-                            step={field.type === 'number' ? '1' : undefined}
-                            min={
-                              field.key === 'winProbability' ? '0' : undefined
-                            }
-                            max={
-                              field.key === 'winProbability' ? '100' : undefined
-                            }
-                            value={meta[field.key] ?? ''}
-                            onChange={(e) =>
-                              setMeta((prev) => ({
-                                ...prev,
-                                [field.key]: e.target.value,
-                              }))
-                            }
-                            placeholder={field.placeholder || ''}
-                          />
-                        )}
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            <div className="dept-form-actions">
-              {showAdvanced && (
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional deal notes, next steps, or client requirements..."
-                />
-              )}
-              <button
-                type="submit"
-                className="dept-btn dept-btn-primary"
-                disabled={saving}
-              >
-                {editingId ? (
-                  <>
-                    <Save size={15} aria-hidden="true" /> Save Changes
-                  </>
-                ) : (
-                  <>
-                    <Plus size={15} aria-hidden="true" /> Add {config.entityLabel}
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                className="dept-btn dept-btn-soft"
-                onClick={() => setShowAdvanced((prev) => !prev)}
-              >
-                {showAdvanced ? (
-                  <>
-                    <ChevronUp size={15} aria-hidden="true" /> Less Details
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={15} aria-hidden="true" /> More Details
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                className="dept-btn dept-btn-soft"
-                onClick={resetForm}
-              >
-                <X size={15} aria-hidden="true" /> Cancel
-              </button>
-            </div>
-          </form>
+          {isFormOpen && !editingId && (
+            <div className="sales-form-drawer">{dealFormElement}</div>
           )}
 
           <div className="sales-status-tabs" role="tablist" aria-label="Filter deals by status">
@@ -1436,6 +1414,36 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
         </section>
       </div>
+
+      {editingId &&
+        createPortal(
+          <div
+            className="sales-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="salesEditModalTitle"
+          >
+            <div className="sales-modal sales-modal--edit sales-division-scope">
+              <div className="sales-modal-header">
+                <h4 id="salesEditModalTitle">
+                  {isRevising
+                    ? `Revise ${config.entityLabel} (${referenceNo})`
+                    : `Edit ${config.entityLabel}`}
+                </h4>
+                <button
+                  type="button"
+                  className="sales-modal-close"
+                  onClick={resetForm}
+                  aria-label="Close edit modal"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              {dealFormElement}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {(pendingStatusChange || pendingDeleteRecord) &&
         createPortal(
