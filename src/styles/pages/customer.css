@@ -3,17 +3,26 @@
    ========================================================================== */
 
 .customer-portal {
+  width: 100%;
   min-height: 100vh;
+  overflow-x: clip;
   background: var(--color-bg-page);
   color: var(--color-text-primary);
   padding: 28px 20px 104px;
 }
 
 .customer-portal__shell {
+  width: 100%;
+  min-width: 0;
   max-width: 1060px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+}
+
+.customer-portal__shell > * {
+  min-width: 0;
 }
 
 .customer-portal__header {
@@ -288,6 +297,8 @@ body.dark .cp-kpi-card strong {
 }
 
 .cp-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: 16px;
@@ -336,6 +347,7 @@ body.dark .cp-kpi-card strong {
 }
 
 .cp-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -1352,10 +1364,36 @@ body.dark .cp-step-card {
 
 @media (max-width: 900px) {
   .customer-portal {
-    padding: 16px 12px 36px;
+    padding: 16px 12px 96px;
+  }
+
+  .customer-portal__header,
+  .cp-card {
+    padding: 14px;
   }
 
   .cp-steps-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cp-nav-tabs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .cp-nav-tab {
+    flex: 1 1 auto;
+  }
+
+  .cp-nav-divider {
+    display: none;
+  }
+
+  .cp-input,
+  .cp-select {
+    min-width: 0;
+    width: 100%;
   }
 }

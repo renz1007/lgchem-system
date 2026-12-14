@@ -335,6 +335,8 @@ export function StorePage() {
   const [wishlist, setWishlist] = useState(() => new Set());
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCartClosing, setIsCartClosing] = useState(false);
+  const cartCloseTimerRef = useRef(null);
   const [selectedProductIndex, setSelectedProductIndex] = useState(null);
   const [modalQty, setModalQty] = useState(1);
 
@@ -472,18 +474,39 @@ export function StorePage() {
     return () => window.clearInterval(interval);
   }, []);
 
+  const openCart = useCallback(() => {
+    window.clearTimeout(cartCloseTimerRef.current);
+    setIsCartClosing(false);
+    setIsCartOpen(true);
+  }, []);
+
+  const closeCart = useCallback(() => {
+    setIsCartOpen((currentlyOpen) => {
+      if (!currentlyOpen) return false;
+      setIsCartClosing(true);
+      window.clearTimeout(cartCloseTimerRef.current);
+      cartCloseTimerRef.current = window.setTimeout(() => {
+        setIsCartOpen(false);
+        setIsCartClosing(false);
+      }, 220);
+      return true;
+    });
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(cartCloseTimerRef.current), []);
+
   // Escape key closes cart or auth modal
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') {
-        setIsCartOpen(false);
+        closeCart();
         setAuthOpen(false);
         setSelectedProductIndex(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [closeCart]);
 
   // Lock background page scroll while viewing a product, cart, or auth modal
   useEffect(() => {
@@ -629,7 +652,7 @@ export function StorePage() {
     setCurrentCustomer(null);
     setPendingCartIndex(null);
     setCart([]);
-    setIsCartOpen(false);
+    closeCart();
     setAuthOpen(false);
     try {
       localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
@@ -844,11 +867,9 @@ export function StorePage() {
       total: selectedTotal,
     });
 
-    setCart((prev) => {
-      const remaining = prev.filter((item) => !item.selected);
-      if (!remaining.length) setIsCartOpen(false);
-      return remaining;
-    });
+    const willEmptyCart = selectedItems.length === cart.length;
+    setCart((prev) => prev.filter((item) => !item.selected));
+    if (willEmptyCart) closeCart();
     showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
   }
 
@@ -976,7 +997,7 @@ export function StorePage() {
                   showToast('Please log in to open your shopping cart.');
                   return;
                 }
-                setIsCartOpen(true);
+                openCart();
               }}
             >
               <span className="st-cart-icon" aria-hidden="true">
@@ -1041,7 +1062,7 @@ export function StorePage() {
                           showToast('Please log in to open your shopping cart.');
                           return;
                         }
-                        setIsCartOpen(true);
+                        openCart();
                       }}
                     >
                       View My Shopping Cart
@@ -1510,14 +1531,14 @@ export function StorePage() {
 
       {isCartOpen && (
         <div
-          className="st-cart-overlay"
+          className={`st-cart-overlay${isCartClosing ? ' is-closing' : ''}`}
           id="cartOverlay"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setIsCartOpen(false);
+            if (e.target === e.currentTarget && !isCartClosing) closeCart();
           }}
         >
           <section
-            className="st-cart-panel"
+            className={`st-cart-panel${isCartClosing ? ' is-closing' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="cartHeading"
@@ -1533,7 +1554,7 @@ export function StorePage() {
                 className="st-close-cart"
                 type="button"
                 aria-label="Close cart"
-                onClick={() => setIsCartOpen(false)}
+                onClick={closeCart}
               >
                 ×
               </button>
