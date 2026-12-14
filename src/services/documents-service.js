@@ -1,5 +1,10 @@
 import { INDEXED_DB } from '@/utils/storage-keys';
-import { apiRequest, isApiConfigured } from './api-client';
+import {
+  apiBlobRequest,
+  apiRequest,
+  getApiBaseUrl,
+  isApiConfigured,
+} from './api-client';
 
 function openDocsDb() {
   return new Promise((resolve, reject) => {
@@ -23,6 +28,13 @@ function openDocsDb() {
   });
 }
 
+export async function listDocumentTypes() {
+  if (isApiConfigured()) {
+    return apiRequest('/api/documents/types');
+  }
+  return [];
+}
+
 export async function listDocuments() {
   if (isApiConfigured()) {
     return apiRequest('/api/documents');
@@ -40,9 +52,24 @@ export async function listDocuments() {
 
 export async function saveDocument(record) {
   if (isApiConfigured()) {
+    const formData = new FormData();
+    if (record?.file instanceof Blob) {
+      formData.append(
+        'file',
+        record.file,
+        record.fileName || record.name || 'document'
+      );
+    }
+    if (record?.docType) formData.append('doc_type', record.docType);
+    if (record?.documentTypeId) {
+      formData.append('document_type_id', String(record.documentTypeId));
+    }
+    if (record?.fileName || record?.name) {
+      formData.append('original_filename', record.fileName || record.name);
+    }
     return apiRequest('/api/documents', {
       method: 'POST',
-      body: JSON.stringify(record),
+      body: formData,
     });
   }
   const db = await openDocsDb();
@@ -58,6 +85,22 @@ export async function saveDocument(record) {
       reject(tx.error);
     };
   });
+}
+
+export function getDocumentDownloadUrl(id) {
+  return `${getApiBaseUrl()}/api/documents/${encodeURIComponent(id)}/download`;
+}
+
+export async function downloadDocument(id) {
+  if (isApiConfigured()) {
+    return apiBlobRequest(`/api/documents/${encodeURIComponent(id)}/download`);
+  }
+  const docs = await listDocuments();
+  const match = docs.find((d) => String(d.id) === String(id));
+  if (!match?.blob) {
+    throw new Error('Document file not found in local storage.');
+  }
+  return match.blob;
 }
 
 export async function deleteDocument(id) {
