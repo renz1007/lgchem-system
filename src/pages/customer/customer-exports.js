@@ -50,7 +50,14 @@ export const FOLLOW_UP_INQUIRY_TYPES = [
   'Delivery / Dispatch Status',
   'Update Delivery Address / Landmark',
   'BFP / Official Receipt Request',
-  'Cancel / Modify Order',
+  'Modify Order (Qty / Items / Schedule)',
+];
+
+export const CANCEL_REASON_PRESETS = [
+  'Ordered by mistake',
+  'Need to change size / quantity',
+  'Found another schedule',
+  'Duplicate request',
 ];
 
 export const FOLLOW_UP_CONTACTS = ['Portal Notification', 'SMS / Call', 'Email'];
@@ -291,13 +298,45 @@ export function exportSingleOrderPdf(order, customer) {
   });
 
   const finalY = doc.lastAutoTable?.finalY || 95;
+  let summaryY = finalY + 9;
+  if (order.agreedPrice && Number(order.agreedPrice.discountAmount || 0) > 0) {
+    doc.setFontSize(9.5);
+    doc.setTextColor(90, 90, 90);
+    const officialTotalVal =
+      Number(order.agreedPrice.officialTotal || 0) ||
+      Number(order.total || 0) + Number(order.agreedPrice.discountAmount || 0);
+    doc.text(
+      `Official Subtotal: ${formatPdfPhp(officialTotalVal)}`,
+      14,
+      summaryY
+    );
+    summaryY += 5.5;
+    const discLabel =
+      order.agreedPrice.mode === 'percent' &&
+      order.agreedPrice.discountPercent > 0
+        ? `Agreed Discount (${order.agreedPrice.discountPercent}%)`
+        : 'Agreed Price Discount';
+    doc.text(
+      `${discLabel}: -${formatPdfPhp(order.agreedPrice.discountAmount)}`,
+      14,
+      summaryY
+    );
+    summaryY += 7;
+  }
+
   doc.setFontSize(12);
   doc.setTextColor(143, 7, 31);
-  doc.text(`Total Amount: ${formatPdfPhp(order.total)}`, 14, finalY + 10);
+  doc.text(`Total Amount: ${formatPdfPhp(order.total)}`, 14, summaryY);
 
-  let noteY = finalY + 18;
+  let noteY = summaryY + 8;
   doc.setFontSize(9.5);
   doc.setTextColor(80, 80, 80);
+  if (order.agreedPrice?.note) {
+    doc.text(`Pricing Note: ${order.agreedPrice.note}`, 14, noteY, {
+      maxWidth: 182,
+    });
+    noteY += 7;
+  }
   if (order.serviceRequest) {
     const serviceRequestType =
       order.serviceRequest.type ||

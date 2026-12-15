@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { useTheme } from '@/hooks/use-theme';
 import { RequireRole } from '@/components/auth/require-role';
 import { LoadingScreen } from '@/components/common/loading-screen';
+import { OfflineBanner } from '@/components/common/offline-banner';
 import { renderAdminRoutes } from '@/pages/admin/admin-routes';
 import { renderAccountingRoutes } from '@/pages/accounting/accounting-routes';
 import { renderSalesRoutes } from '@/pages/sales/sales-routes';
@@ -43,7 +44,9 @@ export function App() {
   }, [pathname, hash]);
 
   return (
-    <Suspense fallback={<LoadingScreen label="Loading LGChem..." />}>
+    <>
+      <OfflineBanner />
+      <Suspense fallback={<LoadingScreen label="Loading LGChem..." />}>
       <Routes>
         {/* Public, Storefront, Auth & Customer */}
         <Route path="/" element={<HomePage />} />
@@ -86,6 +89,7 @@ export function App() {
         {/* Fallback */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </Suspense>
+      </Suspense>
+    </>
   );
 }

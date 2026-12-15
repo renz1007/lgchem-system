@@ -1,6 +1,11 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { apiRequest, isApiConfigured } from '@/services/api-client';
-import { createDepartmentRecord } from '@/services/department-records-service';
+import {
+  createDepartmentRecord,
+  deleteDepartmentRecord,
+  listDepartmentRecords,
+  updateDepartmentRecord,
+} from '@/services/department-records-service';
 
 export function computeWarrantyYears(itemName, condition = 'brand-new') {
   const name = String(itemName || '').toLowerCase();
@@ -278,8 +283,45 @@ const SEED_ORDERS = [
   },
 ];
 
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v8';
+
+export function resetCustomerOrdersToDefault() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEYS.CUSTOMER_ORDERS,
+      JSON.stringify(SEED_ORDERS)
+    );
+    localStorage.setItem(SEED_RESET_KEY, '1');
+  } catch {
+    // Ignore storage errors
+  }
+
+  // Prune stale Online Storefront test records in Sales that no longer exist in Customer Orders
+  const validIds = new Set(SEED_ORDERS.map((o) => o.id));
+  listDepartmentRecords('sales')
+    .then((salesRecords) => {
+      const stale = (salesRecords || []).filter(
+        (r) =>
+          r.metadata?.channel === 'Online Storefront' &&
+          r.metadata?.orderId &&
+          !validIds.has(r.metadata.orderId)
+      );
+      return Promise.all(
+        stale.map((r) => deleteDepartmentRecord('sales', r.id))
+      );
+    })
+    .catch(() => {
+      // Non-blocking cleanup
+    });
+
+  return [...SEED_ORDERS];
+}
+
 function readOrders() {
   try {
+    if (!localStorage.getItem(SEED_RESET_KEY)) {
+      return resetCustomerOrdersToDefault();
+    }
     const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ORDERS);
     if (!raw) {
       localStorage.setItem(
@@ -371,7 +413,12 @@ export async function fetchCustomerOrders(customer) {
   return listCustomerOrders(customer);
 }
 
-export function createCustomerOrder({ customer, items, total }) {
+export function createCustomerOrder({
+  customer,
+  items,
+  total,
+  agreedPrice = null,
+}) {
   const now = new Date();
   const orderDate = now.toISOString().slice(0, 10);
   const { warrantyUntil, warrantyLabel } = computeOrderWarrantySummary(
@@ -392,6 +439,7 @@ export function createCustomerOrder({ customer, items, total }) {
       price: Number(item.price || 0),
     })),
     total: Number(total || 0),
+    agreedPrice: agreedPrice || null,
     status: 'Order Placed',
     orderDate,
     warrantyUntil,
@@ -401,6 +449,38 @@ export function createCustomerOrder({ customer, items, total }) {
 
   const all = readOrders();
   writeOrders([entry, ...all]);
+
+  const itemsSummary = entry.items
+    .map((i) => `${i.qty}× ${i.name}`)
+    .join(', ');
+  const agreedSummary = entry.agreedPrice
+    ? ` | Special Pricing (${entry.agreedPrice.mode || 'agreed-unit'}): Official ₱${Number(entry.agreedPrice.officialTotal || entry.agreedPrice.officialUnitPrice || 0).toFixed(2)} → ₱${Number(entry.total).toFixed(2)}${entry.agreedPrice.note ? ` (${entry.agreedPrice.note})` : ''}`
+    : '';
+
+  createDepartmentRecord('sales', {
+    division: 'Inside Sales',
+    title: `Online Order — ${itemsSummary.slice(0, 90) || entry.referenceNo}`,
+    category: 'Purchase Order',
+    referenceNo: entry.referenceNo,
+    amount: entry.total,
+    status: 'Approved',
+    recordDate: orderDate,
+    notes: `Auto-logged from Online Storefront / Customer Portal: ${itemsSummary}${agreedSummary}`,
+    metadata: {
+      accountName: entry.customerName,
+      customerEmail: customer?.email || '',
+      customerKey: entry.customerKey,
+      dealStage: 'Closed Won',
+      expectedCloseDate: orderDate,
+      winProbability: 100,
+      channel: 'Online Storefront',
+      orderId: entry.id,
+      agreedPrice: entry.agreedPrice || null,
+    },
+  }).catch(() => {
+    // Non-blocking sync to Sales
+  });
+
   return entry;
 }
 
@@ -571,6 +651,7 @@ export async function createStandaloneRefillTicket({
   qty,
   total,
   notes,
+  agreedPrice = null,
 }) {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
@@ -598,6 +679,7 @@ export async function createStandaloneRefillTicket({
       },
     ],
     total: Number(total || 0),
+    agreedPrice: agreedPrice || null,
     status: 'Service Requested',
     orderDate: today,
     warrantyUntil,
@@ -636,5 +718,105 @@ export async function createStandaloneRefillTicket({
     },
   });
 
+  await createDepartmentRecord('sales', {
+    division: 'Account Management & Customer Success',
+    title: `Refilling Order — ${qty}× ${itemName}`,
+    category: 'Purchase Order',
+    referenceNo,
+    amount: Number(total || 0),
+    status: 'Approved',
+    recordDate: today,
+    notes: `Auto-logged from Customer Portal Quick Refill: ${String(notes || '').trim()}`,
+    metadata: {
+      accountName: customerName,
+      customerEmail: customer?.email || '',
+      customerKey: entry.customerKey,
+      dealStage: 'Closed Won',
+      expectedCloseDate: today,
+      winProbability: 100,
+      channel: 'Online Storefront',
+      orderId: entry.id,
+      agreedPrice: entry.agreedPrice || null,
+    },
+  }).catch(() => {
+    // Non-blocking sync to Sales
+  });
+
   return entry;
+}
+
+export async function cancelCustomerOrder({ order, reason }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const cleanReason = String(reason || '').trim() || 'Cancelled by customer';
+  const isRefill = String(order?.referenceNo || '').startsWith('RFL-');
+
+  const all = readOrders();
+  const next = all.map((item) =>
+    item.id === order.id
+      ? {
+          ...item,
+          status: 'Cancelled',
+          cancellation: {
+            reason: cleanReason,
+            cancelledAt: today,
+          },
+        }
+      : item
+  );
+  writeOrders(next);
+
+  const slaDate = new Date();
+  slaDate.setDate(slaDate.getDate() + 1);
+  const slaDueDate = slaDate.toISOString().slice(0, 10);
+
+  await createDepartmentRecord('after-sales', {
+    division: isRefill ? 'Repairs & Maintenance' : 'Customer Help Desk',
+    title: `${order.customerName || 'Storefront Customer'} — Cancelled ${isRefill ? 'Refill' : 'Order'} (${order.referenceNo})`,
+    category: isRefill ? 'Refill Cancellation' : 'Order Cancellation',
+    referenceNo: `CXL-${order.referenceNo}`,
+    amount: Number(order.total || 0),
+    status: 'Resolved',
+    recordDate: today,
+    notes: `Customer cancelled ${order.referenceNo}. Reason: ${cleanReason}`,
+    metadata: {
+      customerName: order.customerName || 'Storefront Customer',
+      orderRef: order.referenceNo,
+      priority: 'Medium',
+      slaDueDate,
+      assignedTech: isRefill
+        ? 'Refilling Queue (Cancelled)'
+        : 'Support Desk (Cancelled)',
+    },
+  }).catch(() => {
+    // Non-blocking cancellation log
+  });
+
+  // Reflect cancellation in linked Sales record (Declined / Closed Lost)
+  try {
+    const salesRecords = await listDepartmentRecords('sales');
+    const matchedSales = (salesRecords || []).filter(
+      (r) =>
+        r.referenceNo === order.referenceNo ||
+        (order.id && r.metadata?.orderId === order.id)
+    );
+    await Promise.all(
+      matchedSales.map((record) =>
+        updateDepartmentRecord('sales', record.id, {
+          status: 'Declined',
+          notes: `${record.notes || ''} | Cancelled by customer (${today}): ${cleanReason}`.trim(),
+          metadata: {
+            ...(record.metadata || {}),
+            dealStage: 'Closed Lost',
+            winProbability: 0,
+            cancelledAt: today,
+            cancelReason: cleanReason,
+          },
+        })
+      )
+    );
+  } catch {
+    // Non-blocking Sales sync
+  }
+
+  return next.find((item) => item.id === order.id) || null;
 }

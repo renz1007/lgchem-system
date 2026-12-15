@@ -1328,6 +1328,31 @@ export function StorePage() {
           </div>
         </section>
 
+        <section
+          className="st-section st-sales-cta"
+          aria-label="Custom and Bulk Quotations"
+        >
+          <div className="st-sales-cta__text">
+            <strong>Need a bulk, corporate, or custom quotation?</strong>
+            <span>
+              Standard fixed-price items can be ordered directly here. For
+              corporate volume pricing, FDAS/suppression projects, or BFP
+              compliance packages, contact LGChem Sales.
+            </span>
+          </div>
+          <div className="st-sales-cta__actions">
+            <a href="tel:+63288094889" className="st-sales-cta__btn">
+              <Phone size={14} aria-hidden="true" /> (02) 8809-4889
+            </a>
+            <a
+              href="mailto:sales@lgchem.com.ph?subject=Corporate%20%2F%20Bulk%20Quotation%20Inquiry"
+              className="st-sales-cta__btn st-sales-cta__btn--primary"
+            >
+              <Mail size={14} aria-hidden="true" /> Contact Sales
+            </a>
+          </div>
+        </section>
+
         <section className="st-section" id="about">
           <div className="st-section-head">
             <h2>ABOUT LGChem</h2>
