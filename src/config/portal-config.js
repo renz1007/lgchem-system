@@ -187,60 +187,12 @@ export const PORTALS = {
     divisionLabel: 'Sales Department',
     divisions: [
       {
-        title: 'Core Sub-Teams by Sales Stage',
-        icon: 'fa-solid fa-chart-line',
+        title: 'Sales Operations',
+        icon: 'fa-solid fa-file-invoice-dollar',
         items: [
           {
-            label: 'Account Management & Customer Success',
-            path: '/sales/sales-stages/account-management',
-          },
-          {
-            label: 'Closing & Opportunity Management (Account Executives)',
-            path: '/sales/sales-stages/closing-opportunities',
-          },
-          {
-            label: 'Lead Generation & Prospecting (SDRs & BDRs)',
-            path: '/sales/sales-stages/lead-generation',
-          },
-        ],
-      },
-      {
-        title: 'Support and Operations Teams',
-        icon: 'fa-solid fa-gears',
-        items: [
-          {
-            label: 'Sales Enablement & Training',
-            path: '/sales/support-operations/sales-enablement',
-          },
-          {
-            label: 'Sales Engineering & Solutions Engineering',
-            path: '/sales/support-operations/sales-engineering',
-          },
-          {
-            label: 'Sales Operations (RevOps)',
-            path: '/sales/support-operations/sales-operations',
-          },
-        ],
-      },
-      {
-        title: 'Teams by Channel or Market',
-        icon: 'fa-solid fa-network-wired',
-        items: [
-          {
-            label: 'Channel & Partner Sales',
-            path: '/sales/channels-markets/channel-partner-sales',
-          },
-          {
-            label: 'Enterprise & Key Accounts',
-            path: '/sales/channels-markets/enterprise-key-accounts',
-          },
-          {
-            label: 'Inside Sales',
-            path: '/sales/channels-markets/inside-sales',
-          },
-          {
-            label: 'Outside & Field Sales',
-            path: '/sales/channels-markets/outside-field-sales',
+            label: 'Quotations & Sales Orders',
+            path: '/sales/quotations',
           },
         ],
       },

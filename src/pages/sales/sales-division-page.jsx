@@ -72,6 +72,26 @@ function incrementRevisionRef(refNo) {
   return `${base}rev.1`;
 }
 
+function generateNextSalesRef(prefix, records = []) {
+  const year = new Date().getFullYear();
+  const basePrefix = `${prefix}-${year}-`;
+  let maxSeq = 0;
+
+  for (const rec of records) {
+    const ref = String(rec.referenceNo || '');
+    if (!ref.startsWith(basePrefix)) continue;
+    const match = ref.slice(basePrefix.length).match(/^(\d+)/);
+    if (match) {
+      const seq = Number.parseInt(match[1], 10);
+      if (Number.isFinite(seq) && seq > maxSeq) {
+        maxSeq = seq;
+      }
+    }
+  }
+
+  return `${basePrefix}${String(maxSeq + 1).padStart(3, '0')}`;
+}
+
 function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
   const initial = {};
   extraFields.forEach((field) => {
@@ -85,9 +105,10 @@ function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
 }
 
 export function SalesDivisionPage({ divisionTitle }) {
+  const isUnifiedView = divisionTitle === 'Quotations & Sales Orders';
   const config =
     SALES_DIVISIONS_CONFIG[divisionTitle] ||
-    SALES_DIVISIONS_CONFIG['Account Management & Customer Success'];
+    SALES_DIVISIONS_CONFIG['Quotations & Sales Orders'];
 
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
@@ -566,7 +587,10 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   useEffect(() => {
     let active = true;
-    listDepartmentRecords('sales', divisionTitle)
+    (isUnifiedView
+      ? listDepartmentRecords('sales')
+      : listDepartmentRecords('sales', divisionTitle)
+    )
       .then(async (data) => {
         if (!active) return;
         const list = (Array.isArray(data) ? data : []).map((rec) => ({
@@ -1188,7 +1212,7 @@ export function SalesDivisionPage({ divisionTitle }) {
         category,
         referenceNo:
           referenceNo.trim() ||
-          `${config.referencePrefix}-${String(Date.now()).slice(-6)}`,
+          generateNextSalesRef(config.referencePrefix, records),
         amount: finalAmount,
         status,
         recordDate,

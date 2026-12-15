@@ -163,8 +163,8 @@ function computeChannelKpis(revenueLabel) {
 function computeSalesRowBadges(rec) {
   const badges = [];
   const meta = rec.metadata || {};
-  if (meta.channel) {
-    badges.push({ label: meta.channel, tone: 'info' });
+  if (meta.channel === 'Online Storefront' || meta.orderId) {
+    badges.push({ label: 'Online Storefront', tone: 'info' });
   }
   return badges;
 }
@@ -206,6 +206,21 @@ function createSalesDivisionConfig({
 }
 
 export const SALES_DIVISIONS_CONFIG = {
+  'Quotations & Sales Orders': createSalesDivisionConfig({
+    slug: 'quotations',
+    title: 'Quotations & Sales Orders',
+    subtitle: 'Unified client quotations, online storefront orders, and renewals',
+    entityLabel: 'Quotation',
+    titleLabel: 'Quotation / Order Title',
+    titlePlaceholder: 'e.g. 10lbs Dry Chemical Fire Extinguisher Refilling',
+    accountLabel: 'Client / Company (TO:)',
+    amountLabel: 'Total Amount (PHP)',
+    referencePrefix: 'Q',
+    defaultChannel: 'Direct / Enterprise',
+    categories: ['Quotation', 'Purchase Order', 'Online Order', 'Renewal', 'Government Bid'],
+    seedRecords: [],
+  }),
+
   'Account Management & Customer Success': createSalesDivisionConfig({
     slug: 'account-management',
     title: 'Account Management & Customer Success',

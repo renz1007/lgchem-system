@@ -51,6 +51,20 @@ export function renderSalesRoutes() {
           />
         ))
       )}
+
+      {/* Legacy division routes resolve to the unified Quotations & Sales Orders view */}
+      <Route
+        path="sales-stages/*"
+        element={<SalesDivisionPage divisionTitle="Quotations & Sales Orders" />}
+      />
+      <Route
+        path="support-operations/*"
+        element={<SalesDivisionPage divisionTitle="Quotations & Sales Orders" />}
+      />
+      <Route
+        path="channels-markets/*"
+        element={<SalesDivisionPage divisionTitle="Quotations & Sales Orders" />}
+      />
     </Route>
   );
 }
