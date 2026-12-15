@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Banknote,
   Check,
@@ -11,10 +12,12 @@ import {
   Download,
   Edit3,
   FileText,
+  Lock,
   PhoneCall,
   Plug,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Trash2,
   X,
@@ -22,14 +25,19 @@ import {
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
+  COLLECTION_PAYMENT_PLANS,
   COLLECTION_STAGES_CONFIG,
   COLLECTION_STAGE_PATHS,
+  computeAutoAgedState,
   computeDaysPastDue,
+  computeTwoGivesSplit,
   formatPhp,
   getAgingBucketFromDpd,
   getDpdBadge,
   getNextCollectionStage,
   getTargetCollectionStageForDpd,
+  isSplitPaymentPlan,
+  normalizeCollectionPaymentPlan,
 } from '@/config/credit-collection-config';
 import {
   createDepartmentRecord,
@@ -128,7 +136,11 @@ export function CollectionStagesPage({ divisionTitle }) {
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [quickChip, setQuickChip] = useState('all');
+  const [paymentPlanFilter, setPaymentPlanFilter] = useState('all');
+  const [searchParams] = useSearchParams();
+  const [quickChip, setQuickChip] = useState(() =>
+    searchParams.get('filter') === 'overdue' ? 'overdue' : 'all'
+  );
   const [sortBy, setSortBy] = useState('dpd-desc');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -146,6 +158,9 @@ export function CollectionStagesPage({ divisionTitle }) {
     new Date().toISOString().slice(0, 10)
   );
   const [paymentRef, setPaymentRef] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState(
+    COLLECTION_PAYMENT_PLANS[1]
+  );
   const [recordingPayment, setRecordingPayment] = useState(false);
 
   const nextStage = getNextCollectionStage(divisionTitle);
@@ -163,6 +178,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   );
   const [status, setStatus] = useState(config.statuses[0]);
   const [notes, setNotes] = useState('');
+  const [manualStageOverride, setManualStageOverride] = useState(false);
 
   const seededDivisionsRef = useRef(new Set());
   const formPanelRef = useRef(null);
@@ -178,7 +194,9 @@ export function CollectionStagesPage({ divisionTitle }) {
     setSyncNotice(null);
     setSearch('');
     setStatusFilter('all');
-    setQuickChip('all');
+    setPaymentPlanFilter('all');
+    setQuickChip(searchParams.get('filter') === 'overdue' ? 'overdue' : 'all');
+    setManualStageOverride(false);
     setClientName('');
     setTitle('');
     setReferenceNo('');
@@ -220,11 +238,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -295,7 +326,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -359,6 +390,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -390,11 +437,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -465,7 +525,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -529,6 +589,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -560,11 +636,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -635,7 +724,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -699,6 +788,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -738,7 +843,62 @@ export function CollectionStagesPage({ divisionTitle }) {
           if (active) setRecords(created);
           return;
         }
-        setRecords(list);
+
+        // Automatic Payment Aging & Stage Routing (respects manualStageOverride)
+        const today = new Date().toISOString().slice(0, 10);
+        const remaining = [];
+        let autoMovedCount = 0;
+        let lastAutoTarget = null;
+
+        for (const rec of list) {
+          const aged = computeAutoAgedState(rec);
+          if (!aged.needsUpdate) {
+            remaining.push(rec);
+            continue;
+          }
+
+          let nextNotes = rec.notes || '';
+          if (aged.stageChanged) {
+            const autoTag = `[${today}] Auto-aged to ${aged.nextDivision}`;
+            if (!nextNotes.includes(autoTag)) {
+              const detail = `${autoTag} (${aged.dpd > 0 ? `${aged.dpd}d past due` : 'pre-due'})`;
+              nextNotes = nextNotes ? `${nextNotes} | ${detail}` : detail;
+            }
+          }
+
+          const updated = await updateDepartmentRecord(
+            'credit-collection',
+            rec.id,
+            {
+              division: aged.nextDivision,
+              category: aged.nextCategory,
+              status: aged.nextStatus,
+              notes: nextNotes,
+            }
+          );
+
+          if (updated && aged.stageChanged) {
+            autoMovedCount += 1;
+            lastAutoTarget = aged.nextDivision;
+          } else {
+            remaining.push(updated || rec);
+          }
+        }
+
+        if (!active) return;
+        setRecords(remaining);
+        if (autoMovedCount > 0) {
+          setSyncNotice({
+            tone: 'info',
+            message: `Auto-aged ${autoMovedCount} account${autoMovedCount === 1 ? '' : 's'} to ${autoMovedCount === 1 ? 'its' : 'their'} matching DPD collection stage.`,
+            ...(lastAutoTarget && COLLECTION_STAGE_PATHS[lastAutoTarget]
+              ? {
+                  linkTo: COLLECTION_STAGE_PATHS[lastAutoTarget],
+                  linkLabel: `View ${lastAutoTarget} →`,
+                }
+              : {}),
+          });
+        }
       })
       .catch(() => {
         if (active) setRecords([]);
@@ -753,11 +913,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -828,7 +1001,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -892,6 +1065,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -945,6 +1134,7 @@ export function CollectionStagesPage({ divisionTitle }) {
     return records
       .filter((rec) => {
         if (rec.status === 'Collected') return false;
+        if (rec.metadata?.manualStageOverride) return false;
         const dpd = computeDaysPastDue(rec.metadata?.dueDate);
         if (dpd === null) return false;
         const target = getTargetCollectionStageForDpd(dpd);
@@ -960,8 +1150,34 @@ export function CollectionStagesPage({ divisionTitle }) {
       });
   }, [records, divisionTitle]);
 
+  const overdueSummary = useMemo(() => {
+    const list = records
+      .filter((rec) => {
+        if (rec.status === 'Collected') return false;
+        if (rec.metadata?.manualStageOverride) return false;
+        const dpd = computeDaysPastDue(rec.metadata?.dueDate);
+        return (dpd !== null && dpd > 0) || rec.status === 'Overdue';
+      })
+      .map((rec) => ({
+        id: rec.id,
+        clientName: rec.metadata?.clientName || rec.title,
+        amount: Number(rec.amount || 0),
+        dpd: Math.max(0, computeDaysPastDue(rec.metadata?.dueDate) ?? 0),
+      }))
+      .sort((a, b) => b.dpd - a.dpd || b.amount - a.amount);
+
+    return {
+      count: list.length,
+      total: list.reduce((sum, item) => sum + item.amount, 0),
+      topAccounts: list.slice(0, 3),
+    };
+  }, [records]);
+
   const hasActiveFilters =
-    Boolean(search.trim()) || statusFilter !== 'all' || quickChip !== 'all';
+    Boolean(search.trim()) ||
+    statusFilter !== 'all' ||
+    paymentPlanFilter !== 'all' ||
+    quickChip !== 'all';
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -988,6 +1204,11 @@ export function CollectionStagesPage({ divisionTitle }) {
       const matchesStatus =
         statusFilter === 'all' || rec.status === statusFilter;
 
+      const matchesPaymentPlan =
+        paymentPlanFilter === 'all' ||
+        normalizeCollectionPaymentPlan(rec.metadata?.creditTerm) ===
+          paymentPlanFilter;
+
       const matchesChip =
         quickChip === 'all' ||
         (quickChip === 'overdue' &&
@@ -998,7 +1219,9 @@ export function CollectionStagesPage({ divisionTitle }) {
         (quickChip === 'partial' && rec.status === 'Partial Paid') ||
         (quickChip === 'collected' && rec.status === 'Collected');
 
-      return matchesSearch && matchesStatus && matchesChip;
+      return (
+        matchesSearch && matchesStatus && matchesPaymentPlan && matchesChip
+      );
     });
 
     return [...list].sort((a, b) => {
@@ -1045,11 +1268,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -1120,7 +1356,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -1184,6 +1420,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -1214,7 +1466,9 @@ export function CollectionStagesPage({ divisionTitle }) {
   function clearAllFilters() {
     setSearch('');
     setStatusFilter('all');
-    setQuickChip('all');
+    setPaymentPlanFilter('all');
+    setQuickChip(searchParams.get('filter') === 'overdue' ? 'overdue' : 'all');
+    setManualStageOverride(false);
   }
 
   function resetForm(closeDrawer = false) {
@@ -1229,6 +1483,7 @@ export function CollectionStagesPage({ divisionTitle }) {
     setLastFollowUp(new Date().toISOString().slice(0, 10));
     setStatus(config.statuses[0]);
     setNotes('');
+    setManualStageOverride(false);
     if (closeDrawer) setIsFormOpen(false);
   }
 
@@ -1253,13 +1508,18 @@ export function CollectionStagesPage({ divisionTitle }) {
         ? String(rec.metadata.creditLimit)
         : ''
     );
-    setCreditTerm(rec.metadata?.creditTerm || config.creditTermOptions[0]);
+    setCreditTerm(
+      normalizeCollectionPaymentPlan(
+        rec.metadata?.creditTerm || config.creditTermOptions[0]
+      )
+    );
     setDueDate(rec.metadata?.dueDate || '');
     setLastFollowUp(
       rec.metadata?.lastFollowUp || new Date().toISOString().slice(0, 10)
     );
     setStatus(rec.status || config.statuses[0]);
     setNotes(rec.notes || '');
+    setManualStageOverride(Boolean(rec.metadata?.manualStageOverride));
     setIsFormOpen(true);
   }
 
@@ -1274,16 +1534,26 @@ export function CollectionStagesPage({ divisionTitle }) {
       const today = new Date().toISOString().slice(0, 10);
       const dpd = computeDaysPastDue(dueDate);
       const agingBucket = getAgingBucketFromDpd(dpd);
+      const shouldAutoRoute = !manualStageOverride && status !== 'Collected' && dpd !== null;
+      const targetDivision = shouldAutoRoute
+        ? getTargetCollectionStageForDpd(dpd)
+        : divisionTitle;
+      const resolvedStatus =
+        shouldAutoRoute &&
+        dpd > 0 &&
+        (status === 'Pending' || status === 'Follow-Up Sent')
+          ? 'Overdue'
+          : status;
 
       const payload = {
-        division: divisionTitle,
+        division: targetDivision,
         title: title.trim(),
         category: agingBucket,
         referenceNo:
           referenceNo.trim() ||
           `${config.referencePrefix}-${String(Date.now()).slice(-6)}`,
         amount: amountNum,
-        status,
+        status: resolvedStatus,
         recordDate: lastFollowUp || today,
         notes: notes.trim(),
         metadata: {
@@ -1293,6 +1563,7 @@ export function CollectionStagesPage({ divisionTitle }) {
           creditTerm,
           dueDate: dueDate || '',
           lastFollowUp: lastFollowUp || today,
+          manualStageOverride: Boolean(manualStageOverride),
         },
       };
 
@@ -1303,24 +1574,43 @@ export function CollectionStagesPage({ divisionTitle }) {
           payload
         );
         if (updated) {
-          setRecords((prev) =>
-            prev.map((item) => (item.id === editingId ? updated : item))
-          );
-          setSyncNotice({
-            tone: 'success',
-            message: `Updated ${payload.metadata.clientName} (${payload.referenceNo}).`,
-          });
+          if (targetDivision !== divisionTitle) {
+            setRecords((prev) => prev.filter((item) => item.id !== editingId));
+            setSyncNotice({
+              tone: 'info',
+              message: `Updated ${payload.metadata.clientName} and auto-routed to ${targetDivision} (${dpd > 0 ? `${dpd}d past due` : 'pre-due'}).`,
+              linkTo: COLLECTION_STAGE_PATHS[targetDivision],
+              linkLabel: `Open ${targetDivision} →`,
+            });
+          } else {
+            setRecords((prev) =>
+              prev.map((item) => (item.id === editingId ? updated : item))
+            );
+            setSyncNotice({
+              tone: 'success',
+              message: `Updated ${payload.metadata.clientName} (${payload.referenceNo}).`,
+            });
+          }
         }
       } else {
         const created = await createDepartmentRecord(
           'credit-collection',
           payload
         );
-        setRecords((prev) => [created, ...prev]);
-        setSyncNotice({
-          tone: 'success',
-          message: `Added ${payload.metadata.clientName} (${payload.referenceNo}).`,
-        });
+        if (targetDivision !== divisionTitle) {
+          setSyncNotice({
+            tone: 'info',
+            message: `Added ${payload.metadata.clientName} and auto-routed to ${targetDivision} based on due date.`,
+            linkTo: COLLECTION_STAGE_PATHS[targetDivision],
+            linkLabel: `Open ${targetDivision} →`,
+          });
+        } else {
+          setRecords((prev) => [created, ...prev]);
+          setSyncNotice({
+            tone: 'success',
+            message: `Added ${payload.metadata.clientName} (${payload.referenceNo}).`,
+          });
+        }
       }
 
       resetForm(true);
@@ -1383,6 +1673,11 @@ export function CollectionStagesPage({ divisionTitle }) {
     setPaymentAmount('');
     setPaymentDate(new Date().toISOString().slice(0, 10));
     setPaymentRef('');
+    setPaymentMethod(
+      normalizeCollectionPaymentPlan(
+        rec.metadata?.creditTerm || COLLECTION_PAYMENT_PLANS[1]
+      )
+    );
   }
 
   async function handleRecordPayment(event) {
@@ -1401,11 +1696,12 @@ export function CollectionStagesPage({ divisionTitle }) {
       );
       const nextStatus = remaining === 0 ? 'Collected' : 'Partial Paid';
       const payDate = paymentDate || new Date().toISOString().slice(0, 10);
+      const methodLabel = paymentMethod || 'Bank Transfer';
       const refText = paymentRef.trim() ? ` (${paymentRef.trim()})` : '';
       const trailNote =
         remaining === 0
-          ? `[${payDate}] Full payment received: ${formatPhp(applied)}${refText} — Settled`
-          : `[${payDate}] Partial payment: ${formatPhp(applied)}${refText} — Bal: ${formatPhp(remaining)}`;
+          ? `[${payDate}] Full payment via ${methodLabel}: ${formatPhp(applied)}${refText} — Settled`
+          : `[${payDate}] Partial payment via ${methodLabel}: ${formatPhp(applied)}${refText} — Bal: ${formatPhp(remaining)}`;
       const combinedNotes = paymentRecord.notes
         ? `${paymentRecord.notes} | ${trailNote}`
         : trailNote;
@@ -1420,6 +1716,7 @@ export function CollectionStagesPage({ divisionTitle }) {
           notes: combinedNotes,
           metadata: {
             ...(paymentRecord.metadata || {}),
+            creditTerm: methodLabel,
             utilizedAmount: remaining,
             lastFollowUp: payDate,
           },
@@ -1459,6 +1756,7 @@ export function CollectionStagesPage({ divisionTitle }) {
       metadata: {
         ...(rec.metadata || {}),
         lastFollowUp: today,
+        manualStageOverride: true,
       },
     });
 
@@ -1467,10 +1765,53 @@ export function CollectionStagesPage({ divisionTitle }) {
       setRecords((prev) => prev.filter((item) => item.id !== rec.id));
       setSyncNotice({
         tone: 'success',
-        message: `Escalated ${rec.metadata?.clientName || rec.title} to ${nextStage}.`,
+        message: `Escalated ${rec.metadata?.clientName || rec.title} to ${nextStage} (Manual Stage Lock enabled).`,
         linkTo: COLLECTION_STAGE_PATHS[nextStage],
         linkLabel: `Open ${nextStage} →`,
       });
+    }
+  }
+
+  async function handleResetToAutoAge(rec) {
+    const today = new Date().toISOString().slice(0, 10);
+    const unlockedRec = {
+      ...rec,
+      metadata: {
+        ...(rec.metadata || {}),
+        manualStageOverride: false,
+      },
+    };
+    const aged = computeAutoAgedState(unlockedRec);
+    const trailNote = `[${today}] Reset to Auto-Age (${aged.nextDivision})`;
+    const combinedNotes = rec.notes ? `${rec.notes} | ${trailNote}` : trailNote;
+
+    const updated = await updateDepartmentRecord('credit-collection', rec.id, {
+      division: aged.nextDivision,
+      category: aged.nextCategory,
+      status: aged.nextStatus,
+      notes: combinedNotes,
+      metadata: unlockedRec.metadata,
+    });
+
+    if (updated) {
+      if (aged.nextDivision !== divisionTitle) {
+        if (editingId === rec.id) resetForm(true);
+        setRecords((prev) => prev.filter((item) => item.id !== rec.id));
+        setSyncNotice({
+          tone: 'info',
+          message: `Reset ${rec.metadata?.clientName || rec.title} to Auto-Age and moved to ${aged.nextDivision}.`,
+          linkTo: COLLECTION_STAGE_PATHS[aged.nextDivision],
+          linkLabel: `Open ${aged.nextDivision} →`,
+        });
+      } else {
+        setRecords((prev) =>
+          prev.map((item) => (item.id === rec.id ? updated : item))
+        );
+        setSyncNotice({
+          tone: 'success',
+          message: `Reset ${rec.metadata?.clientName || rec.title} to Auto-Age.`,
+        });
+      }
     }
   }
 
@@ -1638,11 +1979,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -1713,7 +2067,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -1777,6 +2131,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -1874,6 +2244,68 @@ export function CollectionStagesPage({ divisionTitle }) {
               >
                 <X size={13} aria-hidden="true" />
               </button>
+            </div>
+          )}
+
+          {overdueSummary.count > 0 && (
+            <div
+              className="cc-overdue-banner"
+              role="alert"
+              aria-live="polite"
+            >
+              <div className="cc-overdue-banner-main">
+                <div className="cc-overdue-banner-icon" aria-hidden="true">
+                  <AlertTriangle size={20} />
+                </div>
+                <div className="cc-overdue-banner-copy">
+                  <div className="cc-overdue-banner-title">
+                    <strong>
+                      Overdue Payment Alert: {overdueSummary.count}{' '}
+                      {overdueSummary.count === 1 ? 'Account' : 'Accounts'} Late
+                    </strong>
+                    <span className="cc-overdue-banner-total cc-num">
+                      {formatPhp(overdueSummary.total)} overdue balance
+                    </span>
+                  </div>
+                  <div className="cc-overdue-company-list">
+                    {overdueSummary.topAccounts.map((acc) => (
+                      <span
+                        key={acc.id}
+                        className="cc-overdue-company-chip"
+                      >
+                        <span className="cc-overdue-company-name">
+                          {acc.clientName}
+                        </span>
+                        <span className="cc-overdue-company-meta cc-num">
+                          {acc.dpd > 0
+                            ? `${acc.dpd} ${acc.dpd === 1 ? 'Day' : 'Days'} Late`
+                            : 'Overdue'}{' '}
+                          · {formatPhp(acc.amount)}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="cc-overdue-banner-actions">
+                <button
+                  type="button"
+                  className={
+                    quickChip === 'overdue'
+                      ? 'dept-btn dept-btn-soft cc-overdue-cta'
+                      : 'dept-btn dept-btn-danger cc-overdue-cta'
+                  }
+                  onClick={() =>
+                    setQuickChip((prev) =>
+                      prev === 'overdue' ? 'all' : 'overdue'
+                    )
+                  }
+                >
+                  {quickChip === 'overdue'
+                    ? 'Show All Accounts'
+                    : `View Overdue Only (${overdueSummary.count})`}
+                </button>
+              </div>
             </div>
           )}
 
@@ -2029,6 +2461,18 @@ export function CollectionStagesPage({ divisionTitle }) {
               ))}
             </select>
             <select
+              aria-label="Filter by payment plan"
+              value={paymentPlanFilter}
+              onChange={(e) => setPaymentPlanFilter(e.target.value)}
+            >
+              <option value="all">All Payment Plans</option>
+              {COLLECTION_PAYMENT_PLANS.map((plan) => (
+                <option key={plan} value={plan}>
+                  {plan}
+                </option>
+              ))}
+            </select>
+            <select
               aria-label="Sort collection accounts"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -2095,10 +2539,14 @@ export function CollectionStagesPage({ divisionTitle }) {
                     const dpdVal = computeDaysPastDue(rec.metadata?.dueDate);
                     const bucket =
                       rec.category || getAgingBucketFromDpd(dpdVal);
+                    const isOverdueRow =
+                      rec.status !== 'Collected' &&
+                      ((dpdVal !== null && dpdVal > 0) ||
+                        rec.status === 'Overdue');
                     const priority =
                       rec.status === 'Collected'
                         ? 'success'
-                        : dpdBadge.tone === 'danger'
+                        : isOverdueRow || dpdBadge.tone === 'danger'
                           ? 'danger'
                           : dpdBadge.tone === 'warning'
                             ? 'warning'
@@ -2113,11 +2561,24 @@ export function CollectionStagesPage({ divisionTitle }) {
       <span className="dept-inline-pill" data-tone="info">
         {liveDpdPreview.bucket}
       </span>
-      {liveDpdPreview.isDifferentStage && (
+      {liveDpdPreview.isDifferentStage && !manualStageOverride && (
         <span className="dept-inline-pill" data-tone="warning">
-          Fits stage: {liveDpdPreview.recommendedStage}
+          Auto-routes to: {liveDpdPreview.recommendedStage}
         </span>
       )}
+      {isSplitPaymentPlan(creditTerm) && Number(amount || 0) > 0 && (() => {
+        const split = computeTwoGivesSplit(amount);
+        return (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% DP: {formatPhp(split.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% Upon Delivery: {formatPhp(split.afterDelivery)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   ) : null;
 
@@ -2188,7 +2649,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         </div>
 
         <div className="dept-field">
-          <label htmlFor="colTerm">Credit / Recovery Term</label>
+          <label htmlFor="colTerm">Payment Plan / Settlement Method</label>
           <select
             id="colTerm"
             value={creditTerm}
@@ -2252,6 +2713,22 @@ export function CollectionStagesPage({ divisionTitle }) {
             placeholder="SOA sent date, promised payment date, demand letter #, or agency reference..."
           />
         </div>
+
+        {editingId && (
+          <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+            <label className="cc-override-toggle">
+              <input
+                type="checkbox"
+                checked={manualStageOverride}
+                onChange={(e) => setManualStageOverride(e.target.checked)}
+              />
+              <span>
+                <strong>Manual Stage Lock</strong> — keep this account in{' '}
+                <em>{divisionTitle}</em> and skip automatic DPD stage routing
+              </span>
+            </label>
+          </div>
+        )}
       </div>
     );
   }
@@ -2259,8 +2736,9 @@ export function CollectionStagesPage({ divisionTitle }) {
   return (
                       <tr
                         key={rec.id}
-                        className="cc-row-priority"
+                        className={`cc-row-priority${isOverdueRow ? ' cc-row-overdue' : ''}`}
                         data-priority={priority}
+                        data-overdue={isOverdueRow ? 'true' : undefined}
                       >
                         <td className="cc-num">{rec.referenceNo || '—'}</td>
                         <td>
@@ -2285,22 +2763,62 @@ export function CollectionStagesPage({ divisionTitle }) {
                                 '—'}
                             </span>
                             <span>
-                              <strong>Term:</strong>{' '}
-                              {rec.metadata?.creditTerm || '—'}
+                              <strong>Plan:</strong>{' '}
+                              <span className="cc-plan-pill">
+                                {normalizeCollectionPaymentPlan(
+                                  rec.metadata?.creditTerm
+                                )}
+                              </span>
                             </span>
+                            {isSplitPaymentPlan(rec.metadata?.creditTerm) &&
+                              Number(rec.amount || 0) > 0 &&
+                              (() => {
+                                const split = computeTwoGivesSplit(rec.amount);
+                                return (
+                                  <div className="cc-row-split">
+                                    <span className="cc-row-split-item cc-num">
+                                      <strong>50% DP:</strong>{' '}
+                                      {formatPhp(split.uponOrder)}
+                                    </span>
+                                    <span className="cc-row-split-item cc-num">
+                                      <strong>50% Delivery:</strong>{' '}
+                                      {formatPhp(split.afterDelivery)}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
                           </div>
                         </td>
                         <td>
                           <div className="dept-inline-pills">
-                            <span
-                              className="dept-inline-pill cc-num"
-                              data-tone={dpdBadge.tone}
-                            >
-                              {dpdBadge.label}
-                            </span>
+                            {isOverdueRow ? (
+                              <span className="cc-overdue-callout cc-num">
+                                <AlertTriangle size={12} aria-hidden="true" />
+                                OVERDUE —{' '}
+                                {dpdVal !== null && dpdVal > 0
+                                  ? `${dpdVal} ${dpdVal === 1 ? 'Day' : 'Days'} Late`
+                                  : 'Action Required'}
+                              </span>
+                            ) : (
+                              <span
+                                className="dept-inline-pill cc-num"
+                                data-tone={dpdBadge.tone}
+                              >
+                                {dpdBadge.label}
+                              </span>
+                            )}
                             <span className="dept-inline-pill" data-tone="info">
                               {bucket}
                             </span>
+                            {rec.metadata?.manualStageOverride && (
+                              <span
+                                className="cc-override-badge"
+                                title="Manual stage override active — excluded from automatic DPD routing"
+                              >
+                                <Lock size={11} aria-hidden="true" /> Manual
+                                Stage
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="cc-num">{formatPhp(rec.amount)}</td>
@@ -2401,7 +2919,7 @@ export function CollectionStagesPage({ divisionTitle }) {
                                         Log Follow-Up Today
                                       </button>
 
-                                      {nextStage &&
+                                        {nextStage &&
                                         rec.status !== 'Collected' && (
                                           <button
                                             type="button"
@@ -2419,6 +2937,24 @@ export function CollectionStagesPage({ divisionTitle }) {
                                             Escalate to Next Stage
                                           </button>
                                         )}
+
+                                      {rec.metadata?.manualStageOverride && (
+                                        <button
+                                          type="button"
+                                          role="menuitem"
+                                          className="cc-menu-item"
+                                          onClick={() => {
+                                            setOpenMenuId(null);
+                                            handleResetToAutoAge(rec);
+                                          }}
+                                        >
+                                          <RotateCcw
+                                            size={14}
+                                            aria-hidden="true"
+                                          />{' '}
+                                          Reset to Auto-Age
+                                        </button>
+                                      )}
 
                                       <button
                                         type="button"
@@ -2547,10 +3083,42 @@ export function CollectionStagesPage({ divisionTitle }) {
                   {formatPhp(paymentPreview.currentBalance)}
                 </strong>
               </span>
+              {isSplitPaymentPlan(paymentMethod) &&
+                paymentPreview.currentBalance > 0 &&
+                (() => {
+                  const split = computeTwoGivesSplit(
+                    paymentPreview.currentBalance
+                  );
+                  return (
+                    <span className="cc-num">
+                      <strong>50/50 Split:</strong> 50% DP{' '}
+                      {formatPhp(split.uponOrder)} · 50% Upon Delivery{' '}
+                      {formatPhp(split.afterDelivery)}
+                    </span>
+                  );
+                })()}
             </div>
 
             <form onSubmit={handleRecordPayment}>
               <div className="cc-modal-fields">
+                <div className="dept-field">
+                  <label htmlFor="ccPayMethod">
+                    Payment Plan / Settlement Method *
+                  </label>
+                  <select
+                    id="ccPayMethod"
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    required
+                  >
+                    {COLLECTION_PAYMENT_PLANS.map((plan) => (
+                      <option key={plan} value={plan}>
+                        {plan}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="dept-field">
                   <label htmlFor="ccPayAmount">Payment Amount (PHP) *</label>
                   <input
