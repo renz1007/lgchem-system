@@ -199,6 +199,10 @@ function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
 
   function handleAddClick() {
+    if (onViewProduct) {
+      onViewProduct(index);
+      return;
+    }
     onAddToCart(index);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 900);
@@ -1815,7 +1819,11 @@ export function StorePage() {
                       setSelectedProductIndex(null);
                     }}
                   >
-                    <Plus size={16} aria-hidden="true" /> Add to Cart
+                    <Plus size={16} aria-hidden="true" /> Add to Cart · ₱
+                    {(priceNumber(viewed) * modalQty).toLocaleString('en-PH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </button>
 
                   <button
