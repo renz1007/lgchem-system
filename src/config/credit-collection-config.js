@@ -511,6 +511,42 @@ function offsetIsoDate(daysOffset) {
   return dt.toISOString().slice(0, 10);
 }
 
+export const COLLECTION_PAYMENT_PLANS = Object.freeze([
+  'COD (Cash on Delivery)',
+  'Bank Transfer',
+  'GCash Transfer',
+  '50% DP, 50% Upon Delivery',
+  '15 Days',
+  '30 Days',
+  'Check Payment',
+]);
+
+export function isSplitPaymentPlan(creditTerm) {
+  const val = String(creditTerm || '').toLowerCase();
+  return val.includes('50% dp') || val.includes('50/50');
+}
+
+export function normalizeCollectionPaymentPlan(term) {
+  const raw = String(term || '').trim();
+  if (!raw) return COLLECTION_PAYMENT_PLANS[0];
+  if (COLLECTION_PAYMENT_PLANS.includes(raw)) return raw;
+  const lower = raw.toLowerCase();
+  if (lower === 'cod' || lower.includes('cash on delivery')) {
+    return 'COD (Cash on Delivery)';
+  }
+  if (lower.includes('gcash')) return 'GCash Transfer';
+  if (lower.includes('bank')) return 'Bank Transfer';
+  if (lower.includes('check') || lower.includes('cheque')) {
+    return 'Check Payment';
+  }
+  if (lower.includes('50/50') || lower.includes('50%')) {
+    return '50% DP, 50% Upon Delivery';
+  }
+  if (lower.includes('15')) return '15 Days';
+  if (lower.includes('30')) return '30 Days';
+  return COLLECTION_PAYMENT_PLANS[5];
+}
+
 export const COLLECTION_STATUSES = Object.freeze([
   'Pending',
   'Follow-Up Sent',
@@ -586,6 +622,52 @@ export function getAgingBucketFromDpd(dpd) {
   if (dpd <= 60) return 'Past Due (31–60 Days)';
   if (dpd <= 90) return 'Past Due (61–90 Days)';
   return 'Past Due (90+ Days)';
+}
+
+/**
+ * Evaluates an unsettled collection record against today's date to determine
+ * whether its stage, aging bucket, or status should auto-progress.
+ * Respects `metadata.manualStageOverride === true` and skips `'Collected'`.
+ */
+export function computeAutoAgedState(rec) {
+  const dpd = computeDaysPastDue(rec?.metadata?.dueDate);
+  if (
+    !rec ||
+    rec.status === 'Collected' ||
+    dpd === null ||
+    Boolean(rec.metadata?.manualStageOverride)
+  ) {
+    return {
+      needsUpdate: false,
+      stageChanged: false,
+      dpd,
+      nextDivision: rec?.division || COLLECTION_STAGE_ORDER[0],
+      nextCategory: rec?.category || getAgingBucketFromDpd(dpd),
+      nextStatus: rec?.status || 'Pending',
+    };
+  }
+
+  const nextDivision = getTargetCollectionStageForDpd(dpd);
+  const nextCategory = getAgingBucketFromDpd(dpd);
+  const nextStatus =
+    dpd > 0 && (rec.status === 'Pending' || rec.status === 'Follow-Up Sent')
+      ? 'Overdue'
+      : rec.status;
+
+  const stageChanged = rec.division !== nextDivision;
+  const needsUpdate =
+    stageChanged ||
+    rec.category !== nextCategory ||
+    rec.status !== nextStatus;
+
+  return {
+    needsUpdate,
+    stageChanged,
+    dpd,
+    nextDivision,
+    nextCategory,
+    nextStatus,
+  };
 }
 
 export function getDpdBadge(dueDateStr, status) {
@@ -667,7 +749,7 @@ export const COLLECTION_STAGES_CONFIG = {
     referencePrefix: 'COL-PRE',
     minDpd: -9999,
     maxDpd: 0,
-    creditTermOptions: ['COD', 'Net 15', 'Net 30', 'Net 45', 'Net 60'],
+    creditTermOptions: COLLECTION_PAYMENT_PLANS,
     statuses: COLLECTION_STATUSES,
     statusTones: COLLECTION_STATUS_TONES,
     computeKpis: computeCollectionStageKpis,
@@ -683,7 +765,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Summit Tower Property Mgmt',
           creditLimit: 300000,
           utilizedAmount: 145000,
-          creditTerm: 'Net 30',
+          creditTerm: '30 Days',
           dueDate: offsetIsoDate(6),
           lastFollowUp: offsetIsoDate(-1),
         },
@@ -699,7 +781,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Harbor Safety & Marine Supply',
           creditLimit: 250000,
           utilizedAmount: 78500,
-          creditTerm: 'Net 15',
+          creditTerm: '15 Days',
           dueDate: offsetIsoDate(3),
           lastFollowUp: offsetIsoDate(-2),
         },
@@ -718,7 +800,7 @@ export const COLLECTION_STAGES_CONFIG = {
     referencePrefix: 'COL-SOFT',
     minDpd: 1,
     maxDpd: 30,
-    creditTermOptions: ['Net 15', 'Net 30', 'Net 45', 'Net 60', 'Installment'],
+    creditTermOptions: COLLECTION_PAYMENT_PLANS,
     statuses: COLLECTION_STATUSES,
     statusTones: COLLECTION_STATUS_TONES,
     computeKpis: computeCollectionStageKpis,
@@ -734,7 +816,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Metro Logistics Holdings',
           creditLimit: 300000,
           utilizedAmount: 96000,
-          creditTerm: 'Net 30',
+          creditTerm: 'Check Payment',
           dueDate: offsetIsoDate(-12),
           lastFollowUp: offsetIsoDate(-2),
         },
@@ -750,7 +832,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Vanguard Commercial Malls Inc.',
           creditLimit: 800000,
           utilizedAmount: 54000,
-          creditTerm: 'Net 30',
+          creditTerm: '50% DP, 50% Upon Delivery',
           dueDate: offsetIsoDate(-21),
           lastFollowUp: offsetIsoDate(-1),
         },
@@ -769,7 +851,7 @@ export const COLLECTION_STAGES_CONFIG = {
     referencePrefix: 'COL-HARD',
     minDpd: 31,
     maxDpd: 90,
-    creditTermOptions: ['Net 30', 'Net 45', 'Net 60', 'Restructured Term'],
+    creditTermOptions: COLLECTION_PAYMENT_PLANS,
     statuses: COLLECTION_STATUSES,
     statusTones: COLLECTION_STATUS_TONES,
     computeKpis: computeCollectionStageKpis,
@@ -785,7 +867,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Eastside Builders & Dev Corp.',
           creditLimit: 250000,
           utilizedAmount: 162000,
-          creditTerm: 'Net 45',
+          creditTerm: 'Bank Transfer',
           dueDate: offsetIsoDate(-48),
           lastFollowUp: offsetIsoDate(-3),
         },
@@ -801,7 +883,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Apex Industrial Contractors',
           creditLimit: 200000,
           utilizedAmount: 118500,
-          creditTerm: 'Net 30',
+          creditTerm: '30 Days',
           dueDate: offsetIsoDate(-74),
           lastFollowUp: offsetIsoDate(-2),
         },
@@ -820,12 +902,7 @@ export const COLLECTION_STAGES_CONFIG = {
     referencePrefix: 'COL-LEG',
     minDpd: 91,
     maxDpd: 99999,
-    creditTermOptions: [
-      'Legal Demand',
-      'Collection Agency Referral',
-      'Court-Ordered Settlement',
-      'Write-Off Review',
-    ],
+    creditTermOptions: COLLECTION_PAYMENT_PLANS,
     statuses: COLLECTION_STATUSES,
     statusTones: COLLECTION_STATUS_TONES,
     computeKpis: computeCollectionStageKpis,
@@ -841,7 +918,7 @@ export const COLLECTION_STAGES_CONFIG = {
           clientName: 'Northern Fabrication Works',
           creditLimit: 300000,
           utilizedAmount: 285000,
-          creditTerm: 'Legal Demand',
+          creditTerm: 'Bank Transfer',
           dueDate: offsetIsoDate(-112),
           lastFollowUp: offsetIsoDate(-5),
         },

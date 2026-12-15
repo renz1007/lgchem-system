@@ -7,12 +7,16 @@ import {
   BUSINESS_CREDIT_CONFIG,
   COLLECTION_STAGES_CONFIG,
   COLLECTION_STAGE_PATHS,
+  computeAutoAgedState,
   computeDaysPastDue,
   computeUtilizationPercent,
   formatPhp,
   getUtilizationTone,
 } from '@/config/credit-collection-config';
-import { listDepartmentRecords } from '@/services/department-records-service';
+import {
+  listDepartmentRecords,
+  updateDepartmentRecord,
+} from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
@@ -25,8 +29,45 @@ export function CreditDashboardPage() {
   useEffect(() => {
     let active = true;
     listDepartmentRecords('credit-collection')
-      .then((data) => {
-        if (active && Array.isArray(data)) setRecords(data);
+      .then(async (data) => {
+        if (!active || !Array.isArray(data)) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const resolved = [];
+
+        for (const rec of data) {
+          if (!COLLECTION_STAGES_CONFIG[rec.division]) {
+            resolved.push(rec);
+            continue;
+          }
+          const aged = computeAutoAgedState(rec);
+          if (!aged.needsUpdate) {
+            resolved.push(rec);
+            continue;
+          }
+
+          let nextNotes = rec.notes || '';
+          if (aged.stageChanged) {
+            const autoTag = `[${today}] Auto-aged to ${aged.nextDivision}`;
+            if (!nextNotes.includes(autoTag)) {
+              const detail = `${autoTag} (${aged.dpd > 0 ? `${aged.dpd}d past due` : 'pre-due'})`;
+              nextNotes = nextNotes ? `${nextNotes} | ${detail}` : detail;
+            }
+          }
+
+          const updated = await updateDepartmentRecord(
+            'credit-collection',
+            rec.id,
+            {
+              division: aged.nextDivision,
+              category: aged.nextCategory,
+              status: aged.nextStatus,
+              notes: nextNotes,
+            }
+          );
+          resolved.push(updated || rec);
+        }
+
+        if (active) setRecords(resolved);
       })
       .catch(() => {
         if (active) setRecords([]);
