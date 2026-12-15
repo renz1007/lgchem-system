@@ -263,6 +263,20 @@ export function CustomerOrderRow({
         </td>
         <td>
           <strong>{formatPhp(order.total)}</strong>
+          {order.agreedPrice && (
+            <div
+              className="cp-agreed-tag"
+              title={`Official: ${formatPhp(order.agreedPrice.officialTotal || order.agreedPrice.officialUnitPrice)}${order.agreedPrice.discountAmount > 0 ? ` · Discount: -${formatPhp(order.agreedPrice.discountAmount)}` : ''}${order.agreedPrice.note ? ` · ${order.agreedPrice.note}` : ''}`}
+            >
+              {order.agreedPrice.mode === 'percent' &&
+              order.agreedPrice.discountPercent > 0
+                ? `${order.agreedPrice.discountPercent}% Discount`
+                : order.agreedPrice.mode === 'fixed' &&
+                    order.agreedPrice.discountAmount > 0
+                  ? `-${formatPhp(order.agreedPrice.discountAmount)}`
+                  : 'Agreed Price'}
+            </div>
+          )}
         </td>
         <td>
           <span

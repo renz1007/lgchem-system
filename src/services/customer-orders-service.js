@@ -371,7 +371,12 @@ export async function fetchCustomerOrders(customer) {
   return listCustomerOrders(customer);
 }
 
-export function createCustomerOrder({ customer, items, total }) {
+export function createCustomerOrder({
+  customer,
+  items,
+  total,
+  agreedPrice = null,
+}) {
   const now = new Date();
   const orderDate = now.toISOString().slice(0, 10);
   const { warrantyUntil, warrantyLabel } = computeOrderWarrantySummary(
@@ -392,6 +397,7 @@ export function createCustomerOrder({ customer, items, total }) {
       price: Number(item.price || 0),
     })),
     total: Number(total || 0),
+    agreedPrice: agreedPrice || null,
     status: 'Order Placed',
     orderDate,
     warrantyUntil,
@@ -571,6 +577,7 @@ export async function createStandaloneRefillTicket({
   qty,
   total,
   notes,
+  agreedPrice = null,
 }) {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
@@ -598,6 +605,7 @@ export async function createStandaloneRefillTicket({
       },
     ],
     total: Number(total || 0),
+    agreedPrice: agreedPrice || null,
     status: 'Service Requested',
     orderDate: today,
     warrantyUntil,
