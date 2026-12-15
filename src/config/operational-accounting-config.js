@@ -530,6 +530,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Due Date',
         type: 'date',
         defaultValue: getNet30DueDate,
+        hint: 'Used to auto-calculate Aging Bucket & overdue status.',
       },
       {
         key: 'paidAmount',
@@ -539,9 +540,11 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       },
       {
         key: 'agingBucket',
-        label: 'Aging Bucket',
-        type: 'select',
-        options: AGING_BUCKETS,
+        label: 'Aging Bucket (Auto)',
+        type: 'text',
+        readOnly: true,
+        defaultValue: 'Current',
+        hint: 'Auto-calculated from Due Date.',
       },
     ],
     validateSubmission({ amount, status, meta }) {
@@ -693,15 +696,16 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       {
         key: 'fiscalPeriod',
         label: 'Fiscal Period',
-        type: 'text',
-        placeholder: `e.g. ${getCurrentMonthPeriod()}`,
+        type: 'month',
         defaultValue: getCurrentMonthPeriod,
+        hint: 'Accounting month this entry belongs to.',
       },
       {
         key: 'forecastAmount',
         label: 'Forecast Amount (PHP)',
         type: 'number',
         placeholder: '0.00',
+        hint: 'Target budget or expected revenue for the period.',
       },
     ],
     validateSubmission({ meta }) {
@@ -884,6 +888,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Account Code',
         type: 'text',
         placeholder: 'e.g. 1010 — Cash in Bank',
+        hint: 'Chart of accounts code (DR/CR must balance).',
       },
       {
         key: 'entrySide',
@@ -894,9 +899,9 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       {
         key: 'fiscalPeriod',
         label: 'Fiscal Period',
-        type: 'text',
-        placeholder: `e.g. ${getCurrentMonthPeriod()}`,
+        type: 'month',
         defaultValue: getCurrentMonthPeriod,
+        hint: 'Accounting month this entry belongs to.',
       },
     ],
     validateSubmission({ amount, meta }) {
@@ -1058,6 +1063,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Gross Pay (PHP)',
         type: 'number',
         placeholder: '0.00',
+        hint: 'Net Pay auto-calculates as Gross Pay minus Deductions.',
       },
       {
         key: 'deductions',
@@ -1272,6 +1278,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Due Date',
         type: 'date',
         defaultValue: getNet30DueDate,
+        hint: 'Used to auto-calculate Aging Bucket & overdue status.',
       },
       {
         key: 'paidAmount',
@@ -1281,9 +1288,11 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       },
       {
         key: 'agingBucket',
-        label: 'Aging Bucket',
-        type: 'select',
-        options: AGING_BUCKETS,
+        label: 'Aging Bucket (Auto)',
+        type: 'text',
+        readOnly: true,
+        defaultValue: 'Current',
+        hint: 'Auto-calculated from Due Date.',
       },
     ],
     validateSubmission({ amount, status, meta }) {

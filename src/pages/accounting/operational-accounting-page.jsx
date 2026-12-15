@@ -334,6 +334,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
   );
   const [dayFilter, setDayFilter] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [confirmingStatus, setConfirmingStatus] = useState(false);
@@ -460,7 +461,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -506,9 +507,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -623,7 +641,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -669,9 +687,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -697,6 +732,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
   useEffect(() => {
     clearNoticeTimer();
     setEditingId(null);
+    setIsFormOpen(false);
     setConfirmDeleteId(null);
     setPendingStatusChange(null);
     setFormNotice(null);
@@ -852,7 +888,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -898,9 +934,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -1066,6 +1119,28 @@ export function OperationalAccountingPage({ divisionTitle }) {
     setMeta(buildInitialMeta(config.extraFields));
   }
 
+  function handleFormStatusChange(nextStatus) {
+    setStatus(nextStatus);
+    if (!config.settledStatuses) return;
+
+    if (config.settledStatuses.includes(nextStatus)) {
+      const numeric = Math.max(0, Number(amount || 0));
+      setMeta((prev) => ({
+        ...prev,
+        paidAmount: numeric > 0 ? String(numeric) : prev.paidAmount,
+        agingBucket: 'Current',
+      }));
+    } else if (nextStatus !== 'Partial Paid' && nextStatus !== 'Void') {
+      setMeta((prev) => ({
+        ...prev,
+        paidAmount: '0',
+        agingBucket: prev.dueDate
+          ? deriveAgingBucketFromDueDate(prev.dueDate)
+          : 'Current',
+      }));
+    }
+  }
+
   function handleMetaChange(field, nextValue) {
     setMeta((prev) => {
       const updated = { ...prev, [field.key]: nextValue };
@@ -1214,6 +1289,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
         const created = await createDepartmentRecord('accounting', payload);
         setRecords((prev) => [created, ...prev]);
         resetForm(false);
+        setIsFormOpen(false);
         showNotice(
           'success',
           `Added ${config.entityLabel.toLowerCase()} ${resolvedRef}.`
@@ -1534,7 +1610,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -1580,9 +1656,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -1775,6 +1868,28 @@ export function OperationalAccountingPage({ divisionTitle }) {
           </div>
 
           {!editingId && (
+            <div style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`dept-btn${isFormOpen ? ' dept-btn-soft' : ''}`}
+                onClick={() => setIsFormOpen((prev) => !prev)}
+                aria-expanded={isFormOpen}
+              >
+                {isFormOpen ? (
+                  <>
+                    <X size={14} aria-hidden="true" /> Hide Form
+                  </>
+                ) : (
+                  <>
+                    <Plus size={14} aria-hidden="true" /> New{' '}
+                    {config.entityLabel}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {!editingId && isFormOpen && (
             <form
               ref={formRef}
               onSubmit={handleSubmit}
@@ -2032,7 +2147,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -2078,9 +2193,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -2216,7 +2348,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -2262,9 +2394,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
