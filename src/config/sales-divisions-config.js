@@ -7,12 +7,14 @@ function formatPhp(value) {
 
 export const SALES_STATUSES = [
   'Quoted',
+  'Served',
   'Approved',
   'Cancelled',
 ];
 
 export const SALES_STATUS_TONES = {
   Quoted: 'warning',
+  Served: 'info',
   Approved: 'success',
   Cancelled: 'danger',
 };

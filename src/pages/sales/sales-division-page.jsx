@@ -47,6 +47,7 @@ function formatAmount(value) {
 
 const STATUS_DEFAULTS = {
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
+  Served: { winProbability: '75', dealStage: 'Proposal / Quote' },
   Approved: { winProbability: '100', dealStage: 'Closed Won' },
   Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
@@ -61,6 +62,7 @@ function normalizeSalesStatus(rawStatus, metadata) {
     return 'Cancelled';
   }
   if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
+  if (rawStatus === 'Served') return 'Served';
   return 'Quoted';
 }
 
@@ -127,6 +129,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [isRevising, setIsRevising] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [servedVia, setServedVia] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
@@ -1015,7 +1018,13 @@ export function SalesDivisionPage({ divisionTitle }) {
   );
 
   const statusCounts = useMemo(() => {
-    const counts = { all: records.length, Quoted: 0, Approved: 0, Cancelled: 0 };
+    const counts = {
+      all: records.length,
+      Quoted: 0,
+      Served: 0,
+      Approved: 0,
+      Cancelled: 0,
+    };
     for (const rec of records) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
@@ -1203,7 +1212,7 @@ export function SalesDivisionPage({ divisionTitle }) {
         normalizedMeta.discount = disc;
       }
       normalizedMeta.quoteLocked =
-        isPriceLocked || ['Quoted', 'Approved'].includes(status);
+        isPriceLocked || ['Quoted', 'Served', 'Approved'].includes(status);
 
       const finalAmount = isPriceLocked
         ? Number(editingRecord?.amount ?? amount ?? 0)
@@ -1260,7 +1269,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  async function applyStatusChange(id, nextStatus, reason = '') {
+  async function applyStatusChange(id, nextStatus, detail = '') {
     const existing = records.find((item) => item.id === id);
     const defaults = STATUS_DEFAULTS[nextStatus];
     const nextMeta = existing?.metadata ? { ...existing.metadata } : {};
@@ -1274,9 +1283,15 @@ export function SalesDivisionPage({ divisionTitle }) {
       metadata: nextMeta,
     };
 
-    if (nextStatus === 'Cancelled') {
+    if (nextStatus === 'Served') {
       const today = new Date().toISOString().slice(0, 10);
-      const cleanReason = String(reason || '').trim() || 'Client requested cancellation';
+      const channelUsed = detail === 'Email' ? 'Email' : 'Viber';
+      nextMeta.servedVia = channelUsed;
+      nextMeta.servedAt = today;
+    } else if (nextStatus === 'Cancelled') {
+      const today = new Date().toISOString().slice(0, 10);
+      const cleanReason =
+        String(detail || '').trim() || 'Client requested cancellation';
       nextMeta.cancelledAt = today;
       nextMeta.cancelReason = cleanReason;
       const existingNotes = String(existing?.notes || '').trim();
@@ -1295,7 +1310,12 @@ export function SalesDivisionPage({ divisionTitle }) {
       setRecords((prev) =>
         prev.map((item) => (item.id === id ? normalizedRecord : item))
       );
-      if (normalizedRecord.status === 'Approved') {
+      if (normalizedRecord.status === 'Served') {
+        setSyncNotice({
+          tone: 'info',
+          message: `${normalizedRecord.referenceNo || normalizedRecord.title} marked as Served via ${normalizedRecord.metadata?.servedVia || 'Viber'}.`,
+        });
+      } else if (normalizedRecord.status === 'Approved') {
         const handoff = await handoffApprovedSalesDeal(normalizedRecord);
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
@@ -1312,8 +1332,13 @@ export function SalesDivisionPage({ divisionTitle }) {
     if (nextStatus === record.status) return;
     if (record.status === 'Cancelled') return;
     if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
-    if (nextStatus === 'Approved' || nextStatus === 'Cancelled') {
+    if (
+      nextStatus === 'Served' ||
+      nextStatus === 'Approved' ||
+      nextStatus === 'Cancelled'
+    ) {
       setCancelReason('');
+      setServedVia('');
       setPendingStatusChange({ record, nextStatus });
       return;
     }
@@ -1324,10 +1349,17 @@ export function SalesDivisionPage({ divisionTitle }) {
     if (!pendingStatusChange) return;
     const { record, nextStatus } = pendingStatusChange;
     if (nextStatus === 'Cancelled' && !cancelReason.trim()) return;
-    const reasonToSave = cancelReason.trim();
+    if (nextStatus === 'Served' && !servedVia) return;
+    const detailToSave =
+      nextStatus === 'Cancelled'
+        ? cancelReason.trim()
+        : nextStatus === 'Served'
+          ? servedVia
+          : '';
     setPendingStatusChange(null);
     setCancelReason('');
-    await applyStatusChange(record.id, nextStatus, reasonToSave);
+    setServedVia('');
+    await applyStatusChange(record.id, nextStatus, detailToSave);
   }
 
   async function handleSyncCatalog() {
@@ -3213,7 +3245,9 @@ export function SalesDivisionPage({ divisionTitle }) {
                                   ? ['Cancelled']
                                   : rec.status === 'Approved'
                                     ? ['Approved', 'Cancelled']
-                                    : ['Quoted', 'Approved'];
+                                    : rec.status === 'Served'
+                                      ? ['Served', 'Approved']
+                                      : ['Quoted', 'Served', 'Approved'];
                               return (
                                 <select
                                   className="dept-status-select"
@@ -3299,6 +3333,15 @@ export function SalesDivisionPage({ divisionTitle }) {
                                     <span>
                                       <strong>Email:</strong>{' '}
                                       {rec.metadata.clientEmail}
+                                    </span>
+                                  )}
+                                  {rec.metadata?.servedVia && (
+                                    <span>
+                                      <strong>Served Via:</strong>{' '}
+                                      {rec.metadata.servedVia}
+                                      {rec.metadata?.servedAt
+                                        ? ` (${rec.metadata.servedAt})`
+                                        : ''}
                                     </span>
                                   )}
                                   {rec.status === 'Cancelled' &&
@@ -3394,7 +3437,9 @@ export function SalesDivisionPage({ divisionTitle }) {
               <h4 id="salesConfirmModalTitle">
                 {pendingStatusChange.nextStatus === 'Cancelled'
                   ? 'Cancel Approved Quotation'
-                  : `Confirm ${pendingStatusChange.nextStatus} Status`}
+                  : pendingStatusChange.nextStatus === 'Served'
+                    ? 'Mark Quotation as Served'
+                    : `Confirm ${pendingStatusChange.nextStatus} Status`}
               </h4>
               <p>
                 {pendingStatusChange.nextStatus === 'Cancelled' ? (
@@ -3404,6 +3449,12 @@ export function SalesDivisionPage({ divisionTitle }) {
                     remain in the log for audit traceability and be excluded
                     from Approved Revenue and Total Pipeline Value.
                   </>
+                ) : pendingStatusChange.nextStatus === 'Served' ? (
+                  <>
+                    Choose how{' '}
+                    <strong>{pendingStatusChange.record.title}</strong> was
+                    served to the client before confirming:
+                  </>
                 ) : (
                   <>
                     Are you sure you want to mark{' '}
@@ -3412,6 +3463,31 @@ export function SalesDivisionPage({ divisionTitle }) {
                   </>
                 )}
               </p>
+              {pendingStatusChange.nextStatus === 'Served' && (
+                <div
+                  className="sales-modal-field"
+                  role="radiogroup"
+                  aria-label="Served channel"
+                >
+                  <label>Served Via *</label>
+                  <div className="sales-served-options">
+                    {['Viber', 'Email'].map((channelOption) => (
+                      <button
+                        key={channelOption}
+                        type="button"
+                        role="radio"
+                        aria-checked={servedVia === channelOption}
+                        className={`sales-served-option${
+                          servedVia === channelOption ? ' is-selected' : ''
+                        }`}
+                        onClick={() => setServedVia(channelOption)}
+                      >
+                        {channelOption}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {pendingStatusChange.nextStatus === 'Cancelled' && (
                 <div className="sales-modal-field">
                   <label htmlFor="salesCancelReasonInput">
@@ -3434,6 +3510,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                   onClick={() => {
                     setPendingStatusChange(null);
                     setCancelReason('');
+                    setServedVia('');
                   }}
                 >
                   Back
@@ -3442,8 +3519,9 @@ export function SalesDivisionPage({ divisionTitle }) {
                   type="button"
                   className="dept-btn dept-btn-primary"
                   disabled={
-                    pendingStatusChange.nextStatus === 'Cancelled' &&
-                    !cancelReason.trim()
+                    (pendingStatusChange.nextStatus === 'Cancelled' &&
+                      !cancelReason.trim()) ||
+                    (pendingStatusChange.nextStatus === 'Served' && !servedVia)
                   }
                   onClick={handleConfirmStatusChange}
                 >
