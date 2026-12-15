@@ -13,7 +13,6 @@ import {
   Plus,
   RefreshCw,
   Save,
-  Trash2,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -23,7 +22,6 @@ import { SALES_DIVISIONS_CONFIG } from '@/config/sales-divisions-config';
 import { SALES_REFILLING_PRICELIST_2026 } from '@/config/sales-pricelist';
 import {
   createDepartmentRecord,
-  deleteDepartmentRecord,
   exportDepartmentRecordsCsv,
   listDepartmentRecords,
   updateDepartmentRecord,
@@ -50,14 +48,10 @@ function formatAmount(value) {
 const STATUS_DEFAULTS = {
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
   Approved: { winProbability: '100', dealStage: 'Closed Won' },
-  Declined: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
 function normalizeSalesStatus(rawStatus) {
-  if (rawStatus === 'Closed Won') return 'Approved';
-  if (rawStatus === 'Closed Lost') return 'Declined';
-  if (rawStatus === 'Lead') return 'Quoted';
-  if (STATUS_DEFAULTS[rawStatus]) return rawStatus;
+  if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
   return 'Quoted';
 }
 
@@ -123,7 +117,6 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
-  const [pendingDeleteRecord, setPendingDeleteRecord] = useState(null);
   const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
@@ -1012,7 +1005,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   );
 
   const statusCounts = useMemo(() => {
-    const counts = { all: records.length, Quoted: 0, Approved: 0, Declined: 0 };
+    const counts = { all: records.length, Quoted: 0, Approved: 0 };
     for (const rec of records) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
@@ -1288,7 +1281,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   function handleStatusSelectChange(record, nextStatus) {
     if (nextStatus === record.status) return;
-    if (nextStatus === 'Approved' || nextStatus === 'Declined') {
+    if (nextStatus === 'Approved') {
       setPendingStatusChange({ record, nextStatus });
       return;
     }
@@ -1300,15 +1293,6 @@ export function SalesDivisionPage({ divisionTitle }) {
     const { record, nextStatus } = pendingStatusChange;
     setPendingStatusChange(null);
     await applyStatusChange(record.id, nextStatus);
-  }
-
-  async function handleConfirmDelete() {
-    if (!pendingDeleteRecord) return;
-    const { id } = pendingDeleteRecord;
-    setPendingDeleteRecord(null);
-    await deleteDepartmentRecord('sales', id);
-    if (editingId === id) resetForm();
-    setRecords((prev) => prev.filter((item) => item.id !== id));
   }
 
   async function handleSyncCatalog() {
@@ -3216,14 +3200,6 @@ export function SalesDivisionPage({ divisionTitle }) {
                               >
                                 <Edit3 size={14} aria-hidden="true" />
                               </button>
-                              <button
-                                type="button"
-                                className="dept-btn dept-btn-danger"
-                                onClick={() => setPendingDeleteRecord(rec)}
-                                aria-label={`Delete ${rec.title}`}
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
                             </div>
                           </td>
                         </tr>
@@ -3344,7 +3320,7 @@ export function SalesDivisionPage({ divisionTitle }) {
         </section>
       </div>
 
-      {(pendingStatusChange || pendingDeleteRecord) &&
+      {pendingStatusChange &&
         createPortal(
           <div
             className="sales-modal-backdrop"
@@ -3354,52 +3330,27 @@ export function SalesDivisionPage({ divisionTitle }) {
           >
             <div className="sales-modal">
               <h4 id="salesConfirmModalTitle">
-                {pendingDeleteRecord
-                  ? `Delete ${config.entityLabel}`
-                  : `Confirm ${pendingStatusChange.nextStatus} Status`}
+                Confirm {pendingStatusChange.nextStatus} Status
               </h4>
               <p>
-                {pendingDeleteRecord ? (
-                  <>
-                    Are you sure you want to delete{' '}
-                    <strong>{pendingDeleteRecord.title}</strong>? This cannot
-                    be undone.
-                  </>
-                ) : (
-                  <>
-                    Are you sure you want to mark{' '}
-                    <strong>{pendingStatusChange.record.title}</strong> as{' '}
-                    <strong>{pendingStatusChange.nextStatus}</strong>?
-                  </>
-                )}
+                Are you sure you want to mark{' '}
+                <strong>{pendingStatusChange.record.title}</strong> as{' '}
+                <strong>{pendingStatusChange.nextStatus}</strong>?
               </p>
               <div className="sales-modal-actions">
                 <button
                   type="button"
                   className="dept-btn dept-btn-soft"
-                  onClick={() => {
-                    setPendingStatusChange(null);
-                    setPendingDeleteRecord(null);
-                  }}
+                  onClick={() => setPendingStatusChange(null)}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className={
-                    pendingDeleteRecord
-                      ? 'dept-btn dept-btn-danger'
-                      : 'dept-btn dept-btn-primary'
-                  }
-                  onClick={
-                    pendingDeleteRecord
-                      ? handleConfirmDelete
-                      : handleConfirmStatusChange
-                  }
+                  className="dept-btn dept-btn-primary"
+                  onClick={handleConfirmStatusChange}
                 >
-                  {pendingDeleteRecord
-                    ? 'Confirm Delete'
-                    : `Confirm ${pendingStatusChange.nextStatus}`}
+                  Confirm {pendingStatusChange.nextStatus}
                 </button>
               </div>
             </div>

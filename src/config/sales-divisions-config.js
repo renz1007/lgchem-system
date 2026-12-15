@@ -8,13 +8,11 @@ function formatPhp(value) {
 export const SALES_STATUSES = [
   'Quoted',
   'Approved',
-  'Declined',
 ];
 
 export const SALES_STATUS_TONES = {
   Quoted: 'warning',
   Approved: 'success',
-  Declined: 'danger',
 };
 
 const DEAL_STAGES = [
@@ -82,29 +80,22 @@ function buildSalesExtraFields(defaultChannel, accountLabel = 'Account / Client 
 }
 
 function summarizeDeals(records) {
-  const activeDeals = records.filter((r) => r.status !== 'Declined');
+  const quotedDeals = records.filter((r) => r.status !== 'Approved');
   const approvedDeals = records.filter((r) => r.status === 'Approved');
-  const declinedDeals = records.filter((r) => r.status === 'Declined');
-  const closedCount = approvedDeals.length + declinedDeals.length;
 
-  const pipelineValue = activeDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const weightedForecast = activeDeals.reduce((sum, r) => {
-    const prob = Math.min(100, Math.max(0, Number(r.metadata?.winProbability || 0)));
-    const weight = r.status === 'Approved' ? 1 : prob / 100;
-    return sum + Number(r.amount || 0) * weight;
-  }, 0);
+  const quotedValue = quotedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const approvedValue = approvedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const avgDealSize = activeDeals.length > 0 ? pipelineValue / activeDeals.length : 0;
-  const winRate = closedCount > 0 ? Math.round((approvedDeals.length / closedCount) * 100) : 0;
+  const pipelineValue = quotedValue + approvedValue;
+  const avgDealSize = records.length > 0 ? pipelineValue / records.length : 0;
+  const winRate = records.length > 0 ? Math.round((approvedDeals.length / records.length) * 100) : 0;
 
   return {
     totalCount: records.length,
-    activeCount: activeDeals.length,
+    activeCount: records.length,
     approvedCount: approvedDeals.length,
-    quotedCount: records.filter((r) => r.status === 'Quoted').length,
-    declinedCount: declinedDeals.length,
+    quotedCount: quotedDeals.length,
+    quotedValue,
     pipelineValue,
-    weightedForecast,
     approvedValue,
     avgDealSize,
     winRate,
@@ -114,9 +105,13 @@ function summarizeDeals(records) {
 function computeStandardPipelineKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
-    { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
+    {
+      label: 'Pending Quotes',
+      value: `${s.quotedCount} (${formatPhp(s.quotedValue)})`,
+      tone: 'warning',
+    },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
@@ -124,7 +119,7 @@ function computeLeadGenKpis(records) {
   const s = summarizeDeals(records);
   return [
     { label: 'Open Quotes', value: `${s.quotedCount} Quoted`, tone: 'info' },
-    { label: 'Quoted Pipeline', value: formatPhp(s.pipelineValue), tone: 'warning' },
+    { label: 'Quoted Pipeline', value: formatPhp(s.quotedValue), tone: 'warning' },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
   ];
 }
@@ -144,7 +139,7 @@ function computeRevOpsKpis(records) {
   const s = summarizeDeals(records);
   return [
     { label: 'Total Pipeline', value: formatPhp(s.pipelineValue), tone: 'info' },
-    { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
+    { label: 'Pending Quotes', value: formatPhp(s.quotedValue), tone: 'warning' },
     { label: 'Approval Rate', value: `${s.winRate}%`, tone: 'success' },
   ];
 }
