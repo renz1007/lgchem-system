@@ -23,7 +23,10 @@ import {
   deriveAgingBucketFromDueDate,
   formatPdfPhp,
   formatPhp,
+  generateNextReferenceNo,
+  getCurrentMonthPeriod,
   getManilaToday,
+  getManilaYear,
 } from '@/config/operational-accounting-config';
 import {
   createDepartmentRecord,
@@ -104,7 +107,7 @@ function exportOperationalCsv(config, records) {
   });
 
   const csv = [headers.map(escapeCell).join(','), ...rows].join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -171,7 +174,7 @@ function exportSingleRecordCsv(divisionTitle, config, rec) {
   ].join('\r\n');
 
   const refSlug = sanitizeFileSegment(rec.referenceNo || rec.id);
-  const blob = new Blob([csvLines], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF', csvLines], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -326,8 +329,15 @@ export function OperationalAccountingPage({ divisionTitle }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [agingFilter, setAgingFilter] = useState('all');
   const [entrySideFilter, setEntrySideFilter] = useState('all');
+  const [monthFilter, setMonthFilter] = useState(() =>
+    config.defaultCurrentMonth ? getCurrentMonthPeriod() : ''
+  );
+  const [dayFilter, setDayFilter] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [confirmingStatus, setConfirmingStatus] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formNotice, setFormNotice] = useState(null);
 
@@ -422,7 +432,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -451,7 +461,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -497,9 +507,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -585,7 +612,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -614,7 +641,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -660,9 +687,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -688,12 +732,16 @@ export function OperationalAccountingPage({ divisionTitle }) {
   useEffect(() => {
     clearNoticeTimer();
     setEditingId(null);
+    setIsFormOpen(false);
     setConfirmDeleteId(null);
+    setPendingStatusChange(null);
     setFormNotice(null);
     setSearch('');
     setStatusFilter('all');
     setAgingFilter('all');
     setEntrySideFilter('all');
+    setMonthFilter(config.defaultCurrentMonth ? getCurrentMonthPeriod() : '');
+    setDayFilter('');
     setTitle('');
     setCategory(config.categories[0]);
     setReferenceNo('');
@@ -811,7 +859,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -840,7 +888,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -886,9 +934,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -913,7 +978,27 @@ export function OperationalAccountingPage({ divisionTitle }) {
     };
   }, [divisionTitle, config]);
 
-  const kpis = useMemo(() => config.computeKpis(records), [config, records]);
+  const periodScopedRecords = useMemo(() => {
+    if (!config.supportsPeriodFilter) return records;
+    return records.filter((rec) => {
+      if (dayFilter) {
+        return rec.recordDate === dayFilter;
+      }
+      if (monthFilter) {
+        const metaPeriod = String(rec.metadata?.fiscalPeriod || '').trim();
+        const recPeriod = /^\d{4}-\d{2}$/.test(metaPeriod)
+          ? metaPeriod
+          : String(rec.recordDate || '').slice(0, 7);
+        return recPeriod === monthFilter;
+      }
+      return true;
+    });
+  }, [records, config.supportsPeriodFilter, monthFilter, dayFilter]);
+
+  const kpis = useMemo(
+    () => config.computeKpis(periodScopedRecords),
+    [config, periodScopedRecords]
+  );
 
   const editingRecord = useMemo(
     () => (editingId ? records.find((r) => r.id === editingId) || null : null),
@@ -946,15 +1031,20 @@ export function OperationalAccountingPage({ divisionTitle }) {
     });
   }, [config, amount, displayAmountValue, category, status, meta]);
 
+  const defaultMonthFilter = config.defaultCurrentMonth
+    ? getCurrentMonthPeriod()
+    : '';
   const hasActiveFilters =
     Boolean(search.trim()) ||
     statusFilter !== 'all' ||
     (config.supportsAgingFilter && agingFilter !== 'all') ||
-    (config.supportsEntrySideFilter && entrySideFilter !== 'all');
+    (config.supportsEntrySideFilter && entrySideFilter !== 'all') ||
+    (config.supportsPeriodFilter &&
+      (monthFilter !== defaultMonthFilter || Boolean(dayFilter)));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return records.filter((rec) => {
+    return periodScopedRecords.filter((rec) => {
       const metaValues = rec.metadata
         ? Object.values(rec.metadata).join(' ').toLowerCase()
         : '';
@@ -985,7 +1075,14 @@ export function OperationalAccountingPage({ divisionTitle }) {
 
       return true;
     });
-  }, [records, search, statusFilter, agingFilter, entrySideFilter, config]);
+  }, [
+    periodScopedRecords,
+    search,
+    statusFilter,
+    agingFilter,
+    entrySideFilter,
+    config,
+  ]);
 
   const filteredSubtotal = useMemo(
     () =>
@@ -1002,6 +1099,8 @@ export function OperationalAccountingPage({ divisionTitle }) {
     setStatusFilter('all');
     setAgingFilter('all');
     setEntrySideFilter('all');
+    setMonthFilter(config.defaultCurrentMonth ? getCurrentMonthPeriod() : '');
+    setDayFilter('');
   }
 
   function resetForm(clearNotice = false) {
@@ -1018,6 +1117,28 @@ export function OperationalAccountingPage({ divisionTitle }) {
     setRecordDate(getManilaToday());
     setNotes('');
     setMeta(buildInitialMeta(config.extraFields));
+  }
+
+  function handleFormStatusChange(nextStatus) {
+    setStatus(nextStatus);
+    if (!config.settledStatuses) return;
+
+    if (config.settledStatuses.includes(nextStatus)) {
+      const numeric = Math.max(0, Number(amount || 0));
+      setMeta((prev) => ({
+        ...prev,
+        paidAmount: numeric > 0 ? String(numeric) : prev.paidAmount,
+        agingBucket: 'Current',
+      }));
+    } else if (nextStatus !== 'Partial Paid' && nextStatus !== 'Void') {
+      setMeta((prev) => ({
+        ...prev,
+        paidAmount: '0',
+        agingBucket: prev.dueDate
+          ? deriveAgingBucketFromDueDate(prev.dueDate)
+          : 'Current',
+      }));
+    }
   }
 
   function handleMetaChange(field, nextValue) {
@@ -1134,7 +1255,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
 
       const resolvedRef =
         referenceNo.trim() ||
-        `${config.referencePrefix}-${String(Date.now()).slice(-6)}`;
+        generateNextReferenceNo(config.referencePrefix, records);
 
       const payload = {
         division: divisionTitle,
@@ -1168,6 +1289,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
         const created = await createDepartmentRecord('accounting', payload);
         setRecords((prev) => [created, ...prev]);
         resetForm(false);
+        setIsFormOpen(false);
         showNotice(
           'success',
           `Added ${config.entityLabel.toLowerCase()} ${resolvedRef}.`
@@ -1178,25 +1300,96 @@ export function OperationalAccountingPage({ divisionTitle }) {
     }
   }
 
-  async function handleStatusChange(rec, nextStatus) {
+  function requestStatusChange(rec, nextStatus) {
+    if (!nextStatus || nextStatus === rec.status) return;
+    const total = Math.max(0, Number(rec.amount || 0));
+    const currentPaid = Math.max(0, Number(rec.metadata?.paidAmount || 0));
+    const initialPaid =
+      nextStatus === 'Partial Paid' && currentPaid > 0 && currentPaid < total
+        ? String(currentPaid)
+        : '';
+
+    setPendingStatusChange({
+      rec,
+      nextStatus,
+      paidAmountInput: initialPaid,
+      error: '',
+    });
+  }
+
+  async function handleConfirmStatusChange(e) {
+    e.preventDefault();
+    if (!pendingStatusChange) return;
+
+    const { rec, nextStatus, paidAmountInput } = pendingStatusChange;
     const patch = { status: nextStatus };
-    if (config.settledStatuses?.includes(nextStatus)) {
-      patch.metadata = {
-        ...(rec.metadata || {}),
-        paidAmount: Math.max(0, Number(rec.amount || 0)),
-        agingBucket: 'Current',
-      };
+
+    if (config.settledStatuses) {
+      const total = Math.max(0, Number(rec.amount || 0));
+      const dueDate = rec.metadata?.dueDate || '';
+      const liveAging = dueDate
+        ? deriveAgingBucketFromDueDate(dueDate)
+        : rec.metadata?.agingBucket || 'Current';
+
+      if (config.settledStatuses.includes(nextStatus)) {
+        patch.metadata = {
+          ...(rec.metadata || {}),
+          paidAmount: total,
+          agingBucket: 'Current',
+        };
+      } else if (nextStatus === 'Partial Paid') {
+        const parsedPaid = Number(paidAmountInput);
+        if (
+          paidAmountInput === '' ||
+          Number.isNaN(parsedPaid) ||
+          parsedPaid <= 0 ||
+          parsedPaid >= total
+        ) {
+          setPendingStatusChange((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  error: `Enter a paid amount greater than ${formatPhp(0)} and less than ${formatPhp(total)}.`,
+                }
+              : null
+          );
+          return;
+        }
+        patch.metadata = {
+          ...(rec.metadata || {}),
+          paidAmount: Number(parsedPaid.toFixed(2)),
+          agingBucket: liveAging,
+        };
+      } else if (nextStatus === 'Void') {
+        patch.metadata = {
+          ...(rec.metadata || {}),
+          paidAmount: 0,
+          agingBucket: 'Current',
+        };
+      } else {
+        patch.metadata = {
+          ...(rec.metadata || {}),
+          paidAmount: 0,
+          agingBucket: liveAging,
+        };
+      }
     }
 
-    const updated = await updateDepartmentRecord('accounting', rec.id, patch);
-    if (updated) {
-      setRecords((prev) =>
-        prev.map((item) => (item.id === rec.id ? updated : item))
-      );
-      showNotice(
-        'success',
-        `Marked ${rec.referenceNo || rec.title} as ${nextStatus}.`
-      );
+    setConfirmingStatus(true);
+    try {
+      const updated = await updateDepartmentRecord('accounting', rec.id, patch);
+      if (updated) {
+        setRecords((prev) =>
+          prev.map((item) => (item.id === rec.id ? updated : item))
+        );
+        showNotice(
+          'success',
+          `Marked ${rec.referenceNo || rec.title} as ${nextStatus}.`
+        );
+      }
+      setPendingStatusChange(null);
+    } finally {
+      setConfirmingStatus(false);
     }
   }
 
@@ -1388,7 +1581,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -1417,7 +1610,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -1463,9 +1656,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -1541,6 +1751,109 @@ export function OperationalAccountingPage({ divisionTitle }) {
             {config.subtitle}
           </p>
 
+          {config.supportsPeriodFilter && (
+            <div
+              className="dept-toolbar"
+              style={{
+                marginBottom: 14,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface-alt, rgba(0, 0, 0, 0.02))',
+                alignItems: 'center',
+              }}
+              aria-label="Period traceability controls"
+            >
+              <span
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--color-text-muted)',
+                  marginRight: 'auto',
+                }}
+              >
+                Showing KPIs &amp; Records:{' '}
+                <strong style={{ color: 'var(--color-text)' }}>
+                  {dayFilter
+                    ? `Day ${dayFilter}`
+                    : monthFilter
+                      ? `Month ${monthFilter}`
+                      : 'All Months (Overall)'}
+                </strong>
+              </span>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                Month:
+                <input
+                  type="month"
+                  aria-label="Filter by month"
+                  title="Trace a specific month (resets to ₱0.00 on empty months)"
+                  value={monthFilter}
+                  onChange={(e) => {
+                    setMonthFilter(e.target.value);
+                    if (e.target.value) setDayFilter('');
+                  }}
+                />
+              </label>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                Day:
+                <input
+                  type="date"
+                  aria-label="Filter by specific day"
+                  title="Trace a specific day"
+                  value={dayFilter}
+                  onChange={(e) => {
+                    setDayFilter(e.target.value);
+                    if (e.target.value) {
+                      setMonthFilter(e.target.value.slice(0, 7));
+                    }
+                  }}
+                />
+              </label>
+              {(monthFilter !== getCurrentMonthPeriod() || dayFilter) && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-soft"
+                  onClick={() => {
+                    setMonthFilter(getCurrentMonthPeriod());
+                    setDayFilter('');
+                  }}
+                  title="Jump back to current month"
+                >
+                  This Month
+                </button>
+              )}
+              {(monthFilter || dayFilter) && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-soft"
+                  onClick={() => {
+                    setMonthFilter('');
+                    setDayFilter('');
+                  }}
+                  title="Show saved entries across all months"
+                >
+                  All Months
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="dept-kpi-grid">
             {kpis.map((kpi) => (
               <div
@@ -1555,6 +1868,28 @@ export function OperationalAccountingPage({ divisionTitle }) {
           </div>
 
           {!editingId && (
+            <div style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`dept-btn${isFormOpen ? ' dept-btn-soft' : ''}`}
+                onClick={() => setIsFormOpen((prev) => !prev)}
+                aria-expanded={isFormOpen}
+              >
+                {isFormOpen ? (
+                  <>
+                    <X size={14} aria-hidden="true" /> Hide Form
+                  </>
+                ) : (
+                  <>
+                    <Plus size={14} aria-hidden="true" /> New{' '}
+                    {config.entityLabel}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {!editingId && isFormOpen && (
             <form
               ref={formRef}
               onSubmit={handleSubmit}
@@ -1783,7 +2118,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -1812,7 +2147,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -1858,9 +2193,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -1967,7 +2319,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
             maxLength={80}
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
+            placeholder={`Auto (${config.referencePrefix}-${getManilaYear()}-...)`}
           />
         </div>
 
@@ -1996,7 +2348,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
           <select
             id="opStatus"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleFormStatusChange(e.target.value)}
           >
             {config.statuses.map((st) => (
               <option key={st} value={st}>
@@ -2042,9 +2394,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 step={field.type === 'number' ? '0.01' : undefined}
                 maxLength={field.type === 'text' ? 180 : undefined}
                 value={meta[field.key] ?? ''}
-                onChange={(e) => handleMetaChange(field, e.target.value)}
+                readOnly={Boolean(field.readOnly)}
+                onChange={
+                  field.readOnly
+                    ? undefined
+                    : (e) => handleMetaChange(field, e.target.value)
+                }
                 placeholder={field.placeholder || ''}
               />
+            )}
+            {field.hint && (
+              <small
+                style={{
+                  marginTop: 4,
+                  display: 'block',
+                  fontSize: 11.5,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {field.hint}
+              </small>
             )}
           </div>
         ))}
@@ -2107,7 +2476,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
                             title="Change status"
                             value={rec.status}
                             onChange={(e) =>
-                              handleStatusChange(rec, e.target.value)
+                              requestStatusChange(rec, e.target.value)
                             }
                           >
                             {rowStatusOptions.map((st) => (
@@ -2223,6 +2592,135 @@ export function OperationalAccountingPage({ divisionTitle }) {
         summary={formPreviewSummary}
       >
         {renderRecordFormFields()}
+      </DepartmentEditModal>
+      <DepartmentEditModal
+        isOpen={Boolean(pendingStatusChange)}
+        title="Confirm Status Change"
+        referenceNo={
+          pendingStatusChange?.rec?.referenceNo ||
+          pendingStatusChange?.rec?.title ||
+          ''
+        }
+        onClose={() => setPendingStatusChange(null)}
+        onSubmit={handleConfirmStatusChange}
+        saving={confirmingStatus}
+        saveLabel="Confirm Status"
+        savingLabel="Updating..."
+      >
+        {pendingStatusChange && (
+          <div className="dept-form-grid">
+            <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5 }}>
+                Change status of{' '}
+                <strong>{pendingStatusChange.rec.title}</strong> from{' '}
+                <strong>{pendingStatusChange.rec.status}</strong> to{' '}
+                <strong>{pendingStatusChange.nextStatus}</strong>?
+              </p>
+              {config.settledStatuses?.includes(
+                pendingStatusChange.nextStatus
+              ) && (
+                <p
+                  style={{
+                    margin: '6px 0 0',
+                    fontSize: 12.5,
+                    color: 'var(--color-text-muted)',
+                  }}
+                >
+                  This will mark the full{' '}
+                  <strong>{formatPhp(pendingStatusChange.rec.amount)}</strong>{' '}
+                  as settled and set Balance Due to {formatPhp(0)}.
+                </p>
+              )}
+              {config.settledStatuses &&
+                !config.settledStatuses.includes(
+                  pendingStatusChange.nextStatus
+                ) &&
+                pendingStatusChange.nextStatus !== 'Partial Paid' &&
+                pendingStatusChange.nextStatus !== 'Void' && (
+                  <p
+                    style={{
+                      margin: '6px 0 0',
+                      fontSize: 12.5,
+                      color: 'var(--color-text-muted)',
+                    }}
+                  >
+                    This will reset Paid Amount to {formatPhp(0)} and restore
+                    Balance Due to{' '}
+                    <strong>{formatPhp(pendingStatusChange.rec.amount)}</strong>
+                    .
+                  </p>
+                )}
+            </div>
+
+            {config.settledStatuses &&
+              pendingStatusChange.nextStatus === 'Partial Paid' && (
+                <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+                  <label htmlFor="opPartialPaidInput">
+                    Paid Amount (PHP) — Total:{' '}
+                    {formatPhp(pendingStatusChange.rec.amount)}
+                  </label>
+                  <input
+                    id="opPartialPaidInput"
+                    type="number"
+                    min="0.01"
+                    max={Math.max(
+                      0.01,
+                      Number(pendingStatusChange.rec.amount || 0) - 0.01
+                    )}
+                    step="0.01"
+                    value={pendingStatusChange.paidAmountInput}
+                    onChange={(e) =>
+                      setPendingStatusChange((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              paidAmountInput: e.target.value,
+                              error: '',
+                            }
+                          : null
+                      )
+                    }
+                    placeholder="Enter partial payment received/paid..."
+                    required
+                  />
+                  {pendingStatusChange.paidAmountInput !== '' &&
+                    !Number.isNaN(
+                      Number(pendingStatusChange.paidAmountInput)
+                    ) && (
+                      <small
+                        style={{
+                          marginTop: 4,
+                          display: 'block',
+                          color: 'var(--color-text-muted)',
+                        }}
+                      >
+                        New Balance Due:{' '}
+                        <strong>
+                          {formatPhp(
+                            Math.max(
+                              0,
+                              Number(pendingStatusChange.rec.amount || 0) -
+                                Number(pendingStatusChange.paidAmountInput || 0)
+                            )
+                          )}
+                        </strong>
+                      </small>
+                    )}
+                </div>
+              )}
+
+            {pendingStatusChange.error && (
+              <div
+                className="dept-sync-notice"
+                data-tone="danger"
+                style={{ gridColumn: '1 / -1', margin: 0 }}
+                role="alert"
+              >
+                <span>{pendingStatusChange.error}</span>
+              </div>
+            )}
+          </div>
+        )}
       </DepartmentEditModal>
     </DashboardView>
   );
