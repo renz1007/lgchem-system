@@ -48,9 +48,18 @@ function formatAmount(value) {
 const STATUS_DEFAULTS = {
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
   Approved: { winProbability: '100', dealStage: 'Closed Won' },
+  Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
-function normalizeSalesStatus(rawStatus) {
+function normalizeSalesStatus(rawStatus, metadata) {
+  if (
+    rawStatus === 'Cancelled' ||
+    rawStatus === 'Declined' ||
+    rawStatus === 'Closed Lost' ||
+    metadata?.cancelledAt
+  ) {
+    return 'Cancelled';
+  }
   if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
   return 'Quoted';
 }
@@ -117,6 +126,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
@@ -588,7 +598,7 @@ export function SalesDivisionPage({ divisionTitle }) {
         if (!active) return;
         const list = (Array.isArray(data) ? data : []).map((rec) => ({
           ...rec,
-          status: normalizeSalesStatus(rec.status),
+          status: normalizeSalesStatus(rec.status, rec.metadata),
         }));
         if (
           list.length === 0 &&
@@ -1005,7 +1015,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   );
 
   const statusCounts = useMemo(() => {
-    const counts = { all: records.length, Quoted: 0, Approved: 0 };
+    const counts = { all: records.length, Quoted: 0, Approved: 0, Cancelled: 0 };
     for (const rec of records) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
@@ -1223,7 +1233,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           setRecords((prev) =>
             prev.map((item) => (item.id === editingId ? updated : item))
           );
-          if (normalizeSalesStatus(updated.status) === 'Approved') {
+          if (normalizeSalesStatus(updated.status, updated.metadata) === 'Approved') {
             const handoff = await handoffApprovedSalesDeal({
               ...updated,
               status: 'Approved',
@@ -1235,7 +1245,7 @@ export function SalesDivisionPage({ divisionTitle }) {
       } else {
         const created = await createDepartmentRecord('sales', payload);
         setRecords((prev) => [created, ...prev]);
-        if (normalizeSalesStatus(created.status) === 'Approved') {
+        if (normalizeSalesStatus(created.status, created.metadata) === 'Approved') {
           const handoff = await handoffApprovedSalesDeal({
             ...created,
             status: 'Approved',
@@ -1250,7 +1260,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  async function applyStatusChange(id, nextStatus) {
+  async function applyStatusChange(id, nextStatus, reason = '') {
     const existing = records.find((item) => item.id === id);
     const defaults = STATUS_DEFAULTS[nextStatus];
     const nextMeta = existing?.metadata ? { ...existing.metadata } : {};
@@ -1259,14 +1269,28 @@ export function SalesDivisionPage({ divisionTitle }) {
       nextMeta.dealStage = defaults.dealStage;
     }
 
-    const updated = await updateDepartmentRecord('sales', id, {
+    const updatePayload = {
       status: nextStatus,
       metadata: nextMeta,
-    });
+    };
+
+    if (nextStatus === 'Cancelled') {
+      const today = new Date().toISOString().slice(0, 10);
+      const cleanReason = String(reason || '').trim() || 'Client requested cancellation';
+      nextMeta.cancelledAt = today;
+      nextMeta.cancelReason = cleanReason;
+      const existingNotes = String(existing?.notes || '').trim();
+      const cancelNote = `Cancelled (${today}): ${cleanReason}`;
+      updatePayload.notes = existingNotes
+        ? `${existingNotes} | ${cancelNote}`
+        : cancelNote;
+    }
+
+    const updated = await updateDepartmentRecord('sales', id, updatePayload);
     if (updated) {
       const normalizedRecord = {
         ...updated,
-        status: normalizeSalesStatus(updated.status),
+        status: normalizeSalesStatus(updated.status, updated.metadata),
       };
       setRecords((prev) =>
         prev.map((item) => (item.id === id ? normalizedRecord : item))
@@ -1275,13 +1299,21 @@ export function SalesDivisionPage({ divisionTitle }) {
         const handoff = await handoffApprovedSalesDeal(normalizedRecord);
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
+      } else if (normalizedRecord.status === 'Cancelled') {
+        setSyncNotice({
+          tone: 'warning',
+          message: `${normalizedRecord.referenceNo || normalizedRecord.title} was marked Cancelled and excluded from active pipeline/revenue totals.`,
+        });
       }
     }
   }
 
   function handleStatusSelectChange(record, nextStatus) {
     if (nextStatus === record.status) return;
-    if (nextStatus === 'Approved') {
+    if (record.status === 'Cancelled') return;
+    if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
+    if (nextStatus === 'Approved' || nextStatus === 'Cancelled') {
+      setCancelReason('');
       setPendingStatusChange({ record, nextStatus });
       return;
     }
@@ -1291,8 +1323,11 @@ export function SalesDivisionPage({ divisionTitle }) {
   async function handleConfirmStatusChange() {
     if (!pendingStatusChange) return;
     const { record, nextStatus } = pendingStatusChange;
+    if (nextStatus === 'Cancelled' && !cancelReason.trim()) return;
+    const reasonToSave = cancelReason.trim();
     setPendingStatusChange(null);
-    await applyStatusChange(record.id, nextStatus);
+    setCancelReason('');
+    await applyStatusChange(record.id, nextStatus, reasonToSave);
   }
 
   async function handleSyncCatalog() {
@@ -3172,34 +3207,47 @@ export function SalesDivisionPage({ divisionTitle }) {
                           </td>
                           <td className="sales-nowrap">{rec.recordDate}</td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            <select
-                              className="dept-status-select"
-                              data-tone={
-                                config.statusTones[rec.status] || 'neutral'
-                              }
-                              aria-label={`Status for ${rec.title}`}
-                              value={rec.status}
-                              onChange={(e) =>
-                                handleStatusSelectChange(rec, e.target.value)
-                              }
-                            >
-                              {config.statuses.map((st) => (
-                                <option key={st} value={st}>
-                                  {st}
-                                </option>
-                              ))}
-                            </select>
+                            {(() => {
+                              const rowStatuses =
+                                rec.status === 'Cancelled'
+                                  ? ['Cancelled']
+                                  : rec.status === 'Approved'
+                                    ? ['Approved', 'Cancelled']
+                                    : ['Quoted', 'Approved'];
+                              return (
+                                <select
+                                  className="dept-status-select"
+                                  data-tone={
+                                    config.statusTones[rec.status] || 'neutral'
+                                  }
+                                  aria-label={`Status for ${rec.title}`}
+                                  value={rec.status}
+                                  disabled={rec.status === 'Cancelled'}
+                                  onChange={(e) =>
+                                    handleStatusSelectChange(rec, e.target.value)
+                                  }
+                                >
+                                  {rowStatuses.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st}
+                                    </option>
+                                  ))}
+                                </select>
+                              );
+                            })()}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <div style={{ display: 'flex', gap: 6 }}>
-                              <button
-                                type="button"
-                                className="dept-btn dept-btn-soft"
-                                onClick={() => handleStartEdit(rec)}
-                                aria-label={`Edit ${rec.title}`}
-                              >
-                                <Edit3 size={14} aria-hidden="true" />
-                              </button>
+                              {rec.status !== 'Cancelled' && (
+                                <button
+                                  type="button"
+                                  className="dept-btn dept-btn-soft"
+                                  onClick={() => handleStartEdit(rec)}
+                                  aria-label={`Edit ${rec.title}`}
+                                >
+                                  <Edit3 size={14} aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -3253,6 +3301,20 @@ export function SalesDivisionPage({ divisionTitle }) {
                                       {rec.metadata.clientEmail}
                                     </span>
                                   )}
+                                  {rec.status === 'Cancelled' &&
+                                    rec.metadata?.cancelledAt && (
+                                      <span>
+                                        <strong>Cancelled Date:</strong>{' '}
+                                        {rec.metadata.cancelledAt}
+                                      </span>
+                                    )}
+                                  {rec.status === 'Cancelled' &&
+                                    rec.metadata?.cancelReason && (
+                                      <span>
+                                        <strong>Cancellation Reason:</strong>{' '}
+                                        {rec.metadata.cancelReason}
+                                      </span>
+                                    )}
                                 </div>
 
                                 {items.length > 0 && (
@@ -3330,27 +3392,64 @@ export function SalesDivisionPage({ divisionTitle }) {
           >
             <div className="sales-modal">
               <h4 id="salesConfirmModalTitle">
-                Confirm {pendingStatusChange.nextStatus} Status
+                {pendingStatusChange.nextStatus === 'Cancelled'
+                  ? 'Cancel Approved Quotation'
+                  : `Confirm ${pendingStatusChange.nextStatus} Status`}
               </h4>
               <p>
-                Are you sure you want to mark{' '}
-                <strong>{pendingStatusChange.record.title}</strong> as{' '}
-                <strong>{pendingStatusChange.nextStatus}</strong>?
+                {pendingStatusChange.nextStatus === 'Cancelled' ? (
+                  <>
+                    Are you sure you want to cancel{' '}
+                    <strong>{pendingStatusChange.record.title}</strong>? It will
+                    remain in the log for audit traceability and be excluded
+                    from Approved Revenue and Total Pipeline Value.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to mark{' '}
+                    <strong>{pendingStatusChange.record.title}</strong> as{' '}
+                    <strong>{pendingStatusChange.nextStatus}</strong>?
+                  </>
+                )}
               </p>
+              {pendingStatusChange.nextStatus === 'Cancelled' && (
+                <div className="sales-modal-field">
+                  <label htmlFor="salesCancelReasonInput">
+                    Cancellation Reason *
+                  </label>
+                  <textarea
+                    id="salesCancelReasonInput"
+                    rows={3}
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="e.g. Client requested cancellation / postponed project"
+                    autoFocus
+                  />
+                </div>
+              )}
               <div className="sales-modal-actions">
                 <button
                   type="button"
                   className="dept-btn dept-btn-soft"
-                  onClick={() => setPendingStatusChange(null)}
+                  onClick={() => {
+                    setPendingStatusChange(null);
+                    setCancelReason('');
+                  }}
                 >
-                  Cancel
+                  Back
                 </button>
                 <button
                   type="button"
                   className="dept-btn dept-btn-primary"
+                  disabled={
+                    pendingStatusChange.nextStatus === 'Cancelled' &&
+                    !cancelReason.trim()
+                  }
                   onClick={handleConfirmStatusChange}
                 >
-                  Confirm {pendingStatusChange.nextStatus}
+                  {pendingStatusChange.nextStatus === 'Cancelled'
+                    ? 'Confirm Cancellation'
+                    : `Confirm ${pendingStatusChange.nextStatus}`}
                 </button>
               </div>
             </div>

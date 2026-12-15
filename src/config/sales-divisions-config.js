@@ -8,11 +8,13 @@ function formatPhp(value) {
 export const SALES_STATUSES = [
   'Quoted',
   'Approved',
+  'Cancelled',
 ];
 
 export const SALES_STATUS_TONES = {
   Quoted: 'warning',
   Approved: 'success',
+  Cancelled: 'danger',
 };
 
 const DEAL_STAGES = [
@@ -80,20 +82,26 @@ function buildSalesExtraFields(defaultChannel, accountLabel = 'Account / Client 
 }
 
 function summarizeDeals(records) {
-  const quotedDeals = records.filter((r) => r.status !== 'Approved');
-  const approvedDeals = records.filter((r) => r.status === 'Approved');
+  const cancelledDeals = records.filter((r) => r.status === 'Cancelled');
+  const activeRecords = records.filter((r) => r.status !== 'Cancelled');
+  const quotedDeals = activeRecords.filter((r) => r.status !== 'Approved');
+  const approvedDeals = activeRecords.filter((r) => r.status === 'Approved');
 
   const quotedValue = quotedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const approvedValue = approvedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const pipelineValue = quotedValue + approvedValue;
-  const avgDealSize = records.length > 0 ? pipelineValue / records.length : 0;
-  const winRate = records.length > 0 ? Math.round((approvedDeals.length / records.length) * 100) : 0;
+  const avgDealSize = activeRecords.length > 0 ? pipelineValue / activeRecords.length : 0;
+  const winRate =
+    activeRecords.length > 0
+      ? Math.round((approvedDeals.length / activeRecords.length) * 100)
+      : 0;
 
   return {
     totalCount: records.length,
-    activeCount: records.length,
+    activeCount: activeRecords.length,
     approvedCount: approvedDeals.length,
     quotedCount: quotedDeals.length,
+    cancelledCount: cancelledDeals.length,
     quotedValue,
     pipelineValue,
     approvedValue,
