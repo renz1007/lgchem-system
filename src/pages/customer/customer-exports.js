@@ -50,7 +50,14 @@ export const FOLLOW_UP_INQUIRY_TYPES = [
   'Delivery / Dispatch Status',
   'Update Delivery Address / Landmark',
   'BFP / Official Receipt Request',
-  'Cancel / Modify Order',
+  'Modify Order (Qty / Items / Schedule)',
+];
+
+export const CANCEL_REASON_PRESETS = [
+  'Ordered by mistake',
+  'Need to change size / quantity',
+  'Found another schedule',
+  'Duplicate request',
 ];
 
 export const FOLLOW_UP_CONTACTS = ['Portal Notification', 'SMS / Call', 'Email'];

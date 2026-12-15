@@ -1,15 +1,24 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Check, Copy, FileText, MessageSquare, Wrench } from 'lucide-react';
+import {
+  Ban,
+  Check,
+  Copy,
+  FileText,
+  MessageSquare,
+  Wrench,
+} from 'lucide-react';
 import {
   REFILLING_PRICELIST,
   detectExtinguisherFromName,
   getRefillingRate,
 } from '@/config/refilling-pricelist';
 import {
+  cancelCustomerOrder,
   requestOrderFollowUp,
   requestOrderService,
 } from '@/services/customer-orders-service';
 import {
+  CANCEL_REASON_PRESETS,
   FOLLOW_UP_CONTACTS,
   FOLLOW_UP_INQUIRY_TYPES,
   SERVICE_MODE_OPTIONS,
@@ -64,6 +73,8 @@ export function CustomerOrderRow({
     FOLLOW_UP_INQUIRY_TYPES[0]
   );
   const [followUpContact, setFollowUpContact] = useState(FOLLOW_UP_CONTACTS[0]);
+  const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState(CANCEL_REASON_PRESETS[0]);
   const [submitting, setSubmitting] = useState(false);
 
   const activeRefillInfo = useMemo(
@@ -72,11 +83,17 @@ export function CustomerOrderRow({
   );
   const estimatedRefillTotal = activeRefillInfo.unitPrice * serviceQty;
 
+  const isRefillOrder = String(order.referenceNo || '').startsWith('RFL-');
   const isPendingOrder =
     order.status === 'Processing' || order.status === 'Order Placed';
+  const isPendingRefill =
+    isRefillOrder &&
+    (order.status === 'Service Requested' || isPendingOrder);
+  const canCancel = isPendingOrder || isPendingRefill;
   const isCancelled = order.status === 'Cancelled';
   const canRequestService =
-    order.status === 'Delivered' || order.status === 'Service Requested';
+    order.status === 'Delivered' ||
+    (order.status === 'Service Requested' && !isRefillOrder);
   const activeTicketBadge = order.serviceRequest
     ? `AS-${order.referenceNo} • Open`
     : order.followUpRequest
@@ -175,9 +192,35 @@ export function CustomerOrderRow({
     }
   }
 
+  async function handleConfirmCancel(e) {
+    e.preventDefault();
+    if (!canCancel || submitting) return;
+    setSubmitting(true);
+    try {
+      const updated = await cancelCustomerOrder({
+        order,
+        reason: cancelReason,
+      });
+      if (updated) {
+        onOrderUpdated(updated);
+      }
+      setCancelDrawerOpen(false);
+      onToggleExpand(null);
+      onNotify(
+        `${isRefillOrder ? 'Refill request' : 'Order'} ${order.referenceNo} has been cancelled (${cancelReason}).`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Fragment>
-      <tr className={isPendingOrder ? 'cp-row--active' : undefined}>
+      <tr
+        className={
+          isPendingOrder || isPendingRefill ? 'cp-row--active' : undefined
+        }
+      >
         <td>
           <div className="cp-ref-cell">
             <button
@@ -291,13 +334,18 @@ export function CustomerOrderRow({
             <div className="cp-action-row">
               <button
                 type="button"
-                className={`cp-btn cp-order-action-btn${isExpanded ? ' cp-btn--active' : ''}`}
-                aria-expanded={isExpanded}
+                className={`cp-btn cp-order-action-btn${isExpanded && !cancelDrawerOpen ? ' cp-btn--active' : ''}`}
+                aria-expanded={isExpanded && !cancelDrawerOpen}
                 disabled={isCancelled}
                 title={isCancelled ? 'Order cancelled' : undefined}
                 onClick={() => {
                   if (isCancelled) return;
-                  onToggleExpand(isExpanded ? null : order);
+                  if (isExpanded && !cancelDrawerOpen) {
+                    onToggleExpand(null);
+                  } else {
+                    setCancelDrawerOpen(false);
+                    onToggleExpand(order);
+                  }
                 }}
               >
                 {canRequestService || isCancelled ? (
@@ -312,6 +360,25 @@ export function CustomerOrderRow({
                   </>
                 )}
               </button>
+              {canCancel && (
+                <button
+                  type="button"
+                  className={`cp-btn cp-btn--danger cp-receipt-btn${isExpanded && cancelDrawerOpen ? ' cp-btn--active' : ''}`}
+                  title={`Cancel ${isRefillOrder ? 'Refill' : 'Order'} ${order.referenceNo}`}
+                  aria-label={`Cancel ${isRefillOrder ? 'refill' : 'order'} ${order.referenceNo}`}
+                  onClick={() => {
+                    if (isExpanded && cancelDrawerOpen) {
+                      setCancelDrawerOpen(false);
+                      onToggleExpand(null);
+                    } else {
+                      setCancelDrawerOpen(true);
+                      onToggleExpand(order);
+                    }
+                  }}
+                >
+                  <Ban size={13} aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 className="cp-btn cp-receipt-btn"
@@ -332,7 +399,63 @@ export function CustomerOrderRow({
         </td>
       </tr>
 
-      {isExpanded && !canRequestService && !isCancelled && (
+      {isExpanded && cancelDrawerOpen && canCancel && (
+        <tr className="cp-service-row">
+          <td colSpan={7}>
+            <form className="cp-service-panel" onSubmit={handleConfirmCancel}>
+              <div className="cp-service-head">
+                <h4>
+                  Cancel {isRefillOrder ? 'Refill Request' : 'Order'}{' '}
+                  <strong>{order.referenceNo}</strong>
+                </h4>
+                <span className="cp-service-hint">
+                  Marks this {isRefillOrder ? 'refill' : 'order'} as Cancelled
+                  and notifies After-Sales
+                </span>
+              </div>
+              <div className="cp-reason-block">
+                <span className="cp-reason-label">Reason for Cancellation</span>
+                <div className="cp-chip-group">
+                  {CANCEL_REASON_PRESETS.map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      className={`cp-chip${cancelReason === reason ? ' cp-chip--active' : ''}`}
+                      onClick={() => setCancelReason(reason)}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="cp-service-actions">
+                <button
+                  type="submit"
+                  className="cp-btn cp-btn--danger"
+                  disabled={submitting}
+                >
+                  <Ban size={13} aria-hidden="true" />{' '}
+                  {submitting
+                    ? 'Cancelling...'
+                    : `Confirm Cancel ${isRefillOrder ? 'Refill' : 'Order'}`}
+                </button>
+                <button
+                  type="button"
+                  className="cp-btn"
+                  onClick={() => {
+                    setCancelDrawerOpen(false);
+                    onToggleExpand(null);
+                  }}
+                >
+                  Keep {isRefillOrder ? 'Refill' : 'Order'}
+                </button>
+              </div>
+            </form>
+          </td>
+        </tr>
+      )}
+
+      {isExpanded && !cancelDrawerOpen && !canRequestService && !isCancelled && (
         <tr className="cp-service-row">
           <td colSpan={7}>
             <form className="cp-service-panel" onSubmit={handleSubmitFollowUp}>
@@ -425,7 +548,7 @@ export function CustomerOrderRow({
         </tr>
       )}
 
-      {isExpanded && canRequestService && (
+      {isExpanded && !cancelDrawerOpen && canRequestService && (
         <tr className="cp-service-row">
           <td colSpan={7}>
             <form className="cp-service-panel" onSubmit={handleSubmitService}>

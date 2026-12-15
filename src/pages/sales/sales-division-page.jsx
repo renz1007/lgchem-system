@@ -30,6 +30,10 @@ import {
 } from '@/services/department-records-service';
 import { listProducts } from '@/services/products-service';
 import { syncSalesProductsCatalog } from '@/services/sales-catalog-sync';
+import {
+  formatHandoffNotice,
+  handoffApprovedSalesDeal,
+} from '@/services/sales-handoff-service';
 import { isApiConfigured } from '@/services/api-client';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { exportOfficialQuotationPdf } from '@/utils/sales-quotation-pdf';
@@ -1202,10 +1206,26 @@ export function SalesDivisionPage({ divisionTitle }) {
           setRecords((prev) =>
             prev.map((item) => (item.id === editingId ? updated : item))
           );
+          if (normalizeSalesStatus(updated.status) === 'Approved') {
+            const handoff = await handoffApprovedSalesDeal({
+              ...updated,
+              status: 'Approved',
+            });
+            const msg = formatHandoffNotice(updated.referenceNo, handoff);
+            if (msg) setSyncNotice({ tone: 'success', message: msg });
+          }
         }
       } else {
         const created = await createDepartmentRecord('sales', payload);
         setRecords((prev) => [created, ...prev]);
+        if (normalizeSalesStatus(created.status) === 'Approved') {
+          const handoff = await handoffApprovedSalesDeal({
+            ...created,
+            status: 'Approved',
+          });
+          const msg = formatHandoffNotice(created.referenceNo, handoff);
+          if (msg) setSyncNotice({ tone: 'success', message: msg });
+        }
       }
       resetForm();
     } finally {
@@ -1227,13 +1247,18 @@ export function SalesDivisionPage({ divisionTitle }) {
       metadata: nextMeta,
     });
     if (updated) {
+      const normalizedRecord = {
+        ...updated,
+        status: normalizeSalesStatus(updated.status),
+      };
       setRecords((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? { ...updated, status: normalizeSalesStatus(updated.status) }
-            : item
-        )
+        prev.map((item) => (item.id === id ? normalizedRecord : item))
       );
+      if (normalizedRecord.status === 'Approved') {
+        const handoff = await handoffApprovedSalesDeal(normalizedRecord);
+        const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
+        if (msg) setSyncNotice({ tone: 'success', message: msg });
+      }
     }
   }
 
@@ -1263,6 +1288,11 @@ export function SalesDivisionPage({ divisionTitle }) {
   }
 
   async function handleSyncCatalog() {
+    const confirmed = window.confirm(
+      'Admin Products are already available automatically in the New Quotation line-item picker.\n\nImport up to 6 sample placeholder quotes into this division for demo/testing?'
+    );
+    if (!confirmed) return;
+
     setSyncing(true);
     setSyncNotice(null);
     try {
@@ -1274,7 +1304,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     } catch {
       setSyncNotice({
         tone: 'danger',
-        message: 'Could not sync Products catalog. Please try again.',
+        message: 'Could not import sample catalog quotes. Please try again.',
       });
     } finally {
       setSyncing(false);
@@ -1780,9 +1810,10 @@ export function SalesDivisionPage({ divisionTitle }) {
                 className="dept-btn dept-btn-soft"
                 onClick={handleSyncCatalog}
                 disabled={syncing}
+                title="Optional demo helper: creates up to 6 sample quotes from Admin Products. Active Admin Products are already available in the Quotation line-item picker."
               >
                 <RefreshCw size={14} aria-hidden="true" />
-                {syncing ? 'Syncing...' : 'Sync Products Catalog'}
+                {syncing ? 'Importing...' : 'Import Sample Catalog Quotes'}
               </button>
               <span
                 className="dept-mode-badge"

@@ -26,6 +26,9 @@
 }
 
 .customer-portal__header {
+  position: sticky;
+  top: 12px;
+  z-index: 500;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -36,12 +39,18 @@
   border: 1px solid var(--color-border);
   border-radius: 16px;
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(8px);
 }
 
 .customer-portal__brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
 }
 
 .customer-portal__logo {
@@ -167,6 +176,30 @@ body.dark .cp-nav-tab--active {
 .cp-btn--primary:hover {
   background: var(--color-primary-dark);
   color: #fff;
+}
+
+.cp-btn--danger {
+  color: var(--color-danger, #d92d20);
+  border-color: rgba(217, 45, 32, 0.35);
+  background: var(--color-danger-bg, #fef3f2);
+}
+
+.cp-btn--danger:hover {
+  background: var(--color-danger, #d92d20);
+  border-color: var(--color-danger, #d92d20);
+  color: #ffffff;
+}
+
+body.dark .cp-btn--danger {
+  color: #fda29b;
+  border-color: rgba(253, 162, 155, 0.35);
+  background: rgba(217, 45, 32, 0.14);
+}
+
+body.dark .cp-btn--danger:hover {
+  background: #d92d20;
+  border-color: #d92d20;
+  color: #ffffff;
 }
 
 .cp-btn--site {
@@ -304,6 +337,7 @@ body.dark .cp-kpi-card strong {
   border-radius: 16px;
   padding: 20px 22px;
   box-shadow: var(--shadow-card);
+  scroll-margin-top: 96px;
 }
 
 .cp-card__header {
@@ -532,6 +566,46 @@ body.dark .cp-divider-link:hover {
 
 .cp-card--active-orders {
   border-top: 3px solid var(--color-warning, #f79009);
+}
+
+.cp-sales-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: var(--color-surface-tint);
+  border-color: rgba(210, 10, 46, 0.24);
+}
+
+.cp-sales-cta__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 620px;
+}
+
+.cp-sales-cta__text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+body.dark .cp-sales-cta__text strong {
+  color: #ff8fa3;
+}
+
+.cp-sales-cta__text span {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.cp-sales-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .cp-disclosure-btn {
@@ -1153,6 +1227,10 @@ body.dark .cp-quick-tab--active {
 @media (max-width: 720px) {
   .customer-portal {
     padding-bottom: 92px;
+  }
+
+  .customer-portal__header {
+    position: static;
   }
 
   .customer-portal__nav {

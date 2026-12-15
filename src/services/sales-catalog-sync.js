@@ -12,8 +12,9 @@ function slugify(value) {
 }
 
 /**
- * Pulls active products from the Admin Products catalog and creates
- * non-duplicate quoted deal entries for the active Sales division.
+ * Optional manual helper: pulls up to 6 active products from the Admin Products
+ * catalog and creates non-duplicate sample placeholder quotes for demo/testing.
+ * Note: Admin Products are already loaded directly in the Quotation line-item picker.
  */
 export async function syncSalesProductsCatalog(
   divisionTitle,
@@ -64,13 +65,14 @@ export async function syncSalesProductsCatalog(
       amount: dealAmount,
       status: 'Quoted',
       recordDate: today,
-      notes: `Synced from Products Catalog • SKU: ${product.sku || 'N/A'} • Unit Price: ₱${Number(product.price || 0).toLocaleString('en-PH')}`,
+      notes: `Sample Catalog Quote • SKU: ${product.sku || 'N/A'} • Unit Price: ₱${Number(product.price || 0).toLocaleString('en-PH')}`,
       metadata: {
-        accountName: 'Catalog Prospect / Walk-In',
+        accountName: 'Catalog Prospect / Walk-In (Sample)',
         dealStage: 'Proposal / Quote',
         expectedCloseDate: closeDate,
         winProbability: 60,
         channel: config.defaultChannel,
+        isSampleCatalogQuote: true,
       },
     });
     existingRefs.add(referenceNo.toUpperCase());
@@ -81,13 +83,14 @@ export async function syncSalesProductsCatalog(
     return {
       createdRecords: [],
       tone: 'info',
-      message: 'All active catalog products are already synced to this division.',
+      message:
+        'All sample catalog quotes are already imported into this division.',
     };
   }
 
   return {
     createdRecords,
     tone: 'success',
-    message: `Synced ${createdRecords.length} product quote${createdRecords.length === 1 ? '' : 's'} from the Products catalog.`,
+    message: `Imported ${createdRecords.length} sample catalog quote${createdRecords.length === 1 ? '' : 's'} from Admin Products.`,
   };
 }

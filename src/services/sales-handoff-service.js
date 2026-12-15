@@ -1,0 +1,256 @@
+import {
+  createDepartmentRecord,
+  listDepartmentRecords,
+} from '@/services/department-records-service';
+import { computeOrderWarrantySummary } from '@/services/customer-orders-service';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
+
+function getNet30Iso(baseDate = new Date()) {
+  const due = new Date(baseDate.getTime());
+  due.setDate(due.getDate() + 30);
+  return due.toISOString().slice(0, 10);
+}
+
+function getSlaDueIso(days = 3) {
+  const sla = new Date();
+  sla.setDate(sla.getDate() + days);
+  return sla.toISOString().slice(0, 10);
+}
+
+function inferArCategory(record) {
+  const haystack = `${record?.title || ''} ${record?.category || ''} ${record?.notes || ''}`.toLowerCase();
+  if (/refill|recharge|service|mainten|install/.test(haystack)) {
+    return 'Refilling & Services';
+  }
+  if (/suppression|fdas|sprinkler|alarm|hose/.test(haystack)) {
+    return 'Fire Suppression';
+  }
+  return 'Fire Extinguishers';
+}
+
+function detectAfterSalesRoute(record) {
+  const haystack = `${record?.title || ''} ${record?.category || ''} ${record?.notes || ''}`.toLowerCase();
+  if (/refill|recharge|mainten|repair/.test(haystack)) {
+    return {
+      division: 'Repairs & Maintenance',
+      category: 'Refilling & Recharging',
+      prefix: 'RPL',
+      assignedTech: 'Unassigned (Refilling Queue)',
+    };
+  }
+  if (/install|fdas|suppression|sprinkler|rollout/.test(haystack)) {
+    return {
+      division: 'Installation & Upgrades',
+      category: 'Installation & Setup',
+      prefix: 'INS',
+      assignedTech: 'Unassigned (Installation Queue)',
+    };
+  }
+  return null;
+}
+
+function syncApprovedDealToCustomerPortal(salesRecord, accountName) {
+  // Never loop back Online Storefront orders that originated from /store or /customer
+  if (
+    salesRecord?.metadata?.channel === 'Online Storefront' ||
+    salesRecord?.metadata?.orderId
+  ) {
+    return null;
+  }
+
+  const customerKey = String(
+    salesRecord?.metadata?.customerKey ||
+      salesRecord?.metadata?.customerEmail ||
+      ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (!customerKey) return null;
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ORDERS);
+    const existing = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(existing) ? existing : [];
+    if (list.some((o) => o.referenceNo === salesRecord.referenceNo)) {
+      return null;
+    }
+
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const lineItems = Array.isArray(salesRecord?.metadata?.lineItems)
+      ? salesRecord.metadata.lineItems
+      : [];
+    const items =
+      lineItems.length > 0
+        ? lineItems.map((li) => ({
+            name: li.description || li.name || salesRecord.title,
+            qty: Number(li.qty || 1),
+            price: Number(li.unitPrice || li.price || 0),
+          }))
+        : [
+            {
+              name: salesRecord.title || 'Approved Sales Order',
+              qty: 1,
+              price: Number(salesRecord.amount || 0),
+            },
+          ];
+
+    const isRefill = /refill|recharge/i.test(
+      `${salesRecord.title || ''} ${salesRecord.category || ''}`
+    );
+    const { warrantyUntil, warrantyLabel } = computeOrderWarrantySummary(
+      items,
+      now,
+      isRefill ? 'refilled' : 'brand-new'
+    );
+
+    const entry = {
+      id: `ord-sales-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      referenceNo: salesRecord.referenceNo,
+      customerKey,
+      customerName: accountName,
+      items,
+      total: Number(salesRecord.amount || 0),
+      status: 'Processing',
+      orderDate: today,
+      warrantyUntil,
+      warrantyLabel,
+      serviceRequest: null,
+      sourceSalesId: salesRecord.id,
+    };
+
+    localStorage.setItem(
+      STORAGE_KEYS.CUSTOMER_ORDERS,
+      JSON.stringify([entry, ...list])
+    );
+    return entry.referenceNo;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Idempotently hand off an Approved Sales deal to:
+ * 1. Accounting → Accounts Receivable (AR)
+ * 2. After-Sales (if Refilling / Installation / Maintenance)
+ * 3. Customer Portal (if linked to a customerKey / customerEmail and not already from Storefront)
+ */
+export async function handoffApprovedSalesDeal(salesRecord) {
+  if (!salesRecord || salesRecord.status !== 'Approved') {
+    return { arInvoiceRef: null, afterSalesTicketRef: null, customerOrderRef: null };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const accountName =
+    String(salesRecord.metadata?.accountName || '').trim() ||
+    salesRecord.title ||
+    'LGChem Client';
+  const refNo = salesRecord.referenceNo || `SAL-${String(Date.now()).slice(-6)}`;
+  const invRef = `INV-${refNo}`;
+
+  let arInvoiceRef = null;
+  let afterSalesTicketRef = null;
+
+  // 1. Accounting → Accounts Receivable (AR)
+  try {
+    const existingAr = await listDepartmentRecords(
+      'accounting',
+      'Accounts Receivable (AR)'
+    );
+    const alreadyInAr = (existingAr || []).some(
+      (r) =>
+        r.referenceNo === invRef ||
+        r.metadata?.sourceSalesRef === refNo ||
+        (salesRecord.id && r.metadata?.sourceSalesId === salesRecord.id)
+    );
+
+    if (!alreadyInAr) {
+      await createDepartmentRecord('accounting', {
+        division: 'Accounts Receivable (AR)',
+        title: `${accountName} — ${salesRecord.title}`,
+        category: inferArCategory(salesRecord),
+        referenceNo: invRef,
+        amount: Number(salesRecord.amount || 0),
+        status: 'Pending Review',
+        recordDate: today,
+        notes: `Auto-generated from Approved Sales deal (${refNo} · ${salesRecord.division || 'Sales'}).`,
+        metadata: {
+          counterparty: accountName,
+          dueDate: getNet30Iso(),
+          paidAmount: 0,
+          agingBucket: 'Current (0–30d)',
+          sourceSalesId: salesRecord.id,
+          sourceSalesRef: refNo,
+        },
+      });
+      arInvoiceRef = invRef;
+    }
+  } catch {
+    // Non-blocking handoff
+  }
+
+  // 2. After-Sales (if Refilling / Installation / Maintenance)
+  const afterSalesRoute = detectAfterSalesRoute(salesRecord);
+  if (afterSalesRoute) {
+    try {
+      const existingTickets = await listDepartmentRecords(
+        'after-sales',
+        afterSalesRoute.division
+      );
+      const alreadyInAfterSales = (existingTickets || []).some(
+        (r) =>
+          r.metadata?.orderRef === refNo ||
+          (salesRecord.id && r.metadata?.sourceSalesId === salesRecord.id)
+      );
+
+      if (!alreadyInAfterSales) {
+        const ticketRef = `${afterSalesRoute.prefix}-${String(Date.now()).slice(-6)}`;
+        await createDepartmentRecord('after-sales', {
+          division: afterSalesRoute.division,
+          title: `${accountName} — ${salesRecord.title}`,
+          category: afterSalesRoute.category,
+          referenceNo: ticketRef,
+          amount: Number(salesRecord.amount || 0),
+          status: 'Open',
+          recordDate: today,
+          notes: `Scheduled from Approved Sales deal (${refNo}). ${salesRecord.notes || ''}`.trim(),
+          metadata: {
+            customerName: accountName,
+            orderRef: refNo,
+            priority: 'High',
+            slaDueDate: getSlaDueIso(3),
+            assignedTech: afterSalesRoute.assignedTech,
+            sourceSalesId: salesRecord.id,
+          },
+        });
+        afterSalesTicketRef = ticketRef;
+      }
+    } catch {
+      // Non-blocking handoff
+    }
+  }
+
+  // 3. Customer Portal (when linked to a customer account)
+  const customerOrderRef = syncApprovedDealToCustomerPortal(
+    salesRecord,
+    accountName
+  );
+
+  return { arInvoiceRef, afterSalesTicketRef, customerOrderRef };
+}
+
+export function formatHandoffNotice(refNo, result) {
+  const targets = [];
+  if (result?.arInvoiceRef) {
+    targets.push(`Accounting AR (${result.arInvoiceRef})`);
+  }
+  if (result?.afterSalesTicketRef) {
+    targets.push(`After-Sales (${result.afterSalesTicketRef})`);
+  }
+  if (result?.customerOrderRef) {
+    targets.push(`Customer Portal (${result.customerOrderRef})`);
+  }
+  if (targets.length === 0) return null;
+  return `Approved ${refNo} — synced to ${targets.join(', ')}.`;
+}

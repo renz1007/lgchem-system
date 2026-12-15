@@ -28,14 +28,22 @@ import { listCustomerOrders } from '@/services/customer-orders-service';
 import { formatPhp } from '@/pages/customer/customer-exports';
 import { CustomerOrderRow } from '@/pages/customer/customer-order-row';
 import { CustomerAccountSection } from '@/pages/customer/customer-account-section';
+import { CustomerQuotationsSection } from '@/pages/customer/customer-quotations-section';
 import { CustomerQuickOrderModal } from '@/pages/customer/customer-quick-order-modal';
 import '@/styles/pages/customer.css';
 
 const ACTIVE_PREVIEW_LIMIT = 5;
 const DISCLOSURE_STEP = 5;
 
-function isOrderActiveStatus(status) {
-  return status === 'Processing' || status === 'Order Placed';
+function isOrderActive(order) {
+  if (!order) return false;
+  if (order.status === 'Processing' || order.status === 'Order Placed') {
+    return true;
+  }
+  return (
+    String(order.referenceNo || '').startsWith('RFL-') &&
+    order.status === 'Service Requested'
+  );
 }
 
 function readCustomer() {
@@ -79,6 +87,13 @@ export function CustomerPage({ section = 'home' }) {
   const [copiedRef, setCopiedRef] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
   const [notice, setNotice] = useState('');
+
+  function showNotice(message) {
+    setNotice(message);
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   useEffect(() => {
     function handleStorageSync(event) {
@@ -125,7 +140,7 @@ export function CustomerPage({ section = 'home' }) {
   const activeOrders = useMemo(
     () =>
       orders
-        .filter((o) => isOrderActiveStatus(o.status))
+        .filter((o) => isOrderActive(o))
         .sort((a, b) =>
           String(b.orderDate || '').localeCompare(String(a.orderDate || ''))
         ),
@@ -145,7 +160,7 @@ export function CustomerPage({ section = 'home' }) {
     const q = search.trim().toLowerCase();
     return orders
       .filter((order) => {
-        if (isOrderActiveStatus(order.status)) return false;
+        if (isOrderActive(order)) return false;
         const itemsText = (order.items || [])
           .map((i) => i.name)
           .join(' ')
@@ -190,7 +205,12 @@ export function CustomerPage({ section = 'home' }) {
     <div className="customer-portal">
       <div className="customer-portal__shell">
         <header className="customer-portal__header">
-          <div className="customer-portal__brand">
+          <button
+            type="button"
+            className="customer-portal__brand"
+            title="Scroll back to top"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Logo"
@@ -206,7 +226,7 @@ export function CustomerPage({ section = 'home' }) {
                   : 'Guest Preview'}
               </span>
             </div>
-          </div>
+          </button>
 
           <nav className="customer-portal__nav" aria-label="Customer Portal Navigation">
             <div className="cp-nav-tabs">
@@ -214,6 +234,11 @@ export function CustomerPage({ section = 'home' }) {
                 to="/customer"
                 className={`cp-nav-tab${!isAccount ? ' cp-nav-tab--active' : ''}`}
                 aria-current={!isAccount ? 'page' : undefined}
+                onClick={() => {
+                  if (!isAccount) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
               >
                 <Package size={14} aria-hidden="true" /> Overview
               </Link>
@@ -221,6 +246,11 @@ export function CustomerPage({ section = 'home' }) {
                 to="/customer/account"
                 className={`cp-nav-tab${isAccount ? ' cp-nav-tab--active' : ''}`}
                 aria-current={isAccount ? 'page' : undefined}
+                onClick={() => {
+                  if (isAccount) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
               >
                 <User size={14} aria-hidden="true" /> My Account
               </Link>
@@ -394,7 +424,7 @@ export function CustomerPage({ section = 'home' }) {
                             onCopyOrderRef={handleCopyOrderRef}
                             onToggleExpand={setActiveOrder}
                             onOrderUpdated={handleOrderUpdated}
-                            onNotify={setNotice}
+                            onNotify={showNotice}
                           />
                         ))}
                         {(remainingActive > 0 || activeExtra > 0) && (
@@ -524,7 +554,7 @@ export function CustomerPage({ section = 'home' }) {
                             onCopyOrderRef={handleCopyOrderRef}
                             onToggleExpand={setActiveOrder}
                             onOrderUpdated={handleOrderUpdated}
-                            onNotify={setNotice}
+                            onNotify={showNotice}
                           />
                         ))}
                         {(remainingPast > 0 || pastExtra > 0) && (
@@ -569,6 +599,11 @@ export function CustomerPage({ section = 'home' }) {
               </div>
             </section>
 
+            <CustomerQuotationsSection
+              customer={customer}
+              onNotify={showNotice}
+            />
+
             <section className="cp-card">
               <div className="cp-support-bar">
                 <span>
@@ -594,7 +629,7 @@ export function CustomerPage({ section = 'home' }) {
             activeOrder={activeOrder}
             onToggleExpand={setActiveOrder}
             onOrderUpdated={handleOrderUpdated}
-            onNotify={setNotice}
+            onNotify={showNotice}
           />
         )}
       </div>
@@ -602,7 +637,7 @@ export function CustomerPage({ section = 'home' }) {
       <CustomerQuickOrderModal
         customer={customer}
         onOrderCreated={(entry) => setOrders((prev) => [entry, ...prev])}
-        onNotify={setNotice}
+        onNotify={showNotice}
       />
     </div>
   );
