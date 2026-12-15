@@ -11,6 +11,7 @@ import {
   Lock,
   Plug,
   Plus,
+  Printer,
   RefreshCw,
   Save,
   TrendingUp,
@@ -1386,7 +1387,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  function handleExportSinglePdf(rec) {
+  function handleExportSinglePdf(rec, withStamp = false) {
     let preparedByName = '';
     try {
       const currentUser = JSON.parse(
@@ -1397,7 +1398,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     } catch {
       preparedByName = '';
     }
-    exportOfficialQuotationPdf(rec, preparedByName);
+    exportOfficialQuotationPdf(rec, preparedByName, { withStamp });
   }
 
   function handleExportPdf() {
@@ -3402,14 +3403,29 @@ export function SalesDivisionPage({ divisionTitle }) {
                                     {Number(rec.metadata?.discount || 0) > 0 &&
                                       ` (after −${formatAmount(rec.metadata.discount)} discount)`}
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="dept-btn dept-btn-primary"
-                                    onClick={() => handleExportSinglePdf(rec)}
-                                  >
-                                    <FileText size={14} aria-hidden="true" />{' '}
-                                    Export to PDF
-                                  </button>
+                                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="dept-btn dept-btn-primary"
+                                      onClick={() => handleExportSinglePdf(rec)}
+                                    >
+                                      <FileText size={14} aria-hidden="true" />{' '}
+                                      Export to PDF
+                                    </button>
+                                    {(rec.status === 'Quoted' ||
+                                      rec.status === 'Served') && (
+                                      <button
+                                        type="button"
+                                        className="dept-btn dept-btn-soft"
+                                        onClick={() =>
+                                          handleExportSinglePdf(rec, true)
+                                        }
+                                      >
+                                        <Printer size={14} aria-hidden="true" />{' '}
+                                        Export Stamped PDF
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             </td>

@@ -18,6 +18,19 @@ function formatLongDate(dateStr) {
   });
 }
 
+function formatStampDate(dateStr) {
+  const d = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${mm}-${dd}-${now.getFullYear()}`;
+  }
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${mm}-${dd}-${d.getFullYear()}`;
+}
+
 function loadImageDataUrl(src) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -105,7 +118,12 @@ function deriveDynamicSpecs(rec, items) {
  * the company template with dynamic recipient, quote #, date, items,
  * content, warranty, closing note, and signatory block.
  */
-export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
+export async function exportOfficialQuotationPdf(
+  rec,
+  preparedByName = '',
+  options = {}
+) {
+  const { withStamp = false } = options;
   const [leftLogo, rightLogo] = await Promise.all([
     loadImageDataUrl('/images/brand/lgchem-diamond-logo.png'),
     loadImageDataUrl('/images/brand/bps-certified-logo.png'),
@@ -355,6 +373,46 @@ export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
     nextY
   );
 
+  if (withStamp) {
+    const stampX = pageWidth - margin - 58;
+    const stampY = afterTableY + 10;
+    const stampW = 58;
+    const stampH = 20;
+    const stampLabel = meta.servedVia === 'Viber' ? 'VIBER' : 'EMAILED';
+    const stampDate = formatStampDate(meta.servedAt || rec.recordDate);
+
+    doc.setDrawColor(29, 78, 216);
+    doc.setTextColor(29, 78, 216);
+    doc.setLineWidth(0.7);
+    doc.rect(stampX, stampY, stampW, stampH);
+    doc.setLineWidth(0.25);
+    doc.rect(stampX + 1.2, stampY + 1.2, stampW - 2.4, stampH - 2.4);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.text(stampLabel, stampX + stampW / 2, stampY + 9.5, {
+      align: 'center',
+    });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    doc.text(`Date: ${stampDate}`, stampX + stampW / 2, stampY + 16, {
+      align: 'center',
+    });
+
+    const thruName = meta.attnPerson || rec.metadata?.accountName || '';
+    if (thruName) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.5);
+      doc.text(`Thru: ${thruName}`, stampX + 1, stampY + stampH + 5, {
+        maxWidth: stampW,
+      });
+    }
+
+    doc.setDrawColor(90, 90, 90);
+    doc.setTextColor(25, 25, 25);
+  }
+
   const termsRows = [
     ['', 'VAT Inclusive'],
     ['Terms of Payment', isRefill ? '30 Days' : '50% DP & 50% UD'],
@@ -436,5 +494,9 @@ export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
   doc.text('Telefax No: (02) 809-4889', rightBoxX, footerY + 16.5);
 
   const refSlug = (rec.referenceNo || rec.id).replace(/[^a-z0-9-_]/gi, '-');
-  doc.save(`lgchem-quotation-${refSlug}.pdf`);
+  doc.save(
+    withStamp
+      ? `lgchem-quotation-${refSlug}-stamped.pdf`
+      : `lgchem-quotation-${refSlug}.pdf`
+  );
 }
