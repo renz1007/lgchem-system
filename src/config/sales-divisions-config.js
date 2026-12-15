@@ -105,11 +105,6 @@ function summarizeDeals(records) {
 function computeStandardPipelineKpis(records) {
   const s = summarizeDeals(records);
   return [
-    {
-      label: 'Pending Quotes',
-      value: `${s.quotedCount} (${formatPhp(s.quotedValue)})`,
-      tone: 'warning',
-    },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
     { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
@@ -118,9 +113,8 @@ function computeStandardPipelineKpis(records) {
 function computeLeadGenKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Open Quotes', value: `${s.quotedCount} Quoted`, tone: 'info' },
-    { label: 'Quoted Pipeline', value: formatPhp(s.quotedValue), tone: 'warning' },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
@@ -138,9 +132,8 @@ function computeSupportOpsKpis(activeLabel, valueLabel, completedLabel) {
 function computeRevOpsKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Total Pipeline', value: formatPhp(s.pipelineValue), tone: 'info' },
-    { label: 'Pending Quotes', value: formatPhp(s.quotedValue), tone: 'warning' },
-    { label: 'Approval Rate', value: `${s.winRate}%`, tone: 'success' },
+    { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
