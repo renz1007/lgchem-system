@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — LGCHEM TRADING &amp; MANUFACTURING</title>
+    <style>
+      :root {
+        --primary: #d20a2e;
+        --primary-dark: #8f071f;
+        --bg-page: #fff4f6;
+        --bg-card: #ffffff;
+        --border: #f0cfd6;
+        --text: #2a1217;
+        --muted: #6b4c53;
+        --surface-tint: #fbe1e7;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-page: #1b0e12;
+          --bg-card: #29151b;
+          --border: #56303a;
+          --text: #fff0f3;
+          --muted: #d2aab4;
+          --surface-tint: #351820;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: var(--bg-page);
+        color: var(--text);
+      }
+
+      .card {
+        width: 100%;
+        max-width: 680px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 18px 42px rgba(18, 6, 10, 0.12);
+      }
+
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--surface-tint);
+        color: var(--primary-dark);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .badge {
+          color: #ff8fa3;
+        }
+      }
+
+      .brand-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: contain;
+        border: 2px solid var(--border);
+        background: #ffffff;
+      }
+
+      .brand {
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        line-height: 1.25;
+      }
+
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      @media (max-width: 600px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .item {
+        background: var(--bg-page);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .value {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.45;
+        color: var(--text);
+        text-decoration: none;
+        overflow-wrap: break-word;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--surface-tint);
+        color: var(--primary-dark);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-dark);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" aria-label="Offline Contact Information">
+      <div class="head">
+        <div class="brand-wrap">
+          <img
+            src="/images/brand/company-logo.jpg"
+            alt="LGChem Logo"
+            class="brand-logo"
+          />
+          <span class="brand">LGCHEM TRADING &amp; MANUFACTURING</span>
+        </div>
+        <span class="badge">You Are Offline</span>
+      </div>
+
+      <h1>No Internet Connection</h1>
+      <p>
+        We couldn&rsquo;t load the page because your device appears to be
+        offline. You can still reach our Sales and After-Sales team directly by
+        phone or SMS below.
+      </p>
+
+      <div class="grid">
+        <div class="item">
+          <span class="label">Sales &amp; Support Landline</span>
+          <a class="value" href="tel:+63288094889">(02) 8809-4889</a>
+        </div>
+        <div class="item">
+          <span class="label">Mobile / SMS / Viber</span>
+          <a class="value" href="tel:+639171333207">0917 133 3207</a>
+        </div>
+        <div class="item">
+          <span class="label">Email</span>
+          <a class="value" href="mailto:sales@lgchem.com.ph"
+            >sales@lgchem.com.ph</a
+          >
+        </div>
+        <div class="item">
+          <span class="label">Main Office</span>
+          <span class="value"
+            >Alabang Corporate Center, West Service Rd., Muntinlupa City</span
+          >
+        </div>
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="window.location.reload()"
+        >
+          Try Again
+        </button>
+        <a class="btn" href="tel:+63288094889">Call Landline</a>
+        <a class="btn" href="tel:+639171333207">Call / SMS Mobile</a>
+      </div>
+    </main>
+  </body>
+</html>
