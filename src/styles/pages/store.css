@@ -288,8 +288,9 @@
   padding: 0 18px;
 }
 
-.store-page section[id] {
-  scroll-margin-top: 15px;
+.store-page section[id],
+.store-page div[id] {
+  scroll-margin-top: 185px;
 }
 
 .store-page .st-hero {
@@ -1894,6 +1895,13 @@
   pointer-events: auto;
 }
 
+.store-page .st-cart-wrap.cart-open .st-cart-popover {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+}
+
 .store-page .st-cart-popover::before {
   content: "";
   position: absolute;
@@ -2521,4 +2529,96 @@
   .store-page .st-checkout-confirm__banner {
     grid-template-columns: 1fr;
   }
+}
+
+.store-page .st-cart-wishlist {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  display: grid;
+  gap: 10px;
+}
+
+.store-page .st-cart-wishlist__head {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--red-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.store-page.dark .st-cart-wishlist__head {
+  color: #ff8fa3;
+}
+
+.store-page .st-cart-wishlist__head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.store-page .st-cart-wishlist__list {
+  display: grid;
+  gap: 8px;
+}
+
+.store-page .st-cart-wishlist__item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.store-page .st-cart-wishlist__info {
+  min-width: 0;
+}
+
+.store-page .st-cart-wishlist__info strong {
+  display: block;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-page .st-cart-wishlist__info span {
+  font-size: 12px;
+  color: var(--red);
+  font-weight: 700;
+}
+
+.store-page .st-cart-wishlist__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.store-page .st-cart-wishlist__add,
+.store-page .st-cart-wishlist__rm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.store-page .st-cart-wishlist__add {
+  border: 0;
+  padding: 6px 10px;
+  background: var(--red);
+  color: #ffffff;
+}
+
+.store-page .st-cart-wishlist__rm {
+  border: 1px solid var(--border);
+  padding: 6px;
+  background: transparent;
+  color: var(--muted);
 }
