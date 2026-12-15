@@ -44,6 +44,7 @@ const DEMO_ACCOUNTS = {
   },
   customer: {
     username: 'customer',
+    email: 'customer@lgchem.com.ph',
     password: 'customer123',
     role: 'customer',
     destination: '/customer',

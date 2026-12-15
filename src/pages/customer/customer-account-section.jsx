@@ -41,10 +41,17 @@ export function CustomerAccountSection({
   const [profileName, setProfileName] = useState(
     () => customer?.name || customer?.username || ''
   );
-  const [profileEmail, setProfileEmail] = useState(() => customer?.email || '');
+  const [profileEmail, setProfileEmail] = useState(() => {
+    const raw = String(customer?.email || '').trim();
+    if (!raw || raw === 'customer') return 'customer@lgchem.com.ph';
+    return raw;
+  });
   const [profilePhone, setProfilePhone] = useState(() => customer?.phone || '');
   const [profileAddress, setProfileAddress] = useState(
     () => customer?.address || ''
+  );
+  const [profileAccountType, setProfileAccountType] = useState(
+    () => customer?.accountType || 'Individual'
   );
   const [isEditingAccount, setIsEditingAccount] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -109,18 +116,26 @@ export function CustomerAccountSection({
   function handleStartEdit(e) {
     e.preventDefault();
     setProfileName(customer?.name || customer?.username || '');
-    setProfileEmail(customer?.email || '');
+    const rawEmail = String(customer?.email || '').trim();
+    setProfileEmail(
+      !rawEmail || rawEmail === 'customer' ? 'customer@lgchem.com.ph' : rawEmail
+    );
     setProfilePhone(customer?.phone || '');
     setProfileAddress(customer?.address || '');
+    setProfileAccountType(customer?.accountType || 'Individual');
     setProfileSaved(false);
     setIsEditingAccount(true);
   }
 
   function handleCancelEdit() {
     setProfileName(customer?.name || customer?.username || '');
-    setProfileEmail(customer?.email || '');
+    const rawEmail = String(customer?.email || '').trim();
+    setProfileEmail(
+      !rawEmail || rawEmail === 'customer' ? 'customer@lgchem.com.ph' : rawEmail
+    );
     setProfilePhone(customer?.phone || '');
     setProfileAddress(customer?.address || '');
+    setProfileAccountType(customer?.accountType || 'Individual');
     setIsEditingAccount(false);
   }
 
@@ -133,6 +148,7 @@ export function CustomerAccountSection({
       email: profileEmail.trim(),
       phone: profilePhone.trim(),
       address: profileAddress.trim(),
+      accountType: profileAccountType,
     };
     onUpdateCustomer(updatedCustomer);
     try {
@@ -180,7 +196,7 @@ export function CustomerAccountSection({
         {!isEditingAccount ? (
           <dl className="cp-account-summary">
             <div className="cp-account-summary__item">
-              <dt>Name / Company</dt>
+              <dt>Account Name</dt>
               <dd>{profileName || customer?.username || 'LGChem Customer'}</dd>
             </div>
             <div className="cp-account-summary__item">
@@ -189,22 +205,26 @@ export function CustomerAccountSection({
             </div>
             <div className="cp-account-summary__item">
               <dt>Email</dt>
-              <dd>{profileEmail || 'Not set'}</dd>
+              <dd>{profileEmail || 'customer@lgchem.com.ph'}</dd>
             </div>
             <div className="cp-account-summary__item">
               <dt>Contact</dt>
               <dd>{profilePhone || 'Not set'}</dd>
             </div>
             <div className="cp-account-summary__item cp-account-summary__item--wide">
-              <dt>Default Delivery / Service Address</dt>
+              <dt>Service &amp; Delivery Address</dt>
               <dd>{profileAddress || 'Not set'}</dd>
+            </div>
+            <div className="cp-account-summary__item cp-account-summary__item--wide">
+              <dt>Account Type</dt>
+              <dd>{profileAccountType || 'Individual'}</dd>
             </div>
           </dl>
         ) : (
           <form className="cp-account-form" onSubmit={handleSaveAccountProfile}>
             <div className="cp-account-grid">
               <label className="cp-service-field">
-                <span>Full Name / Company</span>
+                <span>Account Name</span>
                 <input
                   type="text"
                   className="cp-input"
@@ -230,7 +250,7 @@ export function CustomerAccountSection({
                   className="cp-input"
                   value={profileEmail}
                   onChange={(e) => setProfileEmail(e.target.value)}
-                  placeholder="name@gmail.com"
+                  placeholder="customer@lgchem.com.ph"
                 />
               </label>
               <label className="cp-service-field">
@@ -243,11 +263,22 @@ export function CustomerAccountSection({
                   placeholder="0917 000 0000"
                 />
               </label>
+              <label className="cp-service-field">
+                <span>Account Type</span>
+                <select
+                  className="cp-select"
+                  value={profileAccountType}
+                  onChange={(e) => setProfileAccountType(e.target.value)}
+                >
+                  <option value="Individual">Individual</option>
+                  <option value="Corporate / B2B">Corporate / B2B</option>
+                </select>
+              </label>
               <label
                 className="cp-service-field"
                 style={{ gridColumn: '1 / -1' }}
               >
-                <span>Default Delivery / Service Address</span>
+                <span>Service &amp; Delivery Address</span>
                 <input
                   type="text"
                   className="cp-input"
