@@ -1658,6 +1658,109 @@ export function OperationalAccountingPage({ divisionTitle }) {
             {config.subtitle}
           </p>
 
+          {config.supportsPeriodFilter && (
+            <div
+              className="dept-toolbar"
+              style={{
+                marginBottom: 14,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface-alt, rgba(0, 0, 0, 0.02))',
+                alignItems: 'center',
+              }}
+              aria-label="Period traceability controls"
+            >
+              <span
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--color-text-muted)',
+                  marginRight: 'auto',
+                }}
+              >
+                Showing KPIs &amp; Records:{' '}
+                <strong style={{ color: 'var(--color-text)' }}>
+                  {dayFilter
+                    ? `Day ${dayFilter}`
+                    : monthFilter
+                      ? `Month ${monthFilter}`
+                      : 'All Months (Overall)'}
+                </strong>
+              </span>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                Month:
+                <input
+                  type="month"
+                  aria-label="Filter by month"
+                  title="Trace a specific month (resets to ₱0.00 on empty months)"
+                  value={monthFilter}
+                  onChange={(e) => {
+                    setMonthFilter(e.target.value);
+                    if (e.target.value) setDayFilter('');
+                  }}
+                />
+              </label>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                Day:
+                <input
+                  type="date"
+                  aria-label="Filter by specific day"
+                  title="Trace a specific day"
+                  value={dayFilter}
+                  onChange={(e) => {
+                    setDayFilter(e.target.value);
+                    if (e.target.value) {
+                      setMonthFilter(e.target.value.slice(0, 7));
+                    }
+                  }}
+                />
+              </label>
+              {(monthFilter !== getCurrentMonthPeriod() || dayFilter) && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-soft"
+                  onClick={() => {
+                    setMonthFilter(getCurrentMonthPeriod());
+                    setDayFilter('');
+                  }}
+                  title="Jump back to current month"
+                >
+                  This Month
+                </button>
+              )}
+              {(monthFilter || dayFilter) && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-soft"
+                  onClick={() => {
+                    setMonthFilter('');
+                    setDayFilter('');
+                  }}
+                  title="Show saved entries across all months"
+                >
+                  All Months
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="dept-kpi-grid">
             {kpis.map((kpi) => (
               <div
@@ -1745,45 +1848,6 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 <option value="Debit">Debit (DR) Only</option>
                 <option value="Credit">Credit (CR) Only</option>
               </select>
-            )}
-            {config.supportsPeriodFilter && (
-              <>
-                <input
-                  type="month"
-                  aria-label="Filter by month"
-                  title="Trace a specific month (clear for all months)"
-                  value={monthFilter}
-                  onChange={(e) => {
-                    setMonthFilter(e.target.value);
-                    if (e.target.value) setDayFilter('');
-                  }}
-                />
-                <input
-                  type="date"
-                  aria-label="Filter by specific day"
-                  title="Trace a specific day"
-                  value={dayFilter}
-                  onChange={(e) => {
-                    setDayFilter(e.target.value);
-                    if (e.target.value) {
-                      setMonthFilter(e.target.value.slice(0, 7));
-                    }
-                  }}
-                />
-                {monthFilter && (
-                  <button
-                    type="button"
-                    className="dept-btn dept-btn-soft"
-                    onClick={() => {
-                      setMonthFilter('');
-                      setDayFilter('');
-                    }}
-                    title="Show saved entries across all months"
-                  >
-                    All Months
-                  </button>
-                )}
-              </>
             )}
             <button
               type="button"
