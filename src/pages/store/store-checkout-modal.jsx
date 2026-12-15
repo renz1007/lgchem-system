@@ -19,8 +19,9 @@ const FULFILLMENT_OPTIONS = [
 const PAYMENT_METHODS = [
   'Cash on Delivery (COD)',
   'Bank Transfer',
-  'GCash / E-Wallet',
-  'Company Terms (B2B)',
+  'Check Payment',
+  'GCash',
+  'Company Terms (Net 30)',
 ];
 
 function formatPhp(value) {
@@ -45,6 +46,7 @@ export function StoreCheckoutModal({
   const [contactPhone, setContactPhone] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [checkDetails, setCheckDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
@@ -56,6 +58,7 @@ export function StoreCheckoutModal({
     setContactPhone(customer?.phone || '');
     setContactEmail(customer?.email || '');
     setDeliveryAddress(customer?.address || '');
+    setCheckDetails('');
     setNotes('');
     setError('');
   }, [isOpen, customer, confirmedOrder]);
@@ -63,6 +66,7 @@ export function StoreCheckoutModal({
   if (!isOpen) return null;
 
   const isDelivery = fulfillment === 'Standard Delivery';
+  const isCheckPayment = paymentMethod === 'Check Payment';
   const totalQty = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const warranty = computeOrderWarrantySummary(items, new Date(), 'brand-new');
 
@@ -81,6 +85,15 @@ export function StoreCheckoutModal({
       return;
     }
     setError('');
+    const combinedNotes = [
+      isCheckPayment && checkDetails.trim()
+        ? `Check: ${checkDetails.trim()}`
+        : '',
+      notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
     onConfirmOrder({
       fulfillment,
       paymentMethod,
@@ -88,7 +101,7 @@ export function StoreCheckoutModal({
       contactPhone: contactPhone.trim(),
       contactEmail: contactEmail.trim(),
       deliveryAddress: isDelivery ? deliveryAddress.trim() : fulfillment,
-      notes: notes.trim(),
+      notes: combinedNotes,
     });
   }
 
@@ -270,6 +283,18 @@ export function StoreCheckoutModal({
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder="Street, Barangay, City / Province"
                   required
+                />
+              </label>
+            )}
+
+            {isCheckPayment && (
+              <label className="st-checkout-field">
+                <span>Check Details (Bank / Check No., Optional)</span>
+                <input
+                  type="text"
+                  value={checkDetails}
+                  onChange={(e) => setCheckDetails(e.target.value)}
+                  placeholder="e.g. BDO #0012456 (payable to LGChem Trading & Manufacturing)"
                 />
               </label>
             )}
