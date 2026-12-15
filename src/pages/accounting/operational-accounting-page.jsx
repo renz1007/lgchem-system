@@ -23,6 +23,7 @@ import {
   deriveAgingBucketFromDueDate,
   formatPdfPhp,
   formatPhp,
+  getCurrentMonthPeriod,
   getManilaToday,
 } from '@/config/operational-accounting-config';
 import {
@@ -326,6 +327,10 @@ export function OperationalAccountingPage({ divisionTitle }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [agingFilter, setAgingFilter] = useState('all');
   const [entrySideFilter, setEntrySideFilter] = useState('all');
+  const [monthFilter, setMonthFilter] = useState(() =>
+    config.defaultCurrentMonth ? getCurrentMonthPeriod() : ''
+  );
+  const [dayFilter, setDayFilter] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -694,6 +699,8 @@ export function OperationalAccountingPage({ divisionTitle }) {
     setStatusFilter('all');
     setAgingFilter('all');
     setEntrySideFilter('all');
+    setMonthFilter(config.defaultCurrentMonth ? getCurrentMonthPeriod() : '');
+    setDayFilter('');
     setTitle('');
     setCategory(config.categories[0]);
     setReferenceNo('');
@@ -913,7 +920,27 @@ export function OperationalAccountingPage({ divisionTitle }) {
     };
   }, [divisionTitle, config]);
 
-  const kpis = useMemo(() => config.computeKpis(records), [config, records]);
+  const periodScopedRecords = useMemo(() => {
+    if (!config.supportsPeriodFilter) return records;
+    return records.filter((rec) => {
+      if (dayFilter) {
+        return rec.recordDate === dayFilter;
+      }
+      if (monthFilter) {
+        const metaPeriod = String(rec.metadata?.fiscalPeriod || '').trim();
+        const recPeriod = /^\d{4}-\d{2}$/.test(metaPeriod)
+          ? metaPeriod
+          : String(rec.recordDate || '').slice(0, 7);
+        return recPeriod === monthFilter;
+      }
+      return true;
+    });
+  }, [records, config.supportsPeriodFilter, monthFilter, dayFilter]);
+
+  const kpis = useMemo(
+    () => config.computeKpis(periodScopedRecords),
+    [config, periodScopedRecords]
+  );
 
   const editingRecord = useMemo(
     () => (editingId ? records.find((r) => r.id === editingId) || null : null),
@@ -946,15 +973,20 @@ export function OperationalAccountingPage({ divisionTitle }) {
     });
   }, [config, amount, displayAmountValue, category, status, meta]);
 
+  const defaultMonthFilter = config.defaultCurrentMonth
+    ? getCurrentMonthPeriod()
+    : '';
   const hasActiveFilters =
     Boolean(search.trim()) ||
     statusFilter !== 'all' ||
     (config.supportsAgingFilter && agingFilter !== 'all') ||
-    (config.supportsEntrySideFilter && entrySideFilter !== 'all');
+    (config.supportsEntrySideFilter && entrySideFilter !== 'all') ||
+    (config.supportsPeriodFilter &&
+      (monthFilter !== defaultMonthFilter || Boolean(dayFilter)));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return records.filter((rec) => {
+    return periodScopedRecords.filter((rec) => {
       const metaValues = rec.metadata
         ? Object.values(rec.metadata).join(' ').toLowerCase()
         : '';
@@ -985,7 +1017,14 @@ export function OperationalAccountingPage({ divisionTitle }) {
 
       return true;
     });
-  }, [records, search, statusFilter, agingFilter, entrySideFilter, config]);
+  }, [
+    periodScopedRecords,
+    search,
+    statusFilter,
+    agingFilter,
+    entrySideFilter,
+    config,
+  ]);
 
   const filteredSubtotal = useMemo(
     () =>
@@ -1002,6 +1041,8 @@ export function OperationalAccountingPage({ divisionTitle }) {
     setStatusFilter('all');
     setAgingFilter('all');
     setEntrySideFilter('all');
+    setMonthFilter(config.defaultCurrentMonth ? getCurrentMonthPeriod() : '');
+    setDayFilter('');
   }
 
   function resetForm(clearNotice = false) {
@@ -1628,6 +1669,45 @@ export function OperationalAccountingPage({ divisionTitle }) {
                 <option value="Debit">Debit (DR) Only</option>
                 <option value="Credit">Credit (CR) Only</option>
               </select>
+            )}
+            {config.supportsPeriodFilter && (
+              <>
+                <input
+                  type="month"
+                  aria-label="Filter by month"
+                  title="Trace a specific month (clear for all months)"
+                  value={monthFilter}
+                  onChange={(e) => {
+                    setMonthFilter(e.target.value);
+                    if (e.target.value) setDayFilter('');
+                  }}
+                />
+                <input
+                  type="date"
+                  aria-label="Filter by specific day"
+                  title="Trace a specific day"
+                  value={dayFilter}
+                  onChange={(e) => {
+                    setDayFilter(e.target.value);
+                    if (e.target.value) {
+                      setMonthFilter(e.target.value.slice(0, 7));
+                    }
+                  }}
+                />
+                {monthFilter && (
+                  <button
+                    type="button"
+                    className="dept-btn dept-btn-soft"
+                    onClick={() => {
+                      setMonthFilter('');
+                      setDayFilter('');
+                    }}
+                    title="Show saved entries across all months"
+                  >
+                    All Months
+                  </button>
+                )}
+              </>
             )}
             <button
               type="button"

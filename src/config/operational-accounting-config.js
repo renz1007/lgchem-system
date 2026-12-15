@@ -661,6 +661,8 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
     titlePlaceholder: 'e.g. Q4 Fire Suppression Revenue Target',
     amountLabel: 'Actual Amount (PHP)',
     referencePrefix: 'FPA',
+    supportsPeriodFilter: true,
+    defaultCurrentMonth: true,
     categories: [
       'Fire Suppression',
       'Fire Extinguishers',
@@ -859,6 +861,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
     amountLabel: 'Entry Amount (PHP)',
     referencePrefix: 'GL',
     supportsEntrySideFilter: true,
+    supportsPeriodFilter: true,
     categories: [
       'CCTV & Alarms',
       'Fire Extinguishers',
