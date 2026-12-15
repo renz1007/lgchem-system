@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Banknote,
   Check,
@@ -128,7 +129,10 @@ export function CollectionStagesPage({ divisionTitle }) {
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [quickChip, setQuickChip] = useState('all');
+  const [searchParams] = useSearchParams();
+  const [quickChip, setQuickChip] = useState(() =>
+    searchParams.get('filter') === 'overdue' ? 'overdue' : 'all'
+  );
   const [sortBy, setSortBy] = useState('dpd-desc');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -178,7 +182,7 @@ export function CollectionStagesPage({ divisionTitle }) {
     setSyncNotice(null);
     setSearch('');
     setStatusFilter('all');
-    setQuickChip('all');
+    setQuickChip(searchParams.get('filter') === 'overdue' ? 'overdue' : 'all');
     setClientName('');
     setTitle('');
     setReferenceNo('');
@@ -960,6 +964,28 @@ export function CollectionStagesPage({ divisionTitle }) {
       });
   }, [records, divisionTitle]);
 
+  const overdueSummary = useMemo(() => {
+    const list = records
+      .filter((rec) => {
+        if (rec.status === 'Collected') return false;
+        const dpd = computeDaysPastDue(rec.metadata?.dueDate);
+        return (dpd !== null && dpd > 0) || rec.status === 'Overdue';
+      })
+      .map((rec) => ({
+        id: rec.id,
+        clientName: rec.metadata?.clientName || rec.title,
+        amount: Number(rec.amount || 0),
+        dpd: Math.max(0, computeDaysPastDue(rec.metadata?.dueDate) ?? 0),
+      }))
+      .sort((a, b) => b.dpd - a.dpd || b.amount - a.amount);
+
+    return {
+      count: list.length,
+      total: list.reduce((sum, item) => sum + item.amount, 0),
+      topAccounts: list.slice(0, 3),
+    };
+  }, [records]);
+
   const hasActiveFilters =
     Boolean(search.trim()) || statusFilter !== 'all' || quickChip !== 'all';
 
@@ -1214,7 +1240,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   function clearAllFilters() {
     setSearch('');
     setStatusFilter('all');
-    setQuickChip('all');
+    setQuickChip(searchParams.get('filter') === 'overdue' ? 'overdue' : 'all');
   }
 
   function resetForm(closeDrawer = false) {
@@ -1877,6 +1903,68 @@ export function CollectionStagesPage({ divisionTitle }) {
             </div>
           )}
 
+          {overdueSummary.count > 0 && (
+            <div
+              className="cc-overdue-banner"
+              role="alert"
+              aria-live="polite"
+            >
+              <div className="cc-overdue-banner-main">
+                <div className="cc-overdue-banner-icon" aria-hidden="true">
+                  <AlertTriangle size={20} />
+                </div>
+                <div className="cc-overdue-banner-copy">
+                  <div className="cc-overdue-banner-title">
+                    <strong>
+                      Overdue Payment Alert: {overdueSummary.count}{' '}
+                      {overdueSummary.count === 1 ? 'Account' : 'Accounts'} Late
+                    </strong>
+                    <span className="cc-overdue-banner-total cc-num">
+                      {formatPhp(overdueSummary.total)} overdue balance
+                    </span>
+                  </div>
+                  <div className="cc-overdue-company-list">
+                    {overdueSummary.topAccounts.map((acc) => (
+                      <span
+                        key={acc.id}
+                        className="cc-overdue-company-chip"
+                      >
+                        <span className="cc-overdue-company-name">
+                          {acc.clientName}
+                        </span>
+                        <span className="cc-overdue-company-meta cc-num">
+                          {acc.dpd > 0
+                            ? `${acc.dpd} ${acc.dpd === 1 ? 'Day' : 'Days'} Late`
+                            : 'Overdue'}{' '}
+                          · {formatPhp(acc.amount)}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="cc-overdue-banner-actions">
+                <button
+                  type="button"
+                  className={
+                    quickChip === 'overdue'
+                      ? 'dept-btn dept-btn-soft cc-overdue-cta'
+                      : 'dept-btn dept-btn-danger cc-overdue-cta'
+                  }
+                  onClick={() =>
+                    setQuickChip((prev) =>
+                      prev === 'overdue' ? 'all' : 'overdue'
+                    )
+                  }
+                >
+                  {quickChip === 'overdue'
+                    ? 'Show All Accounts'
+                    : `View Overdue Only (${overdueSummary.count})`}
+                </button>
+              </div>
+            </div>
+          )}
+
           {agedOutRecords.length > 0 && (
             <div className="cc-auto-move-banner" role="status" aria-live="polite">
               <span>
@@ -2095,10 +2183,14 @@ export function CollectionStagesPage({ divisionTitle }) {
                     const dpdVal = computeDaysPastDue(rec.metadata?.dueDate);
                     const bucket =
                       rec.category || getAgingBucketFromDpd(dpdVal);
+                    const isOverdueRow =
+                      rec.status !== 'Collected' &&
+                      ((dpdVal !== null && dpdVal > 0) ||
+                        rec.status === 'Overdue');
                     const priority =
                       rec.status === 'Collected'
                         ? 'success'
-                        : dpdBadge.tone === 'danger'
+                        : isOverdueRow || dpdBadge.tone === 'danger'
                           ? 'danger'
                           : dpdBadge.tone === 'warning'
                             ? 'warning'
@@ -2259,8 +2351,9 @@ export function CollectionStagesPage({ divisionTitle }) {
   return (
                       <tr
                         key={rec.id}
-                        className="cc-row-priority"
+                        className={`cc-row-priority${isOverdueRow ? ' cc-row-overdue' : ''}`}
                         data-priority={priority}
+                        data-overdue={isOverdueRow ? 'true' : undefined}
                       >
                         <td className="cc-num">{rec.referenceNo || '—'}</td>
                         <td>
@@ -2292,12 +2385,22 @@ export function CollectionStagesPage({ divisionTitle }) {
                         </td>
                         <td>
                           <div className="dept-inline-pills">
-                            <span
-                              className="dept-inline-pill cc-num"
-                              data-tone={dpdBadge.tone}
-                            >
-                              {dpdBadge.label}
-                            </span>
+                            {isOverdueRow ? (
+                              <span className="cc-overdue-callout cc-num">
+                                <AlertTriangle size={12} aria-hidden="true" />
+                                OVERDUE —{' '}
+                                {dpdVal !== null && dpdVal > 0
+                                  ? `${dpdVal} ${dpdVal === 1 ? 'Day' : 'Days'} Late`
+                                  : 'Action Required'}
+                              </span>
+                            ) : (
+                              <span
+                                className="dept-inline-pill cc-num"
+                                data-tone={dpdBadge.tone}
+                              >
+                                {dpdBadge.label}
+                              </span>
+                            )}
                             <span className="dept-inline-pill" data-tone="info">
                               {bucket}
                             </span>

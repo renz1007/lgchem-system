@@ -47,6 +47,73 @@ export function getSuggestedRiskRating(creditLimit, utilizedAmount) {
   return 'Low Risk';
 }
 
+export const INSTALLMENT_MAX_DAYS = 30;
+
+export function isInstallmentTermDivision(divisionTitle) {
+  return divisionTitle === 'Installment & Term Credit';
+}
+
+/**
+ * Computes LGChem's strict 50/50 2-Gives installment split:
+ *   Tranche 1: 50% Upon Order (Down Payment)
+ *   Tranche 2: 50% After Delivery (Final Balance)
+ */
+export function computeTwoGivesSplit(totalAmount) {
+  const total = Math.max(0, Number(totalAmount || 0));
+  const uponOrder = Math.round((total / 2) * 100) / 100;
+  const afterDelivery = Math.round((total - uponOrder) * 100) / 100;
+  return { total, uponOrder, afterDelivery };
+}
+
+/**
+ * Returns YYYY-MM-DD for startDate + maxDays (defaults to today + 30 days).
+ */
+export function getInstallmentMaxDueDate(
+  startDateStr,
+  maxDays = INSTALLMENT_MAX_DAYS
+) {
+  const base = startDateStr
+    ? new Date(`${String(startDateStr).slice(0, 10)}T00:00:00`)
+    : new Date();
+  if (Number.isNaN(base.getTime())) {
+    const fallback = new Date();
+    fallback.setDate(fallback.getDate() + maxDays);
+    return fallback.toISOString().slice(0, 10);
+  }
+  base.setHours(0, 0, 0, 0);
+  base.setDate(base.getDate() + maxDays);
+  const yyyy = base.getFullYear();
+  const mm = String(base.getMonth() + 1).padStart(2, '0');
+  const dd = String(base.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Validates that dueDateStr is within maxDays (default 30) from startDateStr.
+ */
+export function validateInstallmentMaxDays(
+  startDateStr,
+  dueDateStr,
+  maxDays = INSTALLMENT_MAX_DAYS
+) {
+  if (!dueDateStr) return { valid: true, daysSpan: 0, maxDate: getInstallmentMaxDueDate(startDateStr, maxDays) };
+  const start = startDateStr
+    ? new Date(`${String(startDateStr).slice(0, 10)}T00:00:00`)
+    : new Date();
+  const due = new Date(`${String(dueDateStr).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(due.getTime())) {
+    return { valid: true, daysSpan: 0, maxDate: getInstallmentMaxDueDate(startDateStr, maxDays) };
+  }
+  start.setHours(0, 0, 0, 0);
+  due.setHours(0, 0, 0, 0);
+  const daysSpan = Math.round((due.getTime() - start.getTime()) / 86400000);
+  return {
+    valid: daysSpan <= maxDays,
+    daysSpan,
+    maxDate: getInstallmentMaxDueDate(startDateStr, maxDays),
+  };
+}
+
 export const RISK_RATINGS = Object.freeze([
   'Low Risk',
   'Medium Risk',
@@ -165,17 +232,14 @@ export const BUSINESS_CREDIT_CONFIG = {
     slug: 'installment-term-credit',
     title: 'Installment & Term Credit',
     subtitle:
-      'Structured installment facilities, equipment financing schedules, and amortization monitoring',
+      'Fixed 50/50 2-Gives installment terms — 50% upon ordering and 50% upon/after delivery (1-month / 30-day maximum)',
     entityLabel: 'Credit Facility',
     titleLabel: 'Facility / Account Name',
-    titlePlaceholder: 'e.g. Summit Industrial — 12-Mo Suppression Installment',
+    titlePlaceholder: 'e.g. Summit Industrial — FM-200 50/50 2-Gives Order',
     referencePrefix: 'CRD-INST',
     creditTermOptions: [
-      '3 Months Installment',
-      '6 Months Installment',
-      '12 Months Installment',
-      '24 Months Term',
-      '36 Months Term',
+      '2-Gives 50/50 (50% Upon Order / 50% After Delivery — 15 Days)',
+      '2-Gives 50/50 (50% Upon Order / 50% After Delivery — Max 30 Days)',
     ],
     statuses: BUSINESS_CREDIT_STATUSES,
     statusTones: BUSINESS_CREDIT_STATUS_TONES,
@@ -183,34 +247,36 @@ export const BUSINESS_CREDIT_CONFIG = {
     computeRowBadges: computeBusinessCreditBadges,
     seedRecords: [
       {
-        title: 'Summit Industrial Park — FM-200 Installment Line',
+        title: 'Summit Industrial Park — FM-200 50/50 Installment',
         category: 'Low Risk',
         referenceNo: 'CRD-INST-2026-01',
         amount: 360000,
         status: 'Active',
-        notes: 'Monthly PDC schedule current; 6 of 12 installments paid',
+        notes: '50% down payment received upon order; final 50% due upon delivery',
         metadata: {
           clientName: 'Summit Industrial Park Corp.',
           creditLimit: 600000,
           utilizedAmount: 360000,
-          creditTerm: '12 Months Installment',
+          creditTerm:
+            '2-Gives 50/50 (50% Upon Order / 50% After Delivery — Max 30 Days)',
           dueDate: '2026-12-28',
           lastFollowUp: '2026-12-01',
         },
       },
       {
-        title: 'Pacific Cold Storage — Fire Pump Term Financing',
+        title: 'Pacific Cold Storage — Fire Pump 50/50 Term Order',
         category: 'High Risk',
         referenceNo: 'CRD-INST-2026-02',
         amount: 465000,
         status: 'Watchlist',
-        notes: 'Requested 15-day extension on December amortization',
+        notes: '50% upon order settled; final 50% delivery balance approaching 30-day cap',
         metadata: {
           clientName: 'Pacific Cold Storage Inc.',
           creditLimit: 500000,
           utilizedAmount: 465000,
-          creditTerm: '24 Months Term',
-          dueDate: '2026-12-15',
+          creditTerm:
+            '2-Gives 50/50 (50% Upon Order / 50% After Delivery — 15 Days)',
+          dueDate: '2026-12-22',
           lastFollowUp: '2026-12-07',
         },
       },
