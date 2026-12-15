@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Flame,
   FlameKindling,
-  Gift,
   Heart,
   Mail,
   Moon,
@@ -21,7 +20,6 @@ import {
   User,
   Wrench,
   X,
-  Zap,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
@@ -31,19 +29,12 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import { StoreCheckoutModal } from './store-checkout-modal';
 import {
   computeWarrantyYears,
   createCustomerOrder,
 } from '@/services/customer-orders-service';
 import '@/styles/pages/store.css';
-
-const DEAL_COUNT = 5;
-const FLASH_DURATION = 60 * 60 * 1000;
-const PROMOTION_DURATION = 24 * 60 * 60 * 1000;
-const DEAL_KEYS = {
-  flash: 'lgchem_flash_deal_cycle_v1',
-  promotion: 'lgchem_promotion_cycle_v1',
-};
 
 const CATEGORIES = [
   { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
@@ -56,51 +47,8 @@ const FILTERS = [
   'Extinguishers',
   'Suppression',
   'Services',
+  'Wishlist',
 ];
-
-function shuffledProductIndexes() {
-  const indexes = STORE_PRODUCTS.map((_, i) => i);
-  for (let i = indexes.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
-  }
-  return indexes.slice(0, Math.min(DEAL_COUNT, indexes.length));
-}
-
-function loadDealCycle(type, duration) {
-  const key = DEAL_KEYS[type];
-  let cycle = null;
-  try {
-    cycle = JSON.parse(localStorage.getItem(key) || 'null');
-  } catch {
-    cycle = null;
-  }
-  const now = Date.now();
-  if (
-    !cycle ||
-    !Array.isArray(cycle.indexes) ||
-    !cycle.indexes.length ||
-    cycle.indexes.some((idx) => !STORE_PRODUCTS[idx]) ||
-    !Number.isFinite(cycle.endsAt) ||
-    cycle.endsAt <= now
-  ) {
-    cycle = { indexes: shuffledProductIndexes(), endsAt: now + duration };
-    try {
-      localStorage.setItem(key, JSON.stringify(cycle));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-  return cycle;
-}
-
-function formatCountdown(ms) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const sec = total % 60;
-  return [h, m, sec].map((v) => String(v).padStart(2, '0')).join(':');
-}
 
 function productMatchesFilter(product, filter) {
   if (filter === 'All') return true;
@@ -164,6 +112,23 @@ function loadCustomerSession() {
   }
 }
 
+function loadStoreWishlist() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.STORE_WISHLIST) || '[]'
+    );
+    return new Set(
+      Array.isArray(saved)
+        ? saved
+            .map((idx) => Number(idx))
+            .filter((idx) => Number.isInteger(idx) && Boolean(STORE_PRODUCTS[idx]))
+        : []
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 function loadStoreCart(hasCustomer) {
   if (!hasCustomer) return [];
   try {
@@ -198,6 +163,10 @@ function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
 
   function handleAddClick() {
+    if (onViewProduct) {
+      onViewProduct(index);
+      return;
+    }
     onAddToCart(index);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 900);
@@ -332,22 +301,15 @@ export function StorePage() {
   const [activeFilter, setActiveFilter] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
   const [query, setQuery] = useState('');
-  const [wishlist, setWishlist] = useState(() => new Set());
+  const [wishlist, setWishlist] = useState(loadStoreWishlist);
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCartClosing, setIsCartClosing] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
   const cartCloseTimerRef = useRef(null);
   const [selectedProductIndex, setSelectedProductIndex] = useState(null);
   const [modalQty, setModalQty] = useState(1);
-
-  // Deal cycles & countdowns
-  const [flashCycle, setFlashCycle] = useState(() =>
-    loadDealCycle('flash', FLASH_DURATION)
-  );
-  const [promoCycle, setPromoCycle] = useState(() =>
-    loadDealCycle('promotion', PROMOTION_DURATION)
-  );
-  const [now, setNow] = useState(() => Date.now());
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
@@ -436,43 +398,16 @@ export function StorePage() {
     }
   }, [cart, currentCustomer]);
 
-  // Live countdown ticker for Flash Deals & Daily Promotions
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-
-      setFlashCycle((prev) => {
-        if (current < prev.endsAt) return prev;
-        const next = {
-          indexes: shuffledProductIndexes(),
-          endsAt: current + FLASH_DURATION,
-        };
-        try {
-          localStorage.setItem(DEAL_KEYS.flash, JSON.stringify(next));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
-
-      setPromoCycle((prev) => {
-        if (current < prev.endsAt) return prev;
-        const next = {
-          indexes: shuffledProductIndexes(),
-          endsAt: current + PROMOTION_DURATION,
-        };
-        try {
-          localStorage.setItem(DEAL_KEYS.promotion, JSON.stringify(next));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(interval);
-  }, []);
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.STORE_WISHLIST,
+        JSON.stringify([...wishlist])
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [wishlist]);
 
   const openCart = useCallback(() => {
     window.clearTimeout(cartCloseTimerRef.current);
@@ -502,6 +437,8 @@ export function StorePage() {
         closeCart();
         setAuthOpen(false);
         setSelectedProductIndex(null);
+        setIsCheckoutOpen(false);
+        setConfirmedOrder(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
@@ -511,27 +448,32 @@ export function StorePage() {
   // Lock background page scroll while viewing a product, cart, or auth modal
   useEffect(() => {
     const isModalOpen =
-      selectedProductIndex !== null || isCartOpen || authOpen;
+      selectedProductIndex !== null || isCartOpen || authOpen || isCheckoutOpen;
     if (!isModalOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [selectedProductIndex, isCartOpen, authOpen]);
+  }, [selectedProductIndex, isCartOpen, authOpen, isCheckoutOpen]);
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     const list = STORE_PRODUCTS.map((product, index) => ({
       product,
       index,
-    })).filter(
-      ({ product }) =>
-        productMatchesFilter(product, activeFilter) &&
+    })).filter(({ product, index }) => {
+      const matchesFilter =
+        activeFilter === 'Wishlist'
+          ? wishlist.has(index)
+          : productMatchesFilter(product, activeFilter);
+      return (
+        matchesFilter &&
         `${product.name} ${product.cat}`
           .toLocaleLowerCase()
           .includes(normalized)
-    );
+      );
+    });
 
     if (sortBy === 'price-asc') {
       return [...list].sort(
@@ -549,7 +491,7 @@ export function StorePage() {
       );
     }
     return list;
-  }, [activeFilter, query, sortBy]);
+  }, [activeFilter, query, sortBy, wishlist]);
 
   const cartQtyTotal = useMemo(
     () => (currentCustomer ? cart.reduce((sum, item) => sum + item.qty, 0) : 0),
@@ -802,9 +744,9 @@ export function StorePage() {
   function scrollToElement(target) {
     if (!target) return;
     const headerHeight =
-      headerRef.current?.getBoundingClientRect().height || 140;
+      headerRef.current?.getBoundingClientRect().height || 160;
     const top =
-      target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+      target.getBoundingClientRect().top + window.scrollY - headerHeight - 20;
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
@@ -851,25 +793,45 @@ export function StorePage() {
     setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
   }
 
+  const selectedCheckoutItems = useMemo(
+    () =>
+      selectedItems
+        .map((item) => {
+          const product = STORE_PRODUCTS[item.index];
+          if (!product) return null;
+          return {
+            index: item.index,
+            name: product.name,
+            qty: Number(item.qty || 1),
+            price: priceNumber(product),
+          };
+        })
+        .filter(Boolean),
+    [selectedItems]
+  );
+
   function handleCheckout() {
     if (!selectedItems.length) {
       showToast('Select an item to checkout.');
       return;
     }
-    const confirmed = window.confirm(
-      `CONFIRM DEMO ORDER\n\nItems: ${selectedQty}\nTotal: ₱${selectedTotal.toLocaleString('en-PH')}\n\nContinue?`
-    );
-    if (!confirmed) return;
+    closeCart();
+    setConfirmedOrder(null);
+    setIsCheckoutOpen(true);
+  }
 
+  function handleConfirmCheckout(checkoutDetails) {
     const order = createCustomerOrder({
-      customer: customerSession || getCurrentUser(),
-      items: selectedItems,
+      customer: currentCustomer || getCurrentUser(),
+      items: selectedCheckoutItems,
       total: selectedTotal,
+      checkoutDetails,
     });
 
     const willEmptyCart = selectedItems.length === cart.length;
     setCart((prev) => prev.filter((item) => !item.selected));
     if (willEmptyCart) closeCart();
+    setConfirmedOrder(order);
     showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
   }
 
@@ -978,7 +940,7 @@ export function StorePage() {
             <button type="submit">SEARCH</button>
           </form>
 
-          <div className="st-cart-wrap">
+          <div className={`st-cart-wrap${isCartOpen ? ' cart-open' : ''}`}>
             <button
               className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
               id="cartLink"
@@ -1093,9 +1055,6 @@ export function StorePage() {
           <a href="#products" onClick={(e) => scrollToSection(e, 'products')}>
             All Products
           </a>
-          <a href="#deals" onClick={(e) => scrollToSection(e, 'deals')}>
-            Promotions
-          </a>
           <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
             Contact Us
           </a>
@@ -1189,7 +1148,7 @@ export function StorePage() {
           </div>
         </section>
 
-        <div className="st-promo" id="deals">
+        <div className="st-promo">
           <div>
             <h2>Be prepared. Stay protected.</h2>
             <p>
@@ -1201,67 +1160,6 @@ export function StorePage() {
             EXPLORE NOW
           </button>
         </div>
-
-        <section className="st-deal-section flash" id="flashDeals">
-          <div className="st-deal-heading">
-            <div>
-              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Zap size={18} aria-hidden="true" /> FLASH DEALS
-              </h2>
-              <div className="st-deal-label">
-                Limited-time featured deals · Products refresh when the
-                countdown ends
-              </div>
-            </div>
-            <div className="st-deal-timer" id="flashCountdown">
-              {formatCountdown(flashCycle.endsAt - now)}
-            </div>
-          </div>
-          <div className="st-products" id="flashDealGrid">
-            {flashCycle.indexes
-              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
-              .map((idx) => (
-                <ProductCard
-                  key={`flash-${idx}`}
-                  product={STORE_PRODUCTS[idx]}
-                  index={idx}
-                  badge="FLASH DEAL"
-                  onAddToCart={addItemToCart}
-                  onViewProduct={handleOpenProduct}
-                />
-              ))}
-          </div>
-        </section>
-
-        <section className="st-deal-section daily" id="dailyPromotions">
-          <div className="st-deal-heading">
-            <div>
-              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Gift size={18} aria-hidden="true" /> PROMOTION PRODUCTS
-              </h2>
-              <div className="st-deal-label">
-                Daily promotional picks · Products refresh every 24 hours
-              </div>
-            </div>
-            <div className="st-deal-timer" id="promotionCountdown">
-              {formatCountdown(promoCycle.endsAt - now)}
-            </div>
-          </div>
-          <div className="st-products" id="promotionProductGrid">
-            {promoCycle.indexes
-              .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
-              .map((idx) => (
-                <ProductCard
-                  key={`promo-${idx}`}
-                  product={STORE_PRODUCTS[idx]}
-                  index={idx}
-                  badge="PROMOTION"
-                  onAddToCart={addItemToCart}
-                  onViewProduct={handleOpenProduct}
-                />
-              ))}
-          </div>
-        </section>
 
         <section className="st-section" id="products" ref={productsRef}>
           <div className="st-section-head">
@@ -1279,7 +1177,7 @@ export function StorePage() {
                 aria-pressed={activeFilter === filter}
                 onClick={() => setActiveFilter(filter)}
               >
-                {filter}
+                {filter === 'Wishlist' ? `Wishlist (${wishlist.size})` : filter}
               </button>
             ))}
             <select
@@ -1297,7 +1195,11 @@ export function StorePage() {
           <div className="st-products" id="productGrid">
             {filteredProducts.length === 0 ? (
               <div className="st-empty">
-                <div>No products found. Try another keyword or category.</div>
+                <div>
+                  {activeFilter === 'Wishlist'
+                    ? 'Your wishlist is empty. Click the heart icon on any product to save it here.'
+                    : 'No products found. Try another keyword or category.'}
+                </div>
                 <button
                   type="button"
                   className="st-empty-reset"
@@ -1651,6 +1553,56 @@ export function StorePage() {
                   );
                 })
               )}
+
+              {wishlist.size > 0 && (
+                <div className="st-cart-wishlist" aria-label="Saved in wishlist">
+                  <div className="st-cart-wishlist__head">
+                    <span>
+                      <Heart size={14} fill="currentColor" aria-hidden="true" />{' '}
+                      Saved in Wishlist ({wishlist.size})
+                    </span>
+                  </div>
+                  <div className="st-cart-wishlist__list">
+                    {[...wishlist]
+                      .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+                      .map((idx) => {
+                        const product = STORE_PRODUCTS[idx];
+                        return (
+                          <div key={`wish-${idx}`} className="st-cart-wishlist__item">
+                            <div className="st-cart-thumb">
+                              {product.image ? (
+                                <img src={product.image} alt={product.name} />
+                              ) : (
+                                <Package size={18} aria-hidden="true" />
+                              )}
+                            </div>
+                            <div className="st-cart-wishlist__info">
+                              <strong title={product.name}>{product.name}</strong>
+                              <span>{product.price}</span>
+                            </div>
+                            <div className="st-cart-wishlist__actions">
+                              <button
+                                type="button"
+                                className="st-cart-wishlist__add"
+                                onClick={() => addItemToCart(idx, null, 1)}
+                              >
+                                <Plus size={12} aria-hidden="true" /> Add
+                              </button>
+                              <button
+                                type="button"
+                                className="st-cart-wishlist__rm"
+                                aria-label={`Remove ${product.name} from wishlist`}
+                                onClick={() => handleToggleWishlist(idx)}
+                              >
+                                <X size={13} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="st-cart-footer">
@@ -1790,7 +1742,11 @@ export function StorePage() {
                       setSelectedProductIndex(null);
                     }}
                   >
-                    <Plus size={16} aria-hidden="true" /> Add to Cart
+                    <Plus size={16} aria-hidden="true" /> Add to Cart · ₱
+                    {(priceNumber(viewed) * modalQty).toLocaleString('en-PH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </button>
 
                   <button
@@ -1811,6 +1767,19 @@ export function StorePage() {
           </div>
         );
       })()}
+
+      <StoreCheckoutModal
+        isOpen={isCheckoutOpen}
+        customer={currentCustomer || getCurrentUser()}
+        items={selectedCheckoutItems}
+        total={selectedTotal}
+        confirmedOrder={confirmedOrder}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          setConfirmedOrder(null);
+        }}
+        onConfirmOrder={handleConfirmCheckout}
+      />
 
       {showBackToTop && (
         <button
