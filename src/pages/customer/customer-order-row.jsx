@@ -239,6 +239,14 @@ export function CustomerOrderRow({
               )}
             </button>
             {isPendingOrder && <span className="cp-new-badge">Active</span>}
+            {order.invoiceRef && (
+              <div className="cp-sub-note">
+                {order.invoiceRef}
+                {order.checkout?.paymentMethod
+                  ? ` • ${order.checkout.paymentMethod}`
+                  : ''}
+              </div>
+            )}
           </div>
         </td>
         <td>

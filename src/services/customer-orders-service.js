@@ -413,11 +413,48 @@ export async function fetchCustomerOrders(customer) {
   return listCustomerOrders(customer);
 }
 
+function addDaysIso(baseDate, days) {
+  const d = new Date(baseDate.getTime());
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function inferAccountingCategory(items = []) {
+  const joined = items.map((i) => String(i.name || '').toLowerCase()).join(' ');
+  if (joined.includes('suppression') || joined.includes('fm-200') || joined.includes('fm200')) {
+    return 'Fire Suppression';
+  }
+  if (
+    joined.includes('refill') ||
+    joined.includes('recharg') ||
+    joined.includes('hydrostatic') ||
+    joined.includes('service') ||
+    joined.includes('install')
+  ) {
+    return 'Refilling & Services';
+  }
+  return 'Fire Extinguishers';
+}
+
+function hasServiceItem(items = []) {
+  return items.some((i) => {
+    const name = String(i.name || '').toLowerCase();
+    return (
+      name.includes('refill') ||
+      name.includes('recharg') ||
+      name.includes('hydrostatic') ||
+      name.includes('service') ||
+      name.includes('install')
+    );
+  });
+}
+
 export function createCustomerOrder({
   customer,
   items,
   total,
   agreedPrice = null,
+  checkoutDetails = null,
 }) {
   const now = new Date();
   const orderDate = now.toISOString().slice(0, 10);
@@ -427,12 +464,22 @@ export function createCustomerOrder({
     'brand-new'
   );
   const refSuffix = String(Date.now()).slice(-6);
+  const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
+  const fulfillment = checkoutDetails?.fulfillment || 'Standard Delivery';
+  const paymentMethod = checkoutDetails?.paymentMethod || 'Cash on Delivery (COD)';
+  const isB2BTerms = paymentMethod === 'Company Terms (B2B)';
+  const dueDate = isB2BTerms ? addDaysIso(now, 30) : orderDate;
 
   const entry = {
     id: `ord-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
     referenceNo: `ORD-${now.getFullYear()}-${refSuffix}`,
+    invoiceRef,
     customerKey: resolveCustomerKey(customer),
-    customerName: customer?.name || customer?.username || 'Storefront Customer',
+    customerName:
+      checkoutDetails?.contactName?.trim() ||
+      customer?.name ||
+      customer?.username ||
+      'Storefront Customer',
     items: items.map((item) => ({
       name: item.name,
       qty: Number(item.qty || 1),
@@ -440,6 +487,16 @@ export function createCustomerOrder({
     })),
     total: Number(total || 0),
     agreedPrice: agreedPrice || null,
+    checkout: checkoutDetails
+      ? {
+          fulfillment,
+          deliveryAddress: checkoutDetails.deliveryAddress || '',
+          contactPhone: checkoutDetails.contactPhone || '',
+          contactEmail: checkoutDetails.contactEmail || customer?.email || '',
+          paymentMethod,
+          notes: checkoutDetails.notes || '',
+        }
+      : null,
     status: 'Order Placed',
     orderDate,
     warrantyUntil,
@@ -456,7 +513,11 @@ export function createCustomerOrder({
   const agreedSummary = entry.agreedPrice
     ? ` | Special Pricing (${entry.agreedPrice.mode || 'agreed-unit'}): Official ₱${Number(entry.agreedPrice.officialTotal || entry.agreedPrice.officialUnitPrice || 0).toFixed(2)} → ₱${Number(entry.total).toFixed(2)}${entry.agreedPrice.note ? ` (${entry.agreedPrice.note})` : ''}`
     : '';
+  const checkoutSummary = checkoutDetails
+    ? ` | ${fulfillment} • ${paymentMethod}${checkoutDetails.deliveryAddress ? ` • ${checkoutDetails.deliveryAddress}` : ''}${checkoutDetails.notes ? ` • Note: ${checkoutDetails.notes}` : ''}`
+    : '';
 
+  // 1. Sales (Inside Sales)
   createDepartmentRecord('sales', {
     division: 'Inside Sales',
     title: `Online Order — ${itemsSummary.slice(0, 90) || entry.referenceNo}`,
@@ -465,21 +526,95 @@ export function createCustomerOrder({
     amount: entry.total,
     status: 'Approved',
     recordDate: orderDate,
-    notes: `Auto-logged from Online Storefront / Customer Portal: ${itemsSummary}${agreedSummary}`,
+    notes: `Auto-logged from Online Storefront / Customer Portal (${invoiceRef}): ${itemsSummary}${agreedSummary}${checkoutSummary}`,
     metadata: {
       accountName: entry.customerName,
-      customerEmail: customer?.email || '',
+      customerEmail: entry.checkout?.contactEmail || customer?.email || '',
+      customerPhone: entry.checkout?.contactPhone || '',
       customerKey: entry.customerKey,
       dealStage: 'Closed Won',
       expectedCloseDate: orderDate,
       winProbability: 100,
       channel: 'Online Storefront',
       orderId: entry.id,
+      invoiceRef,
+      fulfillment,
+      paymentMethod,
       agreedPrice: entry.agreedPrice || null,
     },
   }).catch(() => {
     // Non-blocking sync to Sales
   });
+
+  // 2. Accounting AR (Accounts Receivable)
+  createDepartmentRecord('accounting', {
+    division: 'Accounts Receivable (AR)',
+    title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
+    category: inferAccountingCategory(entry.items),
+    referenceNo: invoiceRef,
+    amount: entry.total,
+    status: 'Pending Review',
+    recordDate: orderDate,
+    notes: `Auto-generated from ${entry.referenceNo} (${paymentMethod}, ${fulfillment}).`,
+    metadata: {
+      counterpartyName: entry.customerName,
+      dueDate,
+      paidAmount: 0,
+      orderRef: entry.referenceNo,
+      paymentMethod,
+      fulfillment,
+      customerKey: entry.customerKey,
+    },
+  }).catch(() => {
+    // Non-blocking sync to Accounting AR
+  });
+
+  // 3. After-Sales (if order includes refilling/service/installation)
+  if (hasServiceItem(entry.items)) {
+    const slaDue = addDaysIso(now, 3);
+    createDepartmentRecord('after-sales', {
+      division: 'Repairs & Maintenance',
+      title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
+      category: 'Refilling & Recharging',
+      referenceNo: `SRV-${now.getFullYear()}-${refSuffix}`,
+      amount: entry.total,
+      status: 'Open',
+      recordDate: orderDate,
+      notes: `Auto-created from Storefront order ${entry.referenceNo} (${fulfillment}).`,
+      metadata: {
+        customerName: entry.customerName,
+        orderRef: entry.referenceNo,
+        priority: 'Medium',
+        slaDueDate: slaDue,
+        assignedTo: 'Service Dispatch',
+      },
+    }).catch(() => {
+      // Non-blocking sync to After-Sales
+    });
+  }
+
+  // 4. Credit & Collection (if B2B Terms selected)
+  if (isB2BTerms) {
+    createDepartmentRecord('credit-collection', {
+      division: 'Preventive & Pre-Due Follow-Up',
+      title: `${entry.customerName} — ${entry.referenceNo} (Net 30)`,
+      category: 'Current (0-30 Days)',
+      referenceNo: invoiceRef,
+      amount: entry.total,
+      status: 'Pending',
+      recordDate: orderDate,
+      notes: `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
+      metadata: {
+        customerName: entry.customerName,
+        orderRef: entry.referenceNo,
+        dueDate,
+        creditTerms: 'Net 30',
+        customerKey: entry.customerKey,
+      },
+    }).catch(() => {
+      // Non-blocking sync to Credit & Collection
+    });
+  }
 
   return entry;
 }

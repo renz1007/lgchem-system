@@ -31,6 +31,7 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import { StoreCheckoutModal } from './store-checkout-modal';
 import {
   computeWarrantyYears,
   createCustomerOrder,
@@ -336,6 +337,8 @@ export function StorePage() {
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCartClosing, setIsCartClosing] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
   const cartCloseTimerRef = useRef(null);
   const [selectedProductIndex, setSelectedProductIndex] = useState(null);
   const [modalQty, setModalQty] = useState(1);
@@ -502,6 +505,8 @@ export function StorePage() {
         closeCart();
         setAuthOpen(false);
         setSelectedProductIndex(null);
+        setIsCheckoutOpen(false);
+        setConfirmedOrder(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
@@ -511,14 +516,14 @@ export function StorePage() {
   // Lock background page scroll while viewing a product, cart, or auth modal
   useEffect(() => {
     const isModalOpen =
-      selectedProductIndex !== null || isCartOpen || authOpen;
+      selectedProductIndex !== null || isCartOpen || authOpen || isCheckoutOpen;
     if (!isModalOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [selectedProductIndex, isCartOpen, authOpen]);
+  }, [selectedProductIndex, isCartOpen, authOpen, isCheckoutOpen]);
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -851,25 +856,45 @@ export function StorePage() {
     setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
   }
 
+  const selectedCheckoutItems = useMemo(
+    () =>
+      selectedItems
+        .map((item) => {
+          const product = STORE_PRODUCTS[item.index];
+          if (!product) return null;
+          return {
+            index: item.index,
+            name: product.name,
+            qty: Number(item.qty || 1),
+            price: priceNumber(product),
+          };
+        })
+        .filter(Boolean),
+    [selectedItems]
+  );
+
   function handleCheckout() {
     if (!selectedItems.length) {
       showToast('Select an item to checkout.');
       return;
     }
-    const confirmed = window.confirm(
-      `CONFIRM DEMO ORDER\n\nItems: ${selectedQty}\nTotal: ₱${selectedTotal.toLocaleString('en-PH')}\n\nContinue?`
-    );
-    if (!confirmed) return;
+    closeCart();
+    setConfirmedOrder(null);
+    setIsCheckoutOpen(true);
+  }
 
+  function handleConfirmCheckout(checkoutDetails) {
     const order = createCustomerOrder({
-      customer: customerSession || getCurrentUser(),
-      items: selectedItems,
+      customer: currentCustomer || getCurrentUser(),
+      items: selectedCheckoutItems,
       total: selectedTotal,
+      checkoutDetails,
     });
 
     const willEmptyCart = selectedItems.length === cart.length;
     setCart((prev) => prev.filter((item) => !item.selected));
     if (willEmptyCart) closeCart();
+    setConfirmedOrder(order);
     showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
   }
 
@@ -1811,6 +1836,19 @@ export function StorePage() {
           </div>
         );
       })()}
+
+      <StoreCheckoutModal
+        isOpen={isCheckoutOpen}
+        customer={currentCustomer || getCurrentUser()}
+        items={selectedCheckoutItems}
+        total={selectedTotal}
+        confirmedOrder={confirmedOrder}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          setConfirmedOrder(null);
+        }}
+        onConfirmOrder={handleConfirmCheckout}
+      />
 
       {showBackToTop && (
         <button
