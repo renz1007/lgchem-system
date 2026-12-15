@@ -378,7 +378,7 @@ export async function exportOfficialQuotationPdf(
     const stampY = afterTableY + 10;
     const stampW = 58;
     const stampH = 20;
-    const stampLabel = meta.servedVia === 'Viber' ? 'VIBER' : 'EMAILED';
+    const stampLabel = 'SERVED';
     const stampDate = formatStampDate(meta.servedAt || rec.recordDate);
 
     doc.setDrawColor(29, 78, 216);
