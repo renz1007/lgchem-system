@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Flame,
   FlameKindling,
+  HardHat,
   Heart,
   Mail,
   Moon,
@@ -40,6 +41,7 @@ import '@/styles/pages/store.css';
 const CATEGORIES = [
   { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
   { key: 'Suppression', Icon: FlameKindling, label: 'Fire Suppression' },
+  { key: 'Safety & PPE', Icon: HardHat, label: 'Safety & PPE' },
   { key: 'Services', Icon: Wrench, label: 'Refilling & Services' },
 ];
 
@@ -47,6 +49,7 @@ const FILTERS = [
   'All',
   'Extinguishers',
   'Suppression',
+  'Safety & PPE',
   'Services',
   'Wishlist',
 ];
@@ -62,6 +65,7 @@ function productMatchesFilter(product, filter) {
       /suppression|sprinkler/i.test(product.name)
     );
   }
+  if (filter === 'Safety & PPE') return /safety|ppe/i.test(product.cat);
   if (filter === 'Services') return /service|refill/i.test(product.cat);
   return product.cat === filter;
 }

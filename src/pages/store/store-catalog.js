@@ -23,6 +23,9 @@ export function normalizeStoreCategory(rawCategory) {
   if (!clean) return 'Extinguishers';
   if (/extinguisher/i.test(clean)) return 'Extinguishers';
   if (/suppression|sprinkler|hose|pump/i.test(clean)) return 'Suppression';
+  if (/safety|ppe|helmet|glove|boot|harness|respirator|blanket|scba/i.test(clean)) {
+    return 'Safety & PPE';
+  }
   if (/service|refill|recharg|mainten/i.test(clean)) return 'Services';
   return clean;
 }
