@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -24,10 +24,14 @@ import {
   getCurrentUser,
   recordAuthEvent,
 } from '@/utils/auth-session';
-import { listCustomerOrders } from '@/services/customer-orders-service';
+import {
+  hydrateCustomerOrdersSync,
+  listCustomerOrders,
+} from '@/services/customer-orders-service';
 import { formatPhp } from '@/pages/customer/customer-exports';
 import { CustomerOrderRow } from '@/pages/customer/customer-order-row';
 import { CustomerAccountSection } from '@/pages/customer/customer-account-section';
+import { CustomerQuotationsSection } from '@/pages/customer/customer-quotations-section';
 import { CustomerQuickOrderModal } from '@/pages/customer/customer-quick-order-modal';
 import '@/styles/pages/customer.css';
 
@@ -94,25 +98,52 @@ export function CustomerPage({ section = 'home' }) {
     });
   }
 
+  const refreshSyncedOrders = useCallback((targetCustomer) => {
+    const base = listCustomerOrders(targetCustomer);
+    setOrders(base);
+    hydrateCustomerOrdersSync(base)
+      .then((hydrated) => {
+        setOrders(hydrated);
+      })
+      .catch(() => {
+        // Keep base orders if sync read fails
+      });
+  }, []);
+
+  useEffect(() => {
+    refreshSyncedOrders(customer);
+  }, [customer, refreshSyncedOrders]);
+
   useEffect(() => {
     function handleStorageSync(event) {
       if (event.key === STORAGE_KEYS.STORE_CART) {
         setCartCount(readCartCount());
-      } else if (event.key === STORAGE_KEYS.CUSTOMER_ORDERS) {
-        setOrders(listCustomerOrders(readCustomer()));
+      } else if (
+        event.key === STORAGE_KEYS.CUSTOMER_ORDERS ||
+        event.key === STORAGE_KEYS.DEPARTMENT_RECORDS
+      ) {
+        refreshSyncedOrders(readCustomer());
       } else if (
         event.key === STORAGE_KEYS.CUSTOMER_SESSION ||
         event.key === STORAGE_KEYS.ACTIVE_SESSION
       ) {
         const nextCustomer = readCustomer();
         setCustomer(nextCustomer);
-        setOrders(listCustomerOrders(nextCustomer));
+        refreshSyncedOrders(nextCustomer);
       }
     }
 
+    function handleFocus() {
+      refreshSyncedOrders(readCustomer());
+    }
+
     window.addEventListener('storage', handleStorageSync);
-    return () => window.removeEventListener('storage', handleStorageSync);
-  }, []);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [refreshSyncedOrders]);
 
   function handleLogout() {
     const currentUser = getCurrentUser();
@@ -189,6 +220,7 @@ export function CustomerPage({ section = 'home' }) {
     setOrders((prev) =>
       prev.map((item) => (item.id === updated.id ? updated : item))
     );
+    refreshSyncedOrders(customer);
   }
 
   const totalSpent = useMemo(
@@ -196,7 +228,10 @@ export function CustomerPage({ section = 'home' }) {
     [orders]
   );
   const activeCount = useMemo(
-    () => orders.filter((o) => o.status !== 'Delivered').length,
+    () =>
+      orders.filter(
+        (o) => !['Delivered', 'Completed', 'Cancelled'].includes(o.status)
+      ).length,
     [orders]
   );
 
@@ -598,6 +633,11 @@ export function CustomerPage({ section = 'home' }) {
               </div>
             </section>
 
+            <CustomerQuotationsSection
+              customer={customer}
+              onNotify={showNotice}
+            />
+
             <section className="cp-card">
               <div className="cp-support-bar">
                 <span>
@@ -630,7 +670,10 @@ export function CustomerPage({ section = 'home' }) {
 
       <CustomerQuickOrderModal
         customer={customer}
-        onOrderCreated={(entry) => setOrders((prev) => [entry, ...prev])}
+        onOrderCreated={(entry) => {
+          setOrders((prev) => [entry, ...prev]);
+          refreshSyncedOrders(customer);
+        }}
         onNotify={showNotice}
       />
     </div>
