@@ -19,13 +19,32 @@ import {
   updateDepartmentRecord,
 } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
 import '@/styles/pages/credit-collection.css';
 
 export function CreditDashboardPage() {
   const [records, setRecords] = useState([]);
+  const [refreshTick, setRefreshTick] = useState(0);
   const portal = PORTALS['credit-collection'];
+
+  useEffect(() => {
+    function handleStorageChange(event) {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        setRefreshTick((tick) => tick + 1);
+      }
+    }
+    function handleWindowFocus() {
+      setRefreshTick((tick) => tick + 1);
+    }
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', handleWindowFocus);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +95,7 @@ export function CreditDashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshTick]);
 
   const metrics = useMemo(() => {
     const creditRecords = records.filter(

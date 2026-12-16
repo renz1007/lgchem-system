@@ -51,6 +51,7 @@ import {
   syncOverdueArInvoices,
 } from '@/services/credit-collection-sync';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/credit-collection.css';
 
@@ -183,6 +184,24 @@ export function CollectionStagesPage({ divisionTitle }) {
   const [status, setStatus] = useState(config.statuses[0]);
   const [notes, setNotes] = useState('');
   const [manualStageOverride, setManualStageOverride] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    function handleStorageChange(event) {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        setRefreshTick((tick) => tick + 1);
+      }
+    }
+    function handleWindowFocus() {
+      setRefreshTick((tick) => tick + 1);
+    }
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', handleWindowFocus);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, []);
 
   const seededDivisionsRef = useRef(new Set());
   const formPanelRef = useRef(null);
@@ -1123,7 +1142,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   return () => {
       active = false;
     };
-  }, [divisionTitle, config]);
+  }, [divisionTitle, config, refreshTick]);
 
   const kpis = useMemo(() => config.computeKpis(records), [config, records]);
 
@@ -1538,7 +1557,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   function handleStartEdit(rec) {
     setConfirmDeleteId(null);
     setEditingId(rec.id);
-    setClientName(rec.metadata?.clientName || '');
+    setClientName(rec.metadata?.clientName || rec.metadata?.customerName || '');
     setTitle(rec.title || '');
     setReferenceNo(rec.referenceNo || '');
     setAmount(rec.amount !== undefined ? String(rec.amount) : '');
@@ -1549,7 +1568,9 @@ export function CollectionStagesPage({ divisionTitle }) {
     );
     setCreditTerm(
       normalizeCollectionPaymentPlan(
-        rec.metadata?.creditTerm || config.creditTermOptions[0]
+        rec.metadata?.creditTerm ||
+          rec.metadata?.creditTerms ||
+          config.creditTermOptions[0]
       )
     );
     setDueDate(rec.metadata?.dueDate || '');
@@ -1584,6 +1605,10 @@ export function CollectionStagesPage({ divisionTitle }) {
           ? 'Overdue'
           : status;
 
+      const existingRecord = editingId
+        ? records.find((item) => item.id === editingId)
+        : null;
+
       const payload = {
         division: targetDivision,
         title: title.trim(),
@@ -1596,6 +1621,7 @@ export function CollectionStagesPage({ divisionTitle }) {
         recordDate: lastFollowUp || today,
         notes: notes.trim(),
         metadata: {
+          ...(existingRecord?.metadata || {}),
           clientName: clientName.trim(),
           creditLimit: limitNum,
           utilizedAmount: amountNum,
