@@ -29,6 +29,8 @@ import {
 } from '@/services/department-records-service';
 import { listProducts } from '@/services/products-service';
 import {
+  cancelApprovedSalesDeal,
+  formatCancellationNotice,
   formatHandoffNotice,
   handoffApprovedSalesDeal,
 } from '@/services/sales-handoff-service';
@@ -631,9 +633,16 @@ export function SalesDivisionPage({ divisionTitle }) {
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
       } else if (normalizedRecord.status === 'Cancelled') {
+        const cancelResult = await cancelApprovedSalesDeal(
+          normalizedRecord,
+          detail
+        );
         setSyncNotice({
-          tone: 'warning',
-          message: `${normalizedRecord.referenceNo || normalizedRecord.title} was marked Cancelled and excluded from active pipeline/revenue totals.`,
+          tone: cancelResult?.skippedPaidAr ? 'danger' : 'warning',
+          message: formatCancellationNotice(
+            normalizedRecord.referenceNo || normalizedRecord.title,
+            cancelResult
+          ),
         });
       }
     }
