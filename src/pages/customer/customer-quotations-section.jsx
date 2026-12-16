@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FileText, Mail, Phone } from 'lucide-react';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { listDepartmentRecords } from '@/services/department-records-service';
 import { exportOfficialQuotationPdf } from '@/utils/sales-quotation-pdf';
 import { formatPhp } from '@/pages/customer/customer-exports';
 
 function getQuoteTone(status) {
-  const s = String(status || '').toLowerCase();
+  const s = String(status || '').trim().toLowerCase();
   if (s === 'approved' || s === 'closed won') return 'success';
-  if (s === 'declined' || s === 'closed lost') return 'danger';
+  if (s === 'emailed') return 'info';
+  if (s === 'cancelled' || s === 'declined' || s === 'closed lost') {
+    return 'danger';
+  }
+  if (s === 'quoted') return 'warning';
   return 'warning';
 }
 
@@ -39,7 +44,7 @@ export function CustomerQuotationsSection({ customer, onNotify }) {
   const [quotes, setQuotes] = useState([]);
   const [downloadingId, setDownloadingId] = useState('');
 
-  useEffect(() => {
+  const loadQuotes = useCallback(() => {
     let active = true;
     listDepartmentRecords('sales')
       .then((records) => {
@@ -58,6 +63,24 @@ export function CustomerQuotationsSection({ customer, onNotify }) {
       active = false;
     };
   }, [customer]);
+
+  useEffect(() => {
+    const cancel = loadQuotes();
+
+    function handleStorageSync(event) {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        loadQuotes();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', loadQuotes);
+    return () => {
+      cancel();
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', loadQuotes);
+    };
+  }, [loadQuotes]);
 
   async function handleDownloadQuotePdf(quote) {
     setDownloadingId(quote.id);
