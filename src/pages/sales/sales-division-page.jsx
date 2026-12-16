@@ -494,7 +494,10 @@ export function SalesDivisionPage({ divisionTitle }) {
         normalizedMeta.clientLocation = clientLocation.trim();
       }
       if (clientMobile.trim()) normalizedMeta.clientMobile = clientMobile.trim();
-      if (clientEmail.trim()) normalizedMeta.clientEmail = clientEmail.trim();
+      if (clientEmail.trim()) {
+        normalizedMeta.clientEmail = clientEmail.trim();
+        normalizedMeta.customerEmail = clientEmail.trim();
+      }
       const disc = Math.max(0, Number(discount || 0));
       if (disc > 0) {
         normalizedMeta.discount = disc;
