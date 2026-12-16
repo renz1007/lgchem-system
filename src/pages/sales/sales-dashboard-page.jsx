@@ -15,6 +15,20 @@ function formatPhp(value) {
   }).format(Number(value || 0));
 }
 
+function normalizeSalesStatus(rawStatus, metadata) {
+  if (
+    rawStatus === 'Cancelled' ||
+    rawStatus === 'Declined' ||
+    rawStatus === 'Closed Lost' ||
+    metadata?.cancelledAt
+  ) {
+    return 'Cancelled';
+  }
+  if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
+  if (rawStatus === 'Emailed' || rawStatus === 'Served') return 'Emailed';
+  return 'Quoted';
+}
+
 export function SalesDashboardPage() {
   const [records, setRecords] = useState([]);
   const portal = PORTALS.sales;
@@ -34,31 +48,29 @@ export function SalesDashboardPage() {
   }, []);
 
   const metrics = useMemo(() => {
-    const openDeals = records.filter(
-      (r) => r.status !== 'Closed Won' && r.status !== 'Closed Lost'
+    const normalized = records.map((r) => ({
+      ...r,
+      normalizedStatus: normalizeSalesStatus(r.status, r.metadata),
+    }));
+    const activeDeals = normalized.filter(
+      (r) => r.normalizedStatus !== 'Cancelled'
     );
-    const wonDeals = records.filter((r) => r.status === 'Closed Won');
-    const lostDeals = records.filter((r) => r.status === 'Closed Lost');
+    const approvedDeals = activeDeals.filter(
+      (r) => r.normalizedStatus === 'Approved'
+    );
 
-    const pipelineValue = openDeals.reduce(
+    const pipelineValue = activeDeals.reduce(
       (sum, r) => sum + Number(r.amount || 0),
       0
     );
-    const weightedForecast = openDeals.reduce((sum, r) => {
-      const prob = Number(r.metadata?.winProbability ?? 50);
-      return sum + (Number(r.amount || 0) * Math.min(100, Math.max(0, prob))) / 100;
-    }, 0);
-    const closedWonTotal = wonDeals.reduce(
+    const approvedRevenue = approvedDeals.reduce(
       (sum, r) => sum + Number(r.amount || 0),
       0
     );
-    const closedCount = wonDeals.length + lostDeals.length;
-    const winRate =
-      closedCount > 0 ? Math.round((wonDeals.length / closedCount) * 100) : 0;
 
     const byDivision = new Map();
-    records.forEach((r) => {
-      const key = r.division || 'General';
+    activeDeals.forEach((r) => {
+      const key = 'Quotations & Sales Orders';
       const cur = byDivision.get(key) || { count: 0, total: 0 };
       cur.count += 1;
       cur.total += Number(r.amount || 0);
@@ -67,10 +79,9 @@ export function SalesDashboardPage() {
 
     return {
       pipelineValue,
-      weightedForecast,
-      closedWonTotal,
-      openCount: openDeals.length,
-      winRate,
+      approvedRevenue,
+      activeCount: activeDeals.length,
+      approvedCount: approvedDeals.length,
       byDivision,
     };
   }, [records]);
@@ -98,33 +109,23 @@ export function SalesDashboardPage() {
             </span>
           </div>
           <p className="po-subtitle">
-            Consolidated pipeline value, weighted forecast, and deal activity
-            across all 10 Sales sub-teams and channels.
+            Consolidated quotation and sales order activity across online and
+            offline channels.
           </p>
 
           <div className="po-kpi-grid">
-            <div className="po-kpi-card" data-tone="info">
-              <small>Active Pipeline</small>
-              <strong>{formatPhp(metrics.pipelineValue)}</strong>
-              <span className="po-kpi-meta">{metrics.openCount} open deals</span>
-            </div>
-            <div className="po-kpi-card" data-tone="warning">
-              <small>Weighted Forecast</small>
-              <strong>{formatPhp(metrics.weightedForecast)}</strong>
-              <span className="po-kpi-meta">Adjusted by win probability</span>
-            </div>
             <div className="po-kpi-card" data-tone="success">
-              <small>Closed Won Revenue</small>
-              <strong>{formatPhp(metrics.closedWonTotal)}</strong>
-            </div>
-            <div
-              className="po-kpi-card"
-              data-tone={metrics.winRate >= 50 ? 'success' : 'info'}
-            >
-              <small>Win Rate</small>
-              <strong>{metrics.winRate}%</strong>
+              <small>Approved Revenue</small>
+              <strong>{formatPhp(metrics.approvedRevenue)}</strong>
               <span className="po-kpi-meta">
-                {records.length} total pipeline records
+                {metrics.approvedCount} approved quotations
+              </span>
+            </div>
+            <div className="po-kpi-card" data-tone="info">
+              <small>Total Pipeline Value</small>
+              <strong>{formatPhp(metrics.pipelineValue)}</strong>
+              <span className="po-kpi-meta">
+                {metrics.activeCount} active records (excludes cancelled)
               </span>
             </div>
           </div>
