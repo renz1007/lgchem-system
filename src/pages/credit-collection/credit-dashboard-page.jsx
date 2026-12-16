@@ -12,6 +12,7 @@ import {
   computeUtilizationPercent,
   formatPhp,
   getUtilizationTone,
+  isInactiveCollectionRecord,
 } from '@/config/credit-collection-config';
 import {
   listDepartmentRecords,
@@ -96,24 +97,25 @@ export function CreditDashboardPage() {
     const utilPct = computeUtilizationPercent(totalLimit, totalUtilized);
 
     const openReceivables = collectionRecords
-      .filter((r) => r.status !== 'Collected')
+      .filter((r) => !isInactiveCollectionRecord(r))
       .reduce((sum, r) => sum + Number(r.amount || 0), 0);
     const collectedTotal = collectionRecords
       .filter((r) => r.status === 'Collected')
       .reduce((sum, r) => sum + Number(r.amount || 0), 0);
     const overdueAccounts = collectionRecords
       .filter((r) => {
-        if (r.status === 'Collected') return false;
+        if (isInactiveCollectionRecord(r)) return false;
         const dpd = computeDaysPastDue(r.metadata?.dueDate);
         return (dpd !== null && dpd > 0) || r.status === 'Overdue';
       })
       .map((r) => ({
         ...r,
         dpd: Math.max(0, computeDaysPastDue(r.metadata?.dueDate) ?? 0),
-        clientName: r.metadata?.clientName || r.title,
+        clientName:
+          r.metadata?.clientName || r.metadata?.customerName || r.title,
         stagePath:
           COLLECTION_STAGE_PATHS[r.division] ||
-          '/credit-collection/collection-stages/overdue-1-30',
+          '/credit-collection/collection-stages/soft-early-stage',
       }))
       .sort((a, b) => b.dpd - a.dpd || Number(b.amount || 0) - Number(a.amount || 0));
 
@@ -135,7 +137,10 @@ export function CreditDashboardPage() {
           r.metadata?.utilizedAmount ?? r.amount
         );
         if (pct > 85) cur.flagged += 1;
-      } else if (COLLECTION_STAGES_CONFIG[key] && r.status !== 'Collected') {
+      } else if (
+        COLLECTION_STAGES_CONFIG[key] &&
+        !isInactiveCollectionRecord(r)
+      ) {
         const dpd = computeDaysPastDue(r.metadata?.dueDate);
         if ((dpd !== null && dpd > 0) || r.status === 'Overdue') {
           cur.flagged += 1;

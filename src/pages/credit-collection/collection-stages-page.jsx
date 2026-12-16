@@ -36,6 +36,7 @@ import {
   getDpdBadge,
   getNextCollectionStage,
   getTargetCollectionStageForDpd,
+  isInactiveCollectionRecord,
   isSplitPaymentPlan,
   normalizeCollectionPaymentPlan,
 } from '@/config/credit-collection-config';
@@ -45,7 +46,10 @@ import {
   listDepartmentRecords,
   updateDepartmentRecord,
 } from '@/services/department-records-service';
-import { syncOverdueArInvoices } from '@/services/credit-collection-sync';
+import {
+  syncCollectionPaymentToAccountingAr,
+  syncOverdueArInvoices,
+} from '@/services/credit-collection-sync';
 import { isApiConfigured } from '@/services/api-client';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/credit-collection.css';
@@ -372,11 +376,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -571,11 +577,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -770,11 +778,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -886,7 +896,30 @@ export function CollectionStagesPage({ divisionTitle }) {
         }
 
         if (!active) return;
-        setRecords(remaining);
+
+        // Auto-sync open & reconciled/voided Accounting AR invoices on stage load
+        let mergedRecords = remaining;
+        try {
+          const arSync = await syncOverdueArInvoices(divisionTitle, remaining);
+          if (active && arSync) {
+            if (arSync.updatedRecords?.length > 0) {
+              const updatedMap = new Map(
+                arSync.updatedRecords.map((u) => [u.id, u])
+              );
+              mergedRecords = mergedRecords.map((item) =>
+                updatedMap.get(item.id) || item
+              );
+            }
+            if (arSync.createdRecords?.length > 0) {
+              mergedRecords = [...arSync.createdRecords, ...mergedRecords];
+            }
+          }
+        } catch {
+          // Non-blocking AR auto-sync on load
+        }
+
+        if (!active) return;
+        setRecords(mergedRecords);
         if (autoMovedCount > 0) {
           setSyncNotice({
             tone: 'info',
@@ -1047,11 +1080,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -1133,7 +1168,7 @@ export function CollectionStagesPage({ divisionTitle }) {
   const agedOutRecords = useMemo(() => {
     return records
       .filter((rec) => {
-        if (rec.status === 'Collected') return false;
+        if (isInactiveCollectionRecord(rec)) return false;
         if (rec.metadata?.manualStageOverride) return false;
         const dpd = computeDaysPastDue(rec.metadata?.dueDate);
         if (dpd === null) return false;
@@ -1153,14 +1188,14 @@ export function CollectionStagesPage({ divisionTitle }) {
   const overdueSummary = useMemo(() => {
     const list = records
       .filter((rec) => {
-        if (rec.status === 'Collected') return false;
-        if (rec.metadata?.manualStageOverride) return false;
+        if (isInactiveCollectionRecord(rec)) return false;
         const dpd = computeDaysPastDue(rec.metadata?.dueDate);
         return (dpd !== null && dpd > 0) || rec.status === 'Overdue';
       })
       .map((rec) => ({
         id: rec.id,
-        clientName: rec.metadata?.clientName || rec.title,
+        clientName:
+          rec.metadata?.clientName || rec.metadata?.customerName || rec.title,
         amount: Number(rec.amount || 0),
         dpd: Math.max(0, computeDaysPastDue(rec.metadata?.dueDate) ?? 0),
       }))
@@ -1206,15 +1241,17 @@ export function CollectionStagesPage({ divisionTitle }) {
 
       const matchesPaymentPlan =
         paymentPlanFilter === 'all' ||
-        normalizeCollectionPaymentPlan(rec.metadata?.creditTerm) ===
-          paymentPlanFilter;
+        normalizeCollectionPaymentPlan(
+          rec.metadata?.creditTerm || rec.metadata?.creditTerms
+        ) === paymentPlanFilter;
 
       const matchesChip =
         quickChip === 'all' ||
         (quickChip === 'overdue' &&
-          rec.status !== 'Collected' &&
+          !isInactiveCollectionRecord(rec) &&
           ((dpd !== null && dpd > 0) || rec.status === 'Overdue')) ||
         (quickChip === 'followup' &&
+          !isInactiveCollectionRecord(rec) &&
           (rec.status === 'Pending' || rec.status === 'Follow-Up Sent')) ||
         (quickChip === 'partial' && rec.status === 'Partial Paid') ||
         (quickChip === 'collected' && rec.status === 'Collected');
@@ -1402,11 +1439,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -1727,12 +1766,26 @@ export function CollectionStagesPage({ divisionTitle }) {
         setRecords((prev) =>
           prev.map((item) => (item.id === paymentRecord.id ? updated : item))
         );
+        const arSync = await syncCollectionPaymentToAccountingAr({
+          collectionRecord: paymentRecord,
+          appliedPayment: applied,
+          remainingBalance: remaining,
+          payDate,
+          methodLabel,
+        });
+        const clientLabel =
+          paymentRecord.metadata?.clientName ||
+          paymentRecord.metadata?.customerName ||
+          paymentRecord.title;
+        const arNote = arSync.synced
+          ? ` Synced to Accounting AR (${arSync.arRef}).`
+          : '';
         setSyncNotice({
           tone: 'success',
           message:
             remaining === 0
-              ? `Recorded ${formatPhp(applied)} for ${paymentRecord.metadata?.clientName || paymentRecord.title} — Account marked Collected.`
-              : `Recorded ${formatPhp(applied)} partial payment for ${paymentRecord.metadata?.clientName || paymentRecord.title} (Remaining: ${formatPhp(remaining)}).`,
+              ? `Recorded ${formatPhp(applied)} for ${clientLabel} — Account marked Collected.${arNote}`
+              : `Recorded ${formatPhp(applied)} partial payment for ${clientLabel} (Remaining: ${formatPhp(remaining)}).${arNote}`,
         });
       }
       setPaymentRecord(null);
@@ -1877,9 +1930,23 @@ export function CollectionStagesPage({ divisionTitle }) {
     setSyncNotice(null);
     try {
       const result = await syncOverdueArInvoices(divisionTitle, records);
-      if (result.createdRecords.length > 0) {
-        setRecords((prev) => [...result.createdRecords, ...prev]);
-      }
+      setRecords((prev) => {
+        let next = prev;
+        if (result.updatedRecords?.length > 0) {
+          const updatedMap = new Map(
+            result.updatedRecords.map((u) => [u.id, u])
+          );
+          next = next.map((item) => updatedMap.get(item.id) || item);
+        }
+        if (result.createdRecords?.length > 0) {
+          const existingIds = new Set(next.map((item) => item.id));
+          const fresh = result.createdRecords.filter(
+            (c) => !existingIds.has(c.id)
+          );
+          next = [...fresh, ...next];
+        }
+        return next;
+      });
       setSyncNotice({ tone: result.tone, message: result.message });
     } catch {
       setSyncNotice({
@@ -2113,11 +2180,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -2534,23 +2603,29 @@ export function CollectionStagesPage({ divisionTitle }) {
                   filtered.map((rec) => {
                     const dpdBadge = getDpdBadge(
                       rec.metadata?.dueDate,
-                      rec.status
+                      rec.status,
+                      rec.metadata
                     );
                     const dpdVal = computeDaysPastDue(rec.metadata?.dueDate);
                     const bucket =
                       rec.category || getAgingBucketFromDpd(dpdVal);
+                    const isVoidRow =
+                      rec.status === 'Void' ||
+                      Boolean(rec.metadata?.cancelledAt);
                     const isOverdueRow =
-                      rec.status !== 'Collected' &&
+                      !isInactiveCollectionRecord(rec) &&
                       ((dpdVal !== null && dpdVal > 0) ||
                         rec.status === 'Overdue');
                     const priority =
-                      rec.status === 'Collected'
-                        ? 'success'
-                        : isOverdueRow || dpdBadge.tone === 'danger'
-                          ? 'danger'
-                          : dpdBadge.tone === 'warning'
-                            ? 'warning'
-                            : undefined;
+                      isVoidRow
+                        ? undefined
+                        : rec.status === 'Collected'
+                          ? 'success'
+                          : isOverdueRow || dpdBadge.tone === 'danger'
+                            ? 'danger'
+                            : dpdBadge.tone === 'warning'
+                              ? 'warning'
+                              : undefined;
 
                     const liveAgingSummary = liveDpdPreview ? (
     <div className="cc-live-preview" role="status" aria-live="polite">
@@ -2695,11 +2770,13 @@ export function CollectionStagesPage({ divisionTitle }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
+            {config.statuses
+              .filter((st) => st !== 'Void')
+              .map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -2743,7 +2820,9 @@ export function CollectionStagesPage({ divisionTitle }) {
                         <td className="cc-num">{rec.referenceNo || '—'}</td>
                         <td>
                           <strong>
-                            {rec.metadata?.clientName || rec.title}
+                            {rec.metadata?.clientName ||
+                              rec.metadata?.customerName ||
+                              rec.title}
                           </strong>
                           <div className="cc-row-notes">{rec.title}</div>
                           {rec.notes && (
@@ -2766,7 +2845,8 @@ export function CollectionStagesPage({ divisionTitle }) {
                               <strong>Plan:</strong>{' '}
                               <span className="cc-plan-pill">
                                 {normalizeCollectionPaymentPlan(
-                                  rec.metadata?.creditTerm
+                                  rec.metadata?.creditTerm ||
+                                    rec.metadata?.creditTerms
                                 )}
                               </span>
                             </span>
@@ -2823,23 +2903,39 @@ export function CollectionStagesPage({ divisionTitle }) {
                         </td>
                         <td className="cc-num">{formatPhp(rec.amount)}</td>
                         <td>
-                          <select
-                            className="dept-status-select"
-                            data-tone={
-                              config.statusTones[rec.status] || 'neutral'
-                            }
-                            aria-label={`Status for ${rec.metadata?.clientName || rec.title}`}
-                            value={rec.status}
-                            onChange={(e) =>
-                              handleStatusChange(rec, e.target.value)
-                            }
-                          >
-                            {config.statuses.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                          {isVoidRow ? (
+                            <span
+                              className="dept-inline-pill"
+                              data-tone="neutral"
+                              title={
+                                rec.metadata?.cancelReason
+                                  ? `Voided: ${rec.metadata.cancelReason}`
+                                  : 'Voided via Sales cancellation or Accounting AR'
+                              }
+                            >
+                              Void
+                            </span>
+                          ) : (
+                            <select
+                              className="dept-status-select"
+                              data-tone={
+                                config.statusTones[rec.status] || 'neutral'
+                              }
+                              aria-label={`Status for ${rec.metadata?.clientName || rec.metadata?.customerName || rec.title}`}
+                              value={rec.status}
+                              onChange={(e) =>
+                                handleStatusChange(rec, e.target.value)
+                              }
+                            >
+                              {config.statuses
+                                .filter((st) => st !== 'Void')
+                                .map((st) => (
+                                  <option key={st} value={st}>
+                                    {st}
+                                  </option>
+                                ))}
+                            </select>
+                          )}
                         </td>
                         <td>
                           <div className="cc-action-group">
@@ -2862,7 +2958,7 @@ export function CollectionStagesPage({ divisionTitle }) {
                               </div>
                             ) : (
                               <>
-                                {rec.status !== 'Collected' &&
+                                {!isInactiveCollectionRecord(rec) &&
                                   Number(rec.amount || 0) > 0 && (
                                     <button
                                       type="button"
