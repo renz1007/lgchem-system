@@ -24,6 +24,8 @@ function syncCustomerOrderPayment(
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
 
     const arRef = String(arRecord.referenceNo || '').trim();
+    const strippedOrderRef = arRef.replace(/^INV-/i, '').trim();
+    const metaOrderRef = String(arRecord.metadata?.orderRef || '').trim();
     const sourceSalesRef = String(
       arRecord.metadata?.sourceSalesRef || ''
     ).trim();
@@ -37,6 +39,10 @@ function syncCustomerOrderPayment(
       if (!order || typeof order !== 'object') return order;
       const isMatch =
         (arRef && order.invoiceRef === arRef) ||
+        (metaOrderRef && order.referenceNo === metaOrderRef) ||
+        (strippedOrderRef &&
+          strippedOrderRef !== arRef &&
+          order.referenceNo === strippedOrderRef) ||
         (sourceSalesRef && order.referenceNo === sourceSalesRef) ||
         (sourceOrderId && order.id === sourceOrderId);
 
@@ -108,6 +114,8 @@ async function syncCreditCollectionPayment(
     const arRef = String(arRecord.referenceNo || '').trim();
     const upperArRef = arRef.toUpperCase();
     const syncRef = upperArRef ? `SYNC-AR-${upperArRef}` : '';
+    const metaOrderRef = String(arRecord.metadata?.orderRef || '').trim();
+    const strippedOrderRef = arRef.replace(/^INV-/i, '').trim();
     const sourceSalesRef = String(
       arRecord.metadata?.sourceSalesRef || ''
     ).trim();
@@ -117,8 +125,13 @@ async function syncCreditCollectionPayment(
         .trim()
         .toUpperCase();
       return (
+        (upperArRef && recRef === upperArRef) ||
         (syncRef && recRef === syncRef) ||
         (arRef && rec.metadata?.sourceArRef === arRef) ||
+        (metaOrderRef && rec.metadata?.orderRef === metaOrderRef) ||
+        (strippedOrderRef &&
+          strippedOrderRef !== arRef &&
+          rec.metadata?.orderRef === strippedOrderRef) ||
         (sourceSalesRef && rec.metadata?.sourceSalesRef === sourceSalesRef)
       );
     });

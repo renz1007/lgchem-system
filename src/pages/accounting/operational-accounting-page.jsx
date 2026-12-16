@@ -1261,6 +1261,10 @@ export function OperationalAccountingPage({ divisionTitle }) {
         referenceNo.trim() ||
         generateNextReferenceNo(config.referencePrefix, records);
 
+      const mergedMetadata = editingRecord?.metadata
+        ? { ...editingRecord.metadata, ...normalizedMeta }
+        : normalizedMeta;
+
       const payload = {
         division: divisionTitle,
         title: title.trim(),
@@ -1270,7 +1274,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
         status,
         recordDate,
         notes: notes.trim(),
-        metadata: normalizedMeta,
+        metadata: mergedMetadata,
       };
 
       if (editingId) {
