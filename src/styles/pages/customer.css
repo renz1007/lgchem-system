@@ -1019,10 +1019,63 @@ body.dark .cp-quick-popover__head strong {
 }
 
 .cp-quick-popover .cp-refill-estimate {
-  padding: 10px 14px;
-  font-size: 13.5px;
+  padding: 14px 16px;
   width: 100%;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1.5px solid rgba(210, 10, 46, 0.28);
+  background: linear-gradient(
+    135deg,
+    var(--color-surface-tint) 0%,
+    rgba(210, 10, 46, 0.05) 100%
+  );
+  border-radius: 12px;
+}
+
+.cp-refill-estimate__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cp-refill-estimate__label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary-dark);
+}
+
+.cp-refill-estimate__sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.cp-refill-estimate__amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: right;
+}
+
+.cp-refill-estimate__amount strong {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--color-primary);
+}
+
+body.dark .cp-quick-popover .cp-refill-estimate {
+  border-color: rgba(255, 143, 163, 0.35);
+  background: rgba(210, 10, 46, 0.12);
+}
+
+body.dark .cp-refill-estimate__label,
+body.dark .cp-refill-estimate__amount strong {
+  color: #ff8fa3;
 }
 
 .cp-quick-popover__row {
