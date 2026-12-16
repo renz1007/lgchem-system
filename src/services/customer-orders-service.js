@@ -107,7 +107,13 @@ const SEED_ORDERS = [
     orderDate: new Date(Date.now() - 86400000 * 2).toISOString().slice(0, 10),
     warrantyUntil: addYearsIso(new Date(Date.now() - 86400000 * 2), 5),
     warrantyLabel: '5y (Brand New)',
-    serviceRequest: null,
+    serviceRequest: {
+      ticketId: 'WRN-202601',
+      type: 'Warranty Claim',
+      division: 'Warranties, Returns & Replacements',
+      status: 'Verifying Coverage',
+      requestedAt: daysAgoIso(1),
+    },
   },
   {
     id: 'ord-seed-3',
@@ -130,7 +136,7 @@ const SEED_ORDERS = [
     serviceRequest: {
       ticketId: 'INS-202631',
       type: 'Installation & Setup',
-      division: 'Installation & Upgrades',
+      division: 'Installation & Training',
       status: 'Open',
       requestedAt: daysAgoIso(19),
     },
@@ -216,7 +222,7 @@ const SEED_ORDERS = [
     serviceRequest: {
       ticketId: 'ONB-202618',
       type: 'Onboarding & Training',
-      division: 'Onboarding & Training',
+      division: 'Installation & Training',
       status: 'Resolved',
       requestedAt: daysAgoIso(70),
     },
@@ -281,20 +287,125 @@ const SEED_ORDERS = [
     warrantyLabel: '2y (Brand New)',
     serviceRequest: null,
   },
+  {
+    id: 'ord-seed-11',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1101',
+    invoiceRef: 'INV-ORD-2026-1101',
+    customerKey: 'northport',
+    customerName: 'Northport Logistics Corp.',
+    items: [
+      {
+        name: '10.0 lbs Dry Chemical (Mono Ammonium Phosphate)',
+        qty: 10,
+        price: 2450,
+      },
+    ],
+    total: 24500,
+    checkout: {
+      fulfillment: 'Standard Delivery',
+      deliveryAddress: 'Northport Pier 4, Tondo, Manila',
+      contactPhone: '0917 555 0101',
+      contactEmail: 'procurement@northport.ph',
+      paymentMethod: '50/50 2-Gives',
+      notes: '10-unit warehouse fire extinguisher rollout',
+    },
+    paymentStatus: 'Unpaid',
+    status: 'Processing',
+    orderDate: daysAgoIso(2),
+    warrantyUntil: daysAgoWarrantyIso(2, 2),
+    warrantyLabel: '2y (Brand New)',
+    serviceRequest: null,
+  },
+  {
+    id: 'ord-seed-12',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'RFL-2026-1102',
+    invoiceRef: 'INV-RFL-2026-1102',
+    customerKey: 'pacific',
+    customerName: 'Pacific Cold Storage Inc.',
+    items: [
+      {
+        name: '10.0 lbs HCFC-123 (Dichlorotrifluoroethane) (Refilling)',
+        qty: 6,
+        price: 5500,
+      },
+    ],
+    total: 33000,
+    checkout: {
+      fulfillment: 'Pickup & Delivery',
+      deliveryAddress: 'Bicutan Cold Hub, Taguig City',
+      contactPhone: '0917 555 0202',
+      contactEmail: 'facilities@pacificcold.ph',
+      paymentMethod: 'Net 30',
+      notes: 'Annual clean-agent cylinder refilling',
+    },
+    paymentStatus: 'Unpaid',
+    status: 'Service Requested',
+    orderDate: daysAgoIso(3),
+    warrantyUntil: daysAgoWarrantyIso(3, 2),
+    warrantyLabel: '2y (Refilled)',
+    serviceRequest: {
+      ticketId: 'RPL-202611',
+      type: 'Refilling & Recharging',
+      division: 'Refilling, Repairs & Maintenance',
+      status: 'In Refilling / Repair',
+      requestedAt: daysAgoIso(3),
+    },
+  },
+  {
+    id: 'ord-seed-13',
+    seedVersion: SEED_VERSION,
+    referenceNo: 'ORD-2026-1103',
+    invoiceRef: 'INV-ORD-2026-1103',
+    customerKey: 'alabangdata',
+    customerName: 'Alabang Data Systems',
+    items: [
+      {
+        name: '10.0 lbs HFC-236fa (Hexafluoropropane)',
+        qty: 4,
+        price: 5500,
+      },
+    ],
+    total: 22000,
+    checkout: {
+      fulfillment: 'Standard Delivery',
+      deliveryAddress: 'Filinvest Corporate City, Alabang, Muntinlupa',
+      contactPhone: '0917 555 0303',
+      contactEmail: 'ops@alabangdata.ph',
+      paymentMethod: 'Bank Transfer / GCash',
+      notes: 'Server room clean-agent fire extinguishers + wall mounting',
+    },
+    paymentStatus: 'Paid',
+    status: 'Delivered',
+    orderDate: daysAgoIso(8),
+    warrantyUntil: daysAgoWarrantyIso(8, 5),
+    warrantyLabel: '5y (Brand New)',
+    serviceRequest: {
+      ticketId: 'INST-202613',
+      type: 'Installation & Setup',
+      division: 'Installation & Training',
+      status: 'Completed',
+      requestedAt: daysAgoIso(7),
+    },
+  },
 ];
 
-const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v10';
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v14';
 
 async function syncSeedOrdersToDepartments(seedList) {
   if (isApiConfigured()) return;
   try {
     const validIds = new Set(seedList.map((o) => o.id));
-    const [salesRecords, arRecords] = await Promise.all([
-      listDepartmentRecords('sales').catch(() => []),
-      listDepartmentRecords('accounting', 'Accounts Receivable (AR)').catch(
-        () => []
-      ),
-    ]);
+    const [salesRecords, arRecords, afterSalesRecords, creditRecords] =
+      await Promise.all([
+        listDepartmentRecords('sales').catch(() => []),
+        listDepartmentRecords('accounting', 'Accounts Receivable (AR)').catch(
+          () => []
+        ),
+        listDepartmentRecords('after-sales').catch(() => []),
+        listDepartmentRecords('credit-collection').catch(() => []),
+      ]);
 
     const staleSales = (salesRecords || []).filter(
       (r) =>
@@ -308,6 +419,38 @@ async function syncSeedOrdersToDepartments(seedList) {
       );
     }
 
+    // Remove orphaned / legacy disconnected After-Sales seed tickets so After-Sales traces 1:1 to Customer/Sales
+    const validTicketRefs = new Set(
+      seedList.map((o) => o.serviceRequest?.ticketId).filter(Boolean)
+    );
+    const legacyOrphanAfterSalesRefs = new Set([
+      'SRV-2026-019',
+      'HD-202601',
+      'HD-202602',
+      'FUP-202601',
+      'RPL-202601',
+      'RPL-202602',
+      'INST-202601',
+      'INST-202602',
+      'TRN-202601',
+      'RMA-202601',
+      'RMA-202602',
+    ]);
+    const orphanedAfterSales = (afterSalesRecords || []).filter(
+      (r) =>
+        r.id === 'seed-after-1' ||
+        (legacyOrphanAfterSalesRefs.has(r.referenceNo) &&
+          !validTicketRefs.has(r.referenceNo))
+    );
+    if (orphanedAfterSales.length > 0) {
+      await Promise.all(
+        orphanedAfterSales.map((r) => deleteDepartmentRecord('after-sales', r.id))
+      );
+    }
+    const activeAfterSales = (afterSalesRecords || []).filter(
+      (r) => !orphanedAfterSales.some((o) => o.id === r.id)
+    );
+
     const activeSales = (salesRecords || []).filter(
       (r) => !staleSales.some((s) => s.id === r.id)
     );
@@ -316,8 +459,14 @@ async function syncSeedOrdersToDepartments(seedList) {
       const itemsSummary = (order.items || [])
         .map((i) => `${i.qty}× ${i.name}`)
         .join(', ');
-      const invRef = `INV-${order.referenceNo}`;
+      const invRef = order.invoiceRef || `INV-${order.referenceNo}`;
       const isDelivered = order.status === 'Delivered';
+      const paymentMethod = order.checkout?.paymentMethod || 'COD';
+      const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+      const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
+      const dueDate = isB2BTerms
+        ? addDaysIso(new Date(order.orderDate), 30)
+        : order.orderDate;
 
       const existsInSales = activeSales.some(
         (r) =>
@@ -336,6 +485,7 @@ async function syncSeedOrdersToDepartments(seedList) {
           notes: `Predefined Online Storefront order (${invRef}): ${itemsSummary}`,
           metadata: {
             accountName: order.customerName || 'LGChem Demo Customer',
+            customerEmail: order.checkout?.contactEmail || '',
             customerKey: order.customerKey || 'customer',
             dealStage: 'Closed Won',
             expectedCloseDate: order.orderDate,
@@ -343,8 +493,12 @@ async function syncSeedOrdersToDepartments(seedList) {
             channel: 'Online Storefront',
             orderId: order.id,
             invoiceRef: invRef,
-            paymentMethod: 'COD',
-            paymentTerms: 'COD',
+            paymentMethod,
+            paymentTerms: isTwoGives
+              ? '50/50 2-Gives'
+              : isB2BTerms
+                ? 'Net 30'
+                : paymentMethod,
           },
         });
       }
@@ -363,17 +517,131 @@ async function syncSeedOrdersToDepartments(seedList) {
           amount: Number(order.total || 0),
           status: isDelivered ? 'Reconciled' : 'Pending Review',
           recordDate: order.orderDate,
-          notes: `Predefined Online Storefront order ${order.referenceNo}.`,
+          notes: `Predefined Online Storefront order ${order.referenceNo} (${paymentMethod}).`,
           metadata: {
             counterpartyName: order.customerName || 'LGChem Demo Customer',
-            dueDate: order.orderDate,
+            dueDate,
             paidAmount: isDelivered ? Number(order.total || 0) : 0,
             orderRef: order.referenceNo,
-            paymentMethod: 'COD',
+            paymentMethod,
             customerKey: order.customerKey || 'customer',
           },
         });
       }
+
+      if (order.serviceRequest?.ticketId) {
+        const ticketRef = order.serviceRequest.ticketId;
+        const existsInAfterSales = activeAfterSales.some(
+          (r) =>
+            r.referenceNo === ticketRef ||
+            r.metadata?.orderRef === order.referenceNo
+        );
+        if (!existsInAfterSales) {
+          await createDepartmentRecord('after-sales', {
+            division:
+              order.serviceRequest.division || 'Help Desk & Inquiries',
+            title: `${order.customerName || 'LGChem Demo Customer'} — ${order.serviceRequest.type} (${order.referenceNo})`,
+            category: order.serviceRequest.type || 'Refilling & Recharging',
+            referenceNo: ticketRef,
+            amount: Number(order.total || 0),
+            status: order.serviceRequest.status || 'Open',
+            recordDate: order.serviceRequest.requestedAt || order.orderDate,
+            notes: `Predefined service ticket linked to ${order.referenceNo}.`,
+            metadata: {
+              customerName: order.customerName || 'LGChem Demo Customer',
+              orderRef: order.referenceNo,
+              priority: 'High',
+              slaDueDate: addDaysIso(new Date(order.orderDate), 3),
+              assignedTech: 'Service Dispatch',
+            },
+          });
+        }
+      }
+
+      if (isB2BTerms) {
+        const existsInCredit = (creditRecords || []).some(
+          (r) =>
+            r.referenceNo === invRef ||
+            r.metadata?.orderRef === order.referenceNo
+        );
+        if (!existsInCredit) {
+          const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
+          await createDepartmentRecord('credit-collection', {
+            division: 'Preventive & Pre-Due Follow-Up',
+            title: `${order.customerName || 'LGChem Demo Customer'} — ${order.referenceNo} (${termsLabel})`,
+            category: 'Current (0-30 Days)',
+            referenceNo: invRef,
+            amount: Number(order.total || 0),
+            status: 'Pending',
+            recordDate: order.orderDate,
+            notes: `${termsLabel} order ${order.referenceNo}. Due on ${dueDate}.`,
+            metadata: {
+              customerName: order.customerName || 'LGChem Demo Customer',
+              orderRef: order.referenceNo,
+              dueDate,
+              creditTerms: isTwoGives
+                ? '50% DP, 50% Upon Delivery'
+                : 'Net 30',
+              customerKey: order.customerKey || 'customer',
+            },
+          });
+        }
+      }
+    }
+
+    // Seed a predefined Sales quotation linked to the demo customer so My Quotations is populated
+    const seedQuoteRef = 'Q-2026-1001';
+    const hasSeedQuote = activeSales.some(
+      (r) => r.referenceNo === seedQuoteRef
+    );
+    if (!hasSeedQuote) {
+      const quoteDate = daysAgoIso(3);
+      await createDepartmentRecord('sales', {
+        division: 'Quotations & Sales Orders',
+        title: 'Warehouse Fire Extinguisher & Refilling Package',
+        category: 'Quotation',
+        referenceNo: seedQuoteRef,
+        amount: 27700,
+        status: 'Emailed',
+        recordDate: quoteDate,
+        notes: 'Formal quotation emailed to LGChem Demo Customer; awaiting PO.',
+        metadata: {
+          accountName: 'LGChem Demo Customer',
+          customerKey: 'customer',
+          customerEmail: 'customer@lgchem.com.ph',
+          attnPerson: 'Procurement & Safety Officer',
+          clientLocation: 'Alabang Corporate Center, Muntinlupa City',
+          clientMobile: '0917 133 3207',
+          dealStage: 'Proposal / Quote',
+          expectedCloseDate: addDaysIso(new Date(), 14),
+          winProbability: 75,
+          channel: 'Direct / Enterprise',
+          paymentTerms: '50/50 2-Gives',
+          lineItems: [
+            {
+              description: '10.0 lbs Dry Chemical (Mono Ammonium Phosphate) — Brand New',
+              qty: 6,
+              unit: 'units',
+              unitPrice: 2450,
+              lineTotal: 14700,
+            },
+            {
+              description: '10.0 lbs HFC-236fa (Hexafluoropropane) — Refilling & Recharging',
+              qty: 2,
+              unit: 'units',
+              unitPrice: 5500,
+              lineTotal: 11000,
+            },
+            {
+              description: 'On-Site Wall Bracket Mounting & BFP Tagging',
+              qty: 1,
+              unit: 'lot',
+              unitPrice: 2000,
+              lineTotal: 2000,
+            },
+          ],
+        },
+      });
     }
   } catch {
     // Non-blocking seed sync
@@ -667,7 +935,7 @@ export function createCustomerOrder({
   if (hasServiceItem(entry.items)) {
     const slaDue = addDaysIso(now, 3);
     createDepartmentRecord('after-sales', {
-      division: 'Repairs & Maintenance',
+      division: 'Refilling, Repairs & Maintenance',
       title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
       category: 'Refilling & Recharging',
       referenceNo: `SRV-${now.getFullYear()}-${refSuffix}`,
@@ -780,11 +1048,11 @@ export async function requestOrderService({
   writeOrders(next);
 
   const divisionMap = {
-    'Installation & Setup': 'Installation & Upgrades',
-    'Onboarding & Training': 'Onboarding & Training',
-    'Refilling & Recharging': 'Repairs & Maintenance',
-    'Warranty Claim': 'Warranties & Replacements',
-    'Return / Exchange': 'Returns & Exchanges',
+    'Installation & Setup': 'Installation & Training',
+    'Onboarding & Training': 'Installation & Training',
+    'Refilling & Recharging': 'Refilling, Repairs & Maintenance',
+    'Warranty Claim': 'Warranties, Returns & Replacements',
+    'Return / Exchange': 'Warranties, Returns & Replacements',
   };
 
   const slaDate = new Date();
@@ -800,7 +1068,7 @@ export async function requestOrderService({
   };
 
   await createDepartmentRecord('after-sales', {
-    division: divisionMap[serviceType] || 'Help Desk & Omnichannel Support',
+    division: divisionMap[serviceType] || 'Help Desk & Inquiries',
     title: `${order.customerName} — ${serviceType} (${order.referenceNo})`,
     category: serviceType,
     referenceNo: `AS-${order.referenceNo}`,
@@ -855,7 +1123,7 @@ export async function requestOrderFollowUp({
   writeOrders(next);
 
   await createDepartmentRecord('after-sales', {
-    division: 'Help Desk & Omnichannel Support',
+    division: 'Help Desk & Inquiries',
     title: `${order.customerName} — ${inquiryType} (${order.referenceNo})`,
     category: 'Order Status Follow-Up',
     referenceNo: `HD-${order.referenceNo}`,
@@ -948,7 +1216,7 @@ export async function createStandaloneRefillTicket({
   const slaDueDate = slaDate.toISOString().slice(0, 10);
 
   await createDepartmentRecord('after-sales', {
-    division: 'Repairs & Maintenance',
+    division: 'Refilling, Repairs & Maintenance',
     title: `${customerName} — Refilling & Recharging (${referenceNo})`,
     category: 'Refilling & Recharging',
     referenceNo: `RPL-${refSuffix}`,
@@ -1174,8 +1442,8 @@ export async function cancelCustomerOrder({ order, reason }) {
 
   await createDepartmentRecord('after-sales', {
     division: isRefill
-      ? 'Repairs & Maintenance'
-      : 'Help Desk & Omnichannel Support',
+      ? 'Refilling, Repairs & Maintenance'
+      : 'Help Desk & Inquiries',
     title: `${order.customerName || 'Storefront Customer'} — Cancelled ${isRefill ? 'Refill' : 'Order'} (${order.referenceNo})`,
     category: isRefill ? 'Refill Cancellation' : 'Order Cancellation',
     referenceNo: `CXL-${order.referenceNo}`,
