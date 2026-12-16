@@ -283,7 +283,102 @@ const SEED_ORDERS = [
   },
 ];
 
-const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v9';
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v10';
+
+async function syncSeedOrdersToDepartments(seedList) {
+  if (isApiConfigured()) return;
+  try {
+    const validIds = new Set(seedList.map((o) => o.id));
+    const [salesRecords, arRecords] = await Promise.all([
+      listDepartmentRecords('sales').catch(() => []),
+      listDepartmentRecords('accounting', 'Accounts Receivable (AR)').catch(
+        () => []
+      ),
+    ]);
+
+    const staleSales = (salesRecords || []).filter(
+      (r) =>
+        r.metadata?.channel === 'Online Storefront' &&
+        r.metadata?.orderId &&
+        !validIds.has(r.metadata.orderId)
+    );
+    if (staleSales.length > 0) {
+      await Promise.all(
+        staleSales.map((r) => deleteDepartmentRecord('sales', r.id))
+      );
+    }
+
+    const activeSales = (salesRecords || []).filter(
+      (r) => !staleSales.some((s) => s.id === r.id)
+    );
+
+    for (const order of seedList) {
+      const itemsSummary = (order.items || [])
+        .map((i) => `${i.qty}× ${i.name}`)
+        .join(', ');
+      const invRef = `INV-${order.referenceNo}`;
+      const isDelivered = order.status === 'Delivered';
+
+      const existsInSales = activeSales.some(
+        (r) =>
+          r.referenceNo === order.referenceNo ||
+          r.metadata?.orderId === order.id
+      );
+      if (!existsInSales) {
+        await createDepartmentRecord('sales', {
+          division: 'Quotations & Sales Orders',
+          title: `Online Order — ${itemsSummary.slice(0, 90) || order.referenceNo}`,
+          category: 'Purchase Order',
+          referenceNo: order.referenceNo,
+          amount: Number(order.total || 0),
+          status: 'Approved',
+          recordDate: order.orderDate,
+          notes: `Predefined Online Storefront order (${invRef}): ${itemsSummary}`,
+          metadata: {
+            accountName: order.customerName || 'LGChem Demo Customer',
+            customerKey: order.customerKey || 'customer',
+            dealStage: 'Closed Won',
+            expectedCloseDate: order.orderDate,
+            winProbability: 100,
+            channel: 'Online Storefront',
+            orderId: order.id,
+            invoiceRef: invRef,
+            paymentMethod: 'COD',
+            paymentTerms: 'COD',
+          },
+        });
+      }
+
+      const existsInAr = (arRecords || []).some(
+        (r) =>
+          r.referenceNo === invRef ||
+          r.metadata?.orderRef === order.referenceNo
+      );
+      if (!existsInAr) {
+        await createDepartmentRecord('accounting', {
+          division: 'Accounts Receivable (AR)',
+          title: `${order.customerName || 'LGChem Demo Customer'} — ${itemsSummary.slice(0, 80) || order.referenceNo}`,
+          category: inferAccountingCategory(order.items || []),
+          referenceNo: invRef,
+          amount: Number(order.total || 0),
+          status: isDelivered ? 'Reconciled' : 'Pending Review',
+          recordDate: order.orderDate,
+          notes: `Predefined Online Storefront order ${order.referenceNo}.`,
+          metadata: {
+            counterpartyName: order.customerName || 'LGChem Demo Customer',
+            dueDate: order.orderDate,
+            paidAmount: isDelivered ? Number(order.total || 0) : 0,
+            orderRef: order.referenceNo,
+            paymentMethod: 'COD',
+            customerKey: order.customerKey || 'customer',
+          },
+        });
+      }
+    }
+  } catch {
+    // Non-blocking seed sync
+  }
+}
 
 export function resetCustomerOrdersToDefault() {
   try {
@@ -296,23 +391,7 @@ export function resetCustomerOrdersToDefault() {
     // Ignore storage errors
   }
 
-  // Prune stale Online Storefront test records in Sales that no longer exist in Customer Orders
-  const validIds = new Set(SEED_ORDERS.map((o) => o.id));
-  listDepartmentRecords('sales')
-    .then((salesRecords) => {
-      const stale = (salesRecords || []).filter(
-        (r) =>
-          r.metadata?.channel === 'Online Storefront' &&
-          r.metadata?.orderId &&
-          !validIds.has(r.metadata.orderId)
-      );
-      return Promise.all(
-        stale.map((r) => deleteDepartmentRecord('sales', r.id))
-      );
-    })
-    .catch(() => {
-      // Non-blocking cleanup
-    });
+  syncSeedOrdersToDepartments(SEED_ORDERS);
 
   return [...SEED_ORDERS];
 }
@@ -466,7 +545,7 @@ export function createCustomerOrder({
   const refSuffix = String(Date.now()).slice(-6);
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
   const fulfillment = checkoutDetails?.fulfillment || 'Standard Delivery';
-  const paymentMethod = checkoutDetails?.paymentMethod || 'Cash on Delivery (COD)';
+  const paymentMethod = checkoutDetails?.paymentMethod || 'COD';
   const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
   const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : orderDate;
@@ -805,7 +884,7 @@ export async function createStandaloneRefillTicket({
   total,
   notes,
   agreedPrice = null,
-  paymentMethod = 'Cash on Delivery (COD)',
+  paymentMethod = 'COD',
   fulfillment = 'Pickup & Delivery',
 }) {
   const now = new Date();
