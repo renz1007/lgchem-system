@@ -18,12 +18,17 @@ import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import {
   BUSINESS_CREDIT_CONFIG,
+  INSTALLMENT_MAX_DAYS,
   RISK_RATINGS,
   RISK_TONES,
+  computeTwoGivesSplit,
   computeUtilizationPercent,
   formatPhp,
+  getInstallmentMaxDueDate,
   getSuggestedRiskRating,
   getUtilizationTone,
+  isInstallmentTermDivision,
+  validateInstallmentMaxDays,
 } from '@/config/credit-collection-config';
 import {
   createDepartmentRecord,
@@ -237,247 +242,20 @@ export function BusinessCreditPage({ divisionTitle }) {
             Apply {livePreview.suggestedRisk}
           </button>
         )}
-      </div>
-    ) : null;
-
-  function renderFacilityFormFields() {
-    return (
-      <div className="dept-form-grid">
-        <div className="dept-field">
-          <label htmlFor="ccClientName">Client / Company Name *</label>
-          <input
-            ref={clientInputRef}
-            id="ccClientName"
-            type="text"
-            value={clientName}
-            onChange={(e) => setClientName(e.target.value)}
-            placeholder="e.g. Summit Industrial Park Corp."
-            required
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccTitle">{config.titleLabel} *</label>
-          <input
-            id="ccTitle"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={config.titlePlaceholder}
-            required
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccRef">Reference #</label>
-          <input
-            id="ccRef"
-            type="text"
-            value={referenceNo}
-            onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccTerm">Credit Term</label>
-          <select
-            id="ccTerm"
-            value={creditTerm}
-            onChange={(e) => setCreditTerm(e.target.value)}
-          >
-            {config.creditTermOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
-          <input
-            id="ccLimit"
-            type="number"
-            min="0"
-            step="0.01"
-            value={creditLimit}
-            onChange={(e) => setCreditLimit(e.target.value)}
-            placeholder="0.00"
-            aria-describedby="ccLimitHint"
-            required
-          />
-          <span id="ccLimitHint" className="cc-field-hint">
-            Amber warning triggers above 85%; red alert above 100%.
-          </span>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
-          <input
-            id="ccUtilized"
-            type="number"
-            min="0"
-            step="0.01"
-            value={utilizedAmount}
-            onChange={(e) => setUtilizedAmount(e.target.value)}
-            placeholder="0.00"
-            required
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccRisk">Risk Rating</label>
-          <select
-            id="ccRisk"
-            value={riskRating}
-            onChange={(e) => {
-              setRiskRating(e.target.value);
-              setRiskManuallySet(true);
-            }}
-            aria-describedby="ccRiskHint"
-          >
-            {RISK_RATINGS.map((rating) => (
-              <option key={rating} value={rating}>
-                {rating}
-              </option>
-            ))}
-          </select>
-          <span id="ccRiskHint" className="cc-field-hint">
-            Auto-suggested from utilization % (override anytime).
-          </span>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccStatus">Account Status</label>
-          <select
-            id="ccStatus"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccDueDate">Due / Maturity Date</label>
-          <input
-            id="ccDueDate"
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
-          <input
-            id="ccLastFollowUp"
-            type="date"
-            value={lastFollowUp}
-            onChange={(e) => setLastFollowUp(e.target.value)}
-          />
-        </div>
-
-        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-          <label htmlFor="ccNotes">Credit Analyst Notes</label>
-          <input
-            id="ccNotes"
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isFormOpen, editingId]);
-
-  useEffect(() => {
-    let active = true;
-    listDepartmentRecords('credit-collection', divisionTitle)
-      .then(async (data) => {
-        if (!active) return;
-        const list = (Array.isArray(data) ? data : []).filter(
-          (rec) => rec.division === divisionTitle
-        );
-
-        if (
-          list.length === 0 &&
-          !isApiConfigured() &&
-          config.seedRecords?.length &&
-          !seededDivisionsRef.current.has(divisionTitle)
-        ) {
-          seededDivisionsRef.current.add(divisionTitle);
-          const today = new Date().toISOString().slice(0, 10);
-          const created = [];
-          for (const seed of config.seedRecords) {
-            const entry = await createDepartmentRecord('credit-collection', {
-              ...seed,
-              division: divisionTitle,
-              recordDate: seed.recordDate || today,
-            });
-            created.push(entry);
-          }
-          if (active) setRecords(created);
-          return;
-        }
-        setRecords(list);
-      })
-      .catch(() => {
-        if (active) setRecords([]);
-      });
-
-    const liveAssessmentSummary =
-    creditLimit !== '' || utilizedAmount !== '' ? (
-      <div className="cc-live-preview" role="status" aria-live="polite">
-        <span>
-          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
-          <strong>{formatPhp(livePreview.limit)}</strong>
-        </span>
-        <span className="dept-inline-pill" data-tone={livePreview.tone}>
-          Utilization: {livePreview.utilPct.toFixed(1)}%
-          {livePreview.utilPct > 100
-            ? ' (Over Limit)'
-            : livePreview.utilPct > 85
-              ? ' (Near Limit)'
-              : ''}
-        </span>
-        <span
-          className="dept-inline-pill"
-          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
-        >
-          {livePreview.available < 0
-            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
-            : `Available: ${formatPhp(livePreview.available)}`}
-        </span>
-        <span
-          className="dept-inline-pill"
-          data-tone={livePreview.suggestedTone}
-        >
-          Suggested Risk: {livePreview.suggestedRisk}
-        </span>
-        {livePreview.hasUnderRatedRisk && (
-          <button
-            type="button"
-            className="cc-inline-action"
-            onClick={() => {
-              setRiskRating(livePreview.suggestedRisk);
-              setRiskManuallySet(false);
-            }}
-          >
-            Apply {livePreview.suggestedRisk}
-          </button>
+        {isInstallmentTerm && (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% Upon Order: {formatPhp(liveTwoGivesSplit.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% After Delivery: {formatPhp(liveTwoGivesSplit.afterDelivery)}
+            </span>
+            {!installmentDateCheck.valid && (
+              <span className="dept-inline-pill" data-tone="danger">
+                Exceeds {INSTALLMENT_MAX_DAYS}-Day Max ({installmentDateCheck.daysSpan}d)
+              </span>
+            )}
+          </div>
         )}
       </div>
     ) : null;
@@ -610,9 +388,290 @@ export function BusinessCreditPage({ divisionTitle }) {
           <input
             id="ccDueDate"
             type="date"
+            max={maxInstallmentDueDate}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby={isInstallmentTerm ? 'ccDueDateHint' : undefined}
           />
+          {isInstallmentTerm && (
+            <span
+              id="ccDueDateHint"
+              className={`cc-field-hint${!installmentDateCheck.valid ? ' cc-field-hint-danger' : ''}`}
+            >
+              {!installmentDateCheck.valid
+                ? `Exceeds ${INSTALLMENT_MAX_DAYS}-day max window (must be on or before ${installmentDateCheck.maxDate}).`
+                : `2-Gives 50/50 policy: max ${INSTALLMENT_MAX_DAYS} days (1 month) from review/order date (up to ${maxInstallmentDueDate}).`}
+            </span>
+          )}
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLastFollowUp">Last Credit Review</label>
+          <input
+            id="ccLastFollowUp"
+            type="date"
+            value={lastFollowUp}
+            onChange={(e) => setLastFollowUp(e.target.value)}
+          />
+        </div>
+
+        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+          <label htmlFor="ccNotes">Credit Analyst Notes</label>
+          <input
+            id="ccNotes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Collateral remarks, PDC schedule, or credit hold notes..."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFormOpen, editingId]);
+
+  useEffect(() => {
+    let active = true;
+    listDepartmentRecords('credit-collection', divisionTitle)
+      .then(async (data) => {
+        if (!active) return;
+        const list = (Array.isArray(data) ? data : []).filter(
+          (rec) => rec.division === divisionTitle
+        );
+
+        if (
+          list.length === 0 &&
+          !isApiConfigured() &&
+          config.seedRecords?.length &&
+          !seededDivisionsRef.current.has(divisionTitle)
+        ) {
+          seededDivisionsRef.current.add(divisionTitle);
+          const today = new Date().toISOString().slice(0, 10);
+          const created = [];
+          for (const seed of config.seedRecords) {
+            const entry = await createDepartmentRecord('credit-collection', {
+              ...seed,
+              division: divisionTitle,
+              recordDate: seed.recordDate || today,
+            });
+            created.push(entry);
+          }
+          if (active) setRecords(created);
+          return;
+        }
+        setRecords(list);
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+
+    const liveAssessmentSummary =
+    creditLimit !== '' || utilizedAmount !== '' ? (
+      <div className="cc-live-preview" role="status" aria-live="polite">
+        <span>
+          Live Assessment: <strong>{formatPhp(livePreview.utilized)}</strong> of{' '}
+          <strong>{formatPhp(livePreview.limit)}</strong>
+        </span>
+        <span className="dept-inline-pill" data-tone={livePreview.tone}>
+          Utilization: {livePreview.utilPct.toFixed(1)}%
+          {livePreview.utilPct > 100
+            ? ' (Over Limit)'
+            : livePreview.utilPct > 85
+              ? ' (Near Limit)'
+              : ''}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.available < 0 ? 'danger' : 'info'}
+        >
+          {livePreview.available < 0
+            ? `Excess: ${formatPhp(Math.abs(livePreview.available))}`
+            : `Available: ${formatPhp(livePreview.available)}`}
+        </span>
+        <span
+          className="dept-inline-pill"
+          data-tone={livePreview.suggestedTone}
+        >
+          Suggested Risk: {livePreview.suggestedRisk}
+        </span>
+        {livePreview.hasUnderRatedRisk && (
+          <button
+            type="button"
+            className="cc-inline-action"
+            onClick={() => {
+              setRiskRating(livePreview.suggestedRisk);
+              setRiskManuallySet(false);
+            }}
+          >
+            Apply {livePreview.suggestedRisk}
+          </button>
+        )}
+        {isInstallmentTerm && (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% Upon Order: {formatPhp(liveTwoGivesSplit.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% After Delivery: {formatPhp(liveTwoGivesSplit.afterDelivery)}
+            </span>
+            {!installmentDateCheck.valid && (
+              <span className="dept-inline-pill" data-tone="danger">
+                Exceeds {INSTALLMENT_MAX_DAYS}-Day Max ({installmentDateCheck.daysSpan}d)
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    ) : null;
+
+  function renderFacilityFormFields() {
+    return (
+      <div className="dept-form-grid">
+        <div className="dept-field">
+          <label htmlFor="ccClientName">Client / Company Name *</label>
+          <input
+            ref={clientInputRef}
+            id="ccClientName"
+            type="text"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="e.g. Summit Industrial Park Corp."
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTitle">{config.titleLabel} *</label>
+          <input
+            id="ccTitle"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={config.titlePlaceholder}
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRef">Reference #</label>
+          <input
+            id="ccRef"
+            type="text"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={`Auto (${config.referencePrefix}-...)`}
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccTerm">Credit Term</label>
+          <select
+            id="ccTerm"
+            value={creditTerm}
+            onChange={(e) => setCreditTerm(e.target.value)}
+          >
+            {config.creditTermOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccLimit">Credit Limit (PHP) *</label>
+          <input
+            id="ccLimit"
+            type="number"
+            min="0"
+            step="0.01"
+            value={creditLimit}
+            onChange={(e) => setCreditLimit(e.target.value)}
+            placeholder="0.00"
+            aria-describedby="ccLimitHint"
+            required
+          />
+          <span id="ccLimitHint" className="cc-field-hint">
+            Amber warning triggers above 85%; red alert above 100%.
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccUtilized">Utilized Amount (PHP) *</label>
+          <input
+            id="ccUtilized"
+            type="number"
+            min="0"
+            step="0.01"
+            value={utilizedAmount}
+            onChange={(e) => setUtilizedAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccRisk">Risk Rating</label>
+          <select
+            id="ccRisk"
+            value={riskRating}
+            onChange={(e) => {
+              setRiskRating(e.target.value);
+              setRiskManuallySet(true);
+            }}
+            aria-describedby="ccRiskHint"
+          >
+            {RISK_RATINGS.map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span id="ccRiskHint" className="cc-field-hint">
+            Auto-suggested from utilization % (override anytime).
+          </span>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccStatus">Account Status</label>
+          <select
+            id="ccStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {config.statuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="dept-field">
+          <label htmlFor="ccDueDate">Due / Maturity Date</label>
+          <input
+            id="ccDueDate"
+            type="date"
+            max={maxInstallmentDueDate}
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby={isInstallmentTerm ? 'ccDueDateHint' : undefined}
+          />
+          {isInstallmentTerm && (
+            <span
+              id="ccDueDateHint"
+              className={`cc-field-hint${!installmentDateCheck.valid ? ' cc-field-hint-danger' : ''}`}
+            >
+              {!installmentDateCheck.valid
+                ? `Exceeds ${INSTALLMENT_MAX_DAYS}-day max window (must be on or before ${installmentDateCheck.maxDate}).`
+                : `2-Gives 50/50 policy: max ${INSTALLMENT_MAX_DAYS} days (1 month) from review/order date (up to ${maxInstallmentDueDate}).`}
+            </span>
+          )}
         </div>
 
         <div className="dept-field">
@@ -788,6 +847,21 @@ export function BusinessCreditPage({ divisionTitle }) {
             Apply {livePreview.suggestedRisk}
           </button>
         )}
+        {isInstallmentTerm && (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% Upon Order: {formatPhp(liveTwoGivesSplit.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% After Delivery: {formatPhp(liveTwoGivesSplit.afterDelivery)}
+            </span>
+            {!installmentDateCheck.valid && (
+              <span className="dept-inline-pill" data-tone="danger">
+                Exceeds {INSTALLMENT_MAX_DAYS}-Day Max ({installmentDateCheck.daysSpan}d)
+              </span>
+            )}
+          </div>
+        )}
       </div>
     ) : null;
 
@@ -919,9 +993,21 @@ export function BusinessCreditPage({ divisionTitle }) {
           <input
             id="ccDueDate"
             type="date"
+            max={maxInstallmentDueDate}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby={isInstallmentTerm ? 'ccDueDateHint' : undefined}
           />
+          {isInstallmentTerm && (
+            <span
+              id="ccDueDateHint"
+              className={`cc-field-hint${!installmentDateCheck.valid ? ' cc-field-hint-danger' : ''}`}
+            >
+              {!installmentDateCheck.valid
+                ? `Exceeds ${INSTALLMENT_MAX_DAYS}-day max window (must be on or before ${installmentDateCheck.maxDate}).`
+                : `2-Gives 50/50 policy: max ${INSTALLMENT_MAX_DAYS} days (1 month) from review/order date (up to ${maxInstallmentDueDate}).`}
+            </span>
+          )}
         </div>
 
         <div className="dept-field">
@@ -1020,7 +1106,11 @@ export function BusinessCreditPage({ divisionTitle }) {
     setClientName(rec.metadata?.clientName || '');
     setTitle(rec.title || '');
     setReferenceNo(rec.referenceNo || '');
-    setCreditTerm(rec.metadata?.creditTerm || config.creditTermOptions[0]);
+    setCreditTerm(
+      config.creditTermOptions.includes(rec.metadata?.creditTerm)
+        ? rec.metadata.creditTerm
+        : config.creditTermOptions[0]
+    );
     setCreditLimit(
       rec.metadata?.creditLimit !== undefined
         ? String(rec.metadata.creditLimit)
@@ -1044,9 +1134,30 @@ export function BusinessCreditPage({ divisionTitle }) {
     setIsFormOpen(true);
   }
 
+  const isInstallmentTerm = isInstallmentTermDivision(divisionTitle);
+  const maxInstallmentDueDate = isInstallmentTerm
+    ? getInstallmentMaxDueDate(lastFollowUp || undefined, INSTALLMENT_MAX_DAYS)
+    : undefined;
+  const installmentDateCheck = isInstallmentTerm
+    ? validateInstallmentMaxDays(
+        lastFollowUp || undefined,
+        dueDate,
+        INSTALLMENT_MAX_DAYS
+      )
+    : { valid: true, daysSpan: 0, maxDate: '' };
+  const liveTwoGivesSplit = computeTwoGivesSplit(utilizedAmount || 0);
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (!clientName.trim() || !title.trim() || saving) return;
+
+    if (isInstallmentTerm && !installmentDateCheck.valid) {
+      setNotice({
+        tone: 'danger',
+        message: `Installment & Term Credit is limited to a maximum of ${INSTALLMENT_MAX_DAYS} days (1 month). Please choose a due date on or before ${installmentDateCheck.maxDate}.`,
+      });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -1259,6 +1370,21 @@ export function BusinessCreditPage({ divisionTitle }) {
             Apply {livePreview.suggestedRisk}
           </button>
         )}
+        {isInstallmentTerm && (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% Upon Order: {formatPhp(liveTwoGivesSplit.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% After Delivery: {formatPhp(liveTwoGivesSplit.afterDelivery)}
+            </span>
+            {!installmentDateCheck.valid && (
+              <span className="dept-inline-pill" data-tone="danger">
+                Exceeds {INSTALLMENT_MAX_DAYS}-Day Max ({installmentDateCheck.daysSpan}d)
+              </span>
+            )}
+          </div>
+        )}
       </div>
     ) : null;
 
@@ -1390,9 +1516,21 @@ export function BusinessCreditPage({ divisionTitle }) {
           <input
             id="ccDueDate"
             type="date"
+            max={maxInstallmentDueDate}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby={isInstallmentTerm ? 'ccDueDateHint' : undefined}
           />
+          {isInstallmentTerm && (
+            <span
+              id="ccDueDateHint"
+              className={`cc-field-hint${!installmentDateCheck.valid ? ' cc-field-hint-danger' : ''}`}
+            >
+              {!installmentDateCheck.valid
+                ? `Exceeds ${INSTALLMENT_MAX_DAYS}-day max window (must be on or before ${installmentDateCheck.maxDate}).`
+                : `2-Gives 50/50 policy: max ${INSTALLMENT_MAX_DAYS} days (1 month) from review/order date (up to ${maxInstallmentDueDate}).`}
+            </span>
+          )}
         </div>
 
         <div className="dept-field">
@@ -1752,6 +1890,21 @@ export function BusinessCreditPage({ divisionTitle }) {
             Apply {livePreview.suggestedRisk}
           </button>
         )}
+        {isInstallmentTerm && (
+          <div className="cc-split-breakdown">
+            <span className="dept-inline-pill" data-tone="info">
+              50% Upon Order: {formatPhp(liveTwoGivesSplit.uponOrder)}
+            </span>
+            <span className="dept-inline-pill" data-tone="success">
+              50% After Delivery: {formatPhp(liveTwoGivesSplit.afterDelivery)}
+            </span>
+            {!installmentDateCheck.valid && (
+              <span className="dept-inline-pill" data-tone="danger">
+                Exceeds {INSTALLMENT_MAX_DAYS}-Day Max ({installmentDateCheck.daysSpan}d)
+              </span>
+            )}
+          </div>
+        )}
       </div>
     ) : null;
 
@@ -1883,9 +2036,21 @@ export function BusinessCreditPage({ divisionTitle }) {
           <input
             id="ccDueDate"
             type="date"
+            max={maxInstallmentDueDate}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
+            aria-describedby={isInstallmentTerm ? 'ccDueDateHint' : undefined}
           />
+          {isInstallmentTerm && (
+            <span
+              id="ccDueDateHint"
+              className={`cc-field-hint${!installmentDateCheck.valid ? ' cc-field-hint-danger' : ''}`}
+            >
+              {!installmentDateCheck.valid
+                ? `Exceeds ${INSTALLMENT_MAX_DAYS}-day max window (must be on or before ${installmentDateCheck.maxDate}).`
+                : `2-Gives 50/50 policy: max ${INSTALLMENT_MAX_DAYS} days (1 month) from review/order date (up to ${maxInstallmentDueDate}).`}
+            </span>
+          )}
         </div>
 
         <div className="dept-field">
@@ -1958,6 +2123,21 @@ export function BusinessCreditPage({ divisionTitle }) {
                                 {formatPhp(utilized)}
                               </span>
                             </span>
+                            {isInstallmentTerm && utilized > 0 && (() => {
+                              const split = computeTwoGivesSplit(utilized);
+                              return (
+                                <div className="cc-row-split">
+                                  <span className="cc-row-split-item cc-num">
+                                    <strong>50% Order:</strong>{' '}
+                                    {formatPhp(split.uponOrder)}
+                                  </span>
+                                  <span className="cc-row-split-item cc-num">
+                                    <strong>50% Delivery:</strong>{' '}
+                                    {formatPhp(split.afterDelivery)}
+                                  </span>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </td>
                         <td>

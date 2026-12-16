@@ -28,7 +28,6 @@ import { listCustomerOrders } from '@/services/customer-orders-service';
 import { formatPhp } from '@/pages/customer/customer-exports';
 import { CustomerOrderRow } from '@/pages/customer/customer-order-row';
 import { CustomerAccountSection } from '@/pages/customer/customer-account-section';
-import { CustomerQuotationsSection } from '@/pages/customer/customer-quotations-section';
 import { CustomerQuickOrderModal } from '@/pages/customer/customer-quick-order-modal';
 import '@/styles/pages/customer.css';
 
@@ -598,11 +597,6 @@ export function CustomerPage({ section = 'home' }) {
                 </table>
               </div>
             </section>
-
-            <CustomerQuotationsSection
-              customer={customer}
-              onNotify={showNotice}
-            />
 
             <section className="cp-card">
               <div className="cp-support-bar">

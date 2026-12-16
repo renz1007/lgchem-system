@@ -13,8 +13,34 @@ export function getManilaToday() {
   }).format(new Date());
 }
 
-function getCurrentMonthPeriod() {
+export function getManilaYear() {
+  return getManilaToday().slice(0, 4);
+}
+
+export function getCurrentMonthPeriod() {
   return getManilaToday().slice(0, 7);
+}
+
+export function generateNextReferenceNo(
+  prefix,
+  records = [],
+  year = getManilaYear()
+) {
+  const safePrefix = String(prefix || 'REF').trim().toUpperCase();
+  const safeYear = String(year || getManilaYear()).trim();
+  const pattern = new RegExp(`^${safePrefix}-${safeYear}-(\\d+)$`, 'i');
+
+  let maxSeq = 0;
+  records.forEach((rec) => {
+    const match = String(rec?.referenceNo || '').trim().match(pattern);
+    if (!match) return;
+    const seq = Number.parseInt(match[1], 10);
+    if (!Number.isNaN(seq) && seq > maxSeq) {
+      maxSeq = seq;
+    }
+  });
+
+  return `${safePrefix}-${safeYear}-${String(maxSeq + 1).padStart(4, '0')}`;
 }
 
 function getDefaultPayPeriod() {
@@ -93,10 +119,13 @@ export function computeLedgerSettlement(rec, settledStatuses = []) {
 
   const todayStr = getManilaToday();
   const dueDate = rec.metadata?.dueDate || '';
+  const hasValidDueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dueDate));
   const daysPastDue = getDaysPastDue(dueDate, todayStr);
-  const agingBucket =
-    rec.metadata?.agingBucket ||
-    (dueDate ? deriveAgingBucketFromDueDate(dueDate, todayStr) : 'Current');
+  const agingBucket = isVoid || balanceDue <= 0
+    ? 'Current'
+    : hasValidDueDate
+      ? deriveAgingBucketFromDueDate(dueDate, todayStr)
+      : rec.metadata?.agingBucket || 'Current';
 
   const isOverdue =
     !isVoid &&
@@ -222,6 +251,29 @@ function buildArApRowBadges(rec, settledStatuses) {
   }
 
   return badges;
+}
+
+function validateArApSubmission({ amount, status, meta, settledStatuses = [], entity = 'record' }) {
+  const total = Math.max(0, Number(amount || 0));
+  if (total <= 0) {
+    return `Please enter a ${entity} amount greater than 0.`;
+  }
+  if (!String(meta.counterparty || '').trim()) {
+    return 'Please enter a customer or supplier name.';
+  }
+  const paid = Math.max(0, Number(meta.paidAmount || 0));
+  if (status === 'Partial Paid') {
+    if (paid <= 0) {
+      return 'Partial Paid requires a Paid Amount greater than 0.';
+    }
+    if (paid >= total) {
+      return 'Paid Amount equals the total; select a settled status instead of Partial Paid.';
+    }
+  }
+  if (!settledStatuses.includes(status) && status !== 'Void' && paid >= total) {
+    return `Paid Amount covers the full balance; please select ${settledStatuses[0] || 'a settled status'}.`;
+  }
+  return null;
 }
 
 function buildArApFormPreview({ amount, status, meta }, settledStatuses) {
@@ -478,6 +530,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Due Date',
         type: 'date',
         defaultValue: getNet30DueDate,
+        hint: 'Used to auto-calculate Aging Bucket & overdue status.',
       },
       {
         key: 'paidAmount',
@@ -487,11 +540,22 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       },
       {
         key: 'agingBucket',
-        label: 'Aging Bucket',
-        type: 'select',
-        options: AGING_BUCKETS,
+        label: 'Aging Bucket (Auto)',
+        type: 'text',
+        readOnly: true,
+        defaultValue: 'Current',
+        hint: 'Auto-calculated from Due Date.',
       },
     ],
+    validateSubmission({ amount, status, meta }) {
+      return validateArApSubmission({
+        amount,
+        status,
+        meta,
+        settledStatuses: ['Paid', 'Reconciled'],
+        entity: 'bill',
+      });
+    },
     computeKpis(records) {
       let totalBilled = 0;
       let totalCollected = 0;
@@ -532,6 +596,15 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
     },
     computeRowBadges(rec) {
       return buildArApRowBadges(rec, ['Reconciled', 'Collected']);
+    },
+    validateSubmission({ amount, status, meta }) {
+      return validateArApSubmission({
+        amount,
+        status,
+        meta,
+        settledStatuses: ['Reconciled', 'Collected'],
+        entity: 'invoice',
+      });
     },
     computeFormPreview(draft) {
       return buildArApFormPreview(draft, ['Reconciled', 'Collected']);
@@ -591,6 +664,8 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
     titlePlaceholder: 'e.g. Q4 Fire Suppression Revenue Target',
     amountLabel: 'Actual Amount (PHP)',
     referencePrefix: 'FPA',
+    supportsPeriodFilter: true,
+    defaultCurrentMonth: true,
     categories: [
       'Fire Suppression',
       'Fire Extinguishers',
@@ -621,17 +696,28 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       {
         key: 'fiscalPeriod',
         label: 'Fiscal Period',
-        type: 'text',
-        placeholder: 'e.g. 2026-12 or 2026-Q4',
+        type: 'month',
         defaultValue: getCurrentMonthPeriod,
+        hint: 'Accounting month this entry belongs to.',
       },
       {
         key: 'forecastAmount',
         label: 'Forecast Amount (PHP)',
         type: 'number',
         placeholder: '0.00',
+        hint: 'Target budget or expected revenue for the period.',
       },
     ],
+    validateSubmission({ meta }) {
+      if (!String(meta.fiscalPeriod || '').trim()) {
+        return 'Please enter a Fiscal Period (e.g. YYYY-MM).';
+      }
+      const forecast = Math.max(0, Number(meta.forecastAmount || 0));
+      if (forecast <= 0) {
+        return 'Please enter a Forecast Amount greater than 0.';
+      }
+      return null;
+    },
     exportFields: [
       {
         key: 'fiscalPeriod',
@@ -779,6 +865,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
     amountLabel: 'Entry Amount (PHP)',
     referencePrefix: 'GL',
     supportsEntrySideFilter: true,
+    supportsPeriodFilter: true,
     categories: [
       'CCTV & Alarms',
       'Fire Extinguishers',
@@ -801,6 +888,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Account Code',
         type: 'text',
         placeholder: 'e.g. 1010 — Cash in Bank',
+        hint: 'Chart of accounts code (DR/CR must balance).',
       },
       {
         key: 'entrySide',
@@ -811,11 +899,20 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       {
         key: 'fiscalPeriod',
         label: 'Fiscal Period',
-        type: 'text',
-        placeholder: 'e.g. 2026-12',
+        type: 'month',
         defaultValue: getCurrentMonthPeriod,
+        hint: 'Accounting month this entry belongs to.',
       },
     ],
+    validateSubmission({ amount, meta }) {
+      if (Math.max(0, Number(amount || 0)) <= 0) {
+        return 'Please enter a Journal Entry amount greater than 0.';
+      }
+      if (!String(meta.accountCode || '').trim()) {
+        return 'Please enter an Account Code for this journal entry.';
+      }
+      return null;
+    },
     computeKpis(records) {
       let totalDebits = 0;
       let totalCredits = 0;
@@ -958,7 +1055,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         key: 'payPeriod',
         label: 'Pay Period',
         type: 'text',
-        placeholder: 'e.g. 2026-12 (1st Cutoff)',
+        placeholder: `e.g. ${getDefaultPayPeriod()}`,
         defaultValue: getDefaultPayPeriod,
       },
       {
@@ -966,6 +1063,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Gross Pay (PHP)',
         type: 'number',
         placeholder: '0.00',
+        hint: 'Net Pay auto-calculates as Gross Pay minus Deductions.',
       },
       {
         key: 'deductions',
@@ -1002,6 +1100,9 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       },
     ],
     validateSubmission({ meta }) {
+      if (!String(meta.employeeName || '').trim()) {
+        return 'Please enter the Employee Name.';
+      }
       const gross = Math.max(0, Number(meta.grossPay || 0));
       const ded = Math.max(0, Number(meta.deductions || 0));
       if (gross <= 0) {
@@ -1177,6 +1278,7 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
         label: 'Due Date',
         type: 'date',
         defaultValue: getNet30DueDate,
+        hint: 'Used to auto-calculate Aging Bucket & overdue status.',
       },
       {
         key: 'paidAmount',
@@ -1186,11 +1288,22 @@ export const OPERATIONAL_ACCOUNTING_CONFIG = {
       },
       {
         key: 'agingBucket',
-        label: 'Aging Bucket',
-        type: 'select',
-        options: AGING_BUCKETS,
+        label: 'Aging Bucket (Auto)',
+        type: 'text',
+        readOnly: true,
+        defaultValue: 'Current',
+        hint: 'Auto-calculated from Due Date.',
       },
     ],
+    validateSubmission({ amount, status, meta }) {
+      return validateArApSubmission({
+        amount,
+        status,
+        meta,
+        settledStatuses: ['Paid', 'Reconciled'],
+        entity: 'bill',
+      });
+    },
     computeKpis(records) {
       let totalPayables = 0;
       let totalDisbursed = 0;

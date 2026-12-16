@@ -24,6 +24,13 @@ const AGREEMENT_REF_PRESETS = [
   'Loyal Rate',
   'Bulk Quote',
 ];
+const PAYMENT_METHOD_OPTIONS = [
+  'Cash on Delivery (COD)',
+  'Bank Transfer',
+  'Check Payment',
+  'GCash',
+  'Company Terms (Net 30)',
+];
 
 function formatEditablePrice(val) {
   return Number(val || 0).toLocaleString('en-PH', {
@@ -44,6 +51,9 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
   const [pricingValue, setPricingValue] = useState('');
   const [agreedNote, setAgreedNote] = useState('');
   const [qpDeliveryMode, setQpDeliveryMode] = useState('Delivery');
+  const [qpPaymentMethod, setQpPaymentMethod] = useState(
+    PAYMENT_METHOD_OPTIONS[0]
+  );
   const [qpRefillMode, setQpRefillMode] = useState('Pickup & Delivery');
   const [qpRefillReason, setQpRefillReason] = useState(
     SERVICE_REASON_PRESETS['Refilling & Recharging'][0]
@@ -258,13 +268,16 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
           total: qpTotal,
           notes,
           agreedPrice: agreedPricePayload,
+          paymentMethod: qpPaymentMethod,
+          fulfillment: qpRefillMode,
         });
         onOrderCreated(entry);
         setQuickBuyOpen(false);
         setQpQty(1);
+        setQpPaymentMethod(PAYMENT_METHOD_OPTIONS[0]);
         resetAgreedPriceFields();
         onNotify(
-          `Refilling ticket ${entry.referenceNo} submitted to After-Sales (${qpQty}× ${itemName}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
+          `Refilling ticket ${entry.referenceNo} submitted to After-Sales (${qpQty}× ${itemName} · ${qpPaymentMethod}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
         );
       } finally {
         setSubmittingQuick(false);
@@ -283,13 +296,18 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       ],
       total: qpTotal,
       agreedPrice: agreedPricePayload,
+      checkoutDetails: {
+        fulfillment: qpDeliveryMode,
+        paymentMethod: qpPaymentMethod,
+      },
     });
     onOrderCreated(created);
     setQuickBuyOpen(false);
     setQpQty(1);
+    setQpPaymentMethod(PAYMENT_METHOD_OPTIONS[0]);
     resetAgreedPriceFields();
     onNotify(
-      `Brand-new order ${created.referenceNo} placed (${qpQty}× ${itemName} · ${qpDeliveryMode}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
+      `Brand-new order ${created.referenceNo} placed (${qpQty}× ${itemName} · ${qpDeliveryMode} · ${qpPaymentMethod}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
     );
   }
 
@@ -610,7 +628,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                     </div>
                   </div>
 
-                  <div className="cp-quick-popover__refill-grid">
+                  <div className="cp-quick-popover__two-col">
                     <label className="cp-service-field">
                       <span>Service Mode</span>
                       <select
@@ -625,6 +643,23 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                         ))}
                       </select>
                     </label>
+                    <label className="cp-service-field">
+                      <span>Payment Method</span>
+                      <select
+                        className="cp-select"
+                        value={qpPaymentMethod}
+                        onChange={(e) => setQpPaymentMethod(e.target.value)}
+                      >
+                        {PAYMENT_METHOD_OPTIONS.map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="cp-quick-popover__two-col">
                     <label className="cp-service-field">
                       <span>Preferred Date</span>
                       <input
@@ -653,22 +688,38 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                   </div>
                 </>
               ) : (
-                <label className="cp-service-field">
-                  <span>Fulfillment</span>
-                  <select
-                    className="cp-select"
-                    value={qpDeliveryMode}
-                    onChange={(e) => setQpDeliveryMode(e.target.value)}
-                  >
-                    <option value="Delivery">Delivery</option>
-                    <option value="Alabang Office Pickup">
-                      Alabang Office Pickup
-                    </option>
-                    <option value="Bacoor Plant Pickup">
-                      Bacoor Plant Pickup
-                    </option>
-                  </select>
-                </label>
+                <div className="cp-quick-popover__two-col">
+                  <label className="cp-service-field">
+                    <span>Fulfillment</span>
+                    <select
+                      className="cp-select"
+                      value={qpDeliveryMode}
+                      onChange={(e) => setQpDeliveryMode(e.target.value)}
+                    >
+                      <option value="Delivery">Delivery</option>
+                      <option value="Alabang Office Pickup">
+                        Alabang Office Pickup
+                      </option>
+                      <option value="Bacoor Plant Pickup">
+                        Bacoor Plant Pickup
+                      </option>
+                    </select>
+                  </label>
+                  <label className="cp-service-field">
+                    <span>Payment Method</span>
+                    <select
+                      className="cp-select"
+                      value={qpPaymentMethod}
+                      onChange={(e) => setQpPaymentMethod(e.target.value)}
+                    >
+                      {PAYMENT_METHOD_OPTIONS.map((method) => (
+                        <option key={method} value={method}>
+                          {method}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               )}
 
               <div className="cp-refill-estimate" style={{ marginBottom: 0 }}>

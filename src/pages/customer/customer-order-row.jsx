@@ -3,6 +3,7 @@ import {
   Ban,
   Check,
   Copy,
+  CreditCard,
   FileText,
   MessageSquare,
   Wrench,
@@ -16,6 +17,7 @@ import {
   cancelCustomerOrder,
   requestOrderFollowUp,
   requestOrderService,
+  submitOrderPaymentReference,
 } from '@/services/customer-orders-service';
 import {
   CANCEL_REASON_PRESETS,
@@ -75,6 +77,15 @@ export function CustomerOrderRow({
   const [followUpContact, setFollowUpContact] = useState(FOLLOW_UP_CONTACTS[0]);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState(CANCEL_REASON_PRESETS[0]);
+  const [paymentDrawerOpen, setPaymentDrawerOpen] = useState(false);
+  const [paymentRefInput, setPaymentRefInput] = useState('');
+  const [paymentAmountInput, setPaymentAmountInput] = useState(() =>
+    String(Number(order.total || 0))
+  );
+  const [paymentDateInput, setPaymentDateInput] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [paymentNoteInput, setPaymentNoteInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const activeRefillInfo = useMemo(
@@ -214,6 +225,52 @@ export function CustomerOrderRow({
     }
   }
 
+  const paymentMethod = order.checkout?.paymentMethod || '';
+  const billingStatus = isCancelled
+    ? null
+    : order.paymentStatus ||
+      (order.status === 'Delivered' || order.status === 'Completed'
+        ? 'Paid'
+        : 'Unpaid');
+  const billingTone =
+    billingStatus === 'Paid'
+      ? 'success'
+      : billingStatus === 'Pending Verification'
+        ? 'info'
+        : 'warning';
+  const canSubmitPayment =
+    !isCancelled &&
+    billingStatus === 'Unpaid' &&
+    Boolean(paymentMethod) &&
+    !/cod|cash on delivery/i.test(paymentMethod);
+
+  async function handleSubmitPaymentRef(e) {
+    e.preventDefault();
+    if (!canSubmitPayment || submitting || !paymentRefInput.trim()) return;
+    setSubmitting(true);
+    try {
+      const updated = await submitOrderPaymentReference({
+        order,
+        paymentRef: paymentRefInput.trim(),
+        amountPaid: Number(paymentAmountInput || order.total || 0),
+        paymentDate: paymentDateInput,
+        note: paymentNoteInput.trim(),
+      });
+      if (updated) {
+        onOrderUpdated(updated);
+      }
+      setPaymentDrawerOpen(false);
+      setPaymentRefInput('');
+      setPaymentNoteInput('');
+      onToggleExpand(null);
+      onNotify(
+        `Payment reference ${paymentRefInput.trim()} submitted for ${order.invoiceRef || order.referenceNo} and synced to Accounting AR.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Fragment>
       <tr
@@ -239,6 +296,14 @@ export function CustomerOrderRow({
               )}
             </button>
             {isPendingOrder && <span className="cp-new-badge">Active</span>}
+            {order.invoiceRef && (
+              <div className="cp-sub-note">
+                {order.invoiceRef}
+                {order.checkout?.paymentMethod
+                  ? ` • ${order.checkout.paymentMethod}`
+                  : ''}
+              </div>
+            )}
           </div>
         </td>
         <td>
@@ -322,28 +387,41 @@ export function CustomerOrderRow({
           )}
         </td>
         <td>
-          <span
-            className="cp-status-pill"
-            data-tone={getOrderTone(order.status)}
-          >
-            {order.status}
-          </span>
+          <div className="cp-status-stack">
+            <span
+              className="cp-status-pill"
+              data-tone={getOrderTone(order.status)}
+            >
+              {order.status}
+            </span>
+            {billingStatus && (
+              <span className="cp-billing-pill" data-tone={billingTone}>
+                {billingStatus}
+              </span>
+            )}
+            {order.paymentSubmission?.referenceNo && (
+              <span className="cp-payment-ref-note">
+                Ref: {order.paymentSubmission.referenceNo}
+              </span>
+            )}
+          </div>
         </td>
         <td>
           <div className="cp-action-stack">
             <div className="cp-action-row">
               <button
                 type="button"
-                className={`cp-btn cp-order-action-btn${isExpanded && !cancelDrawerOpen ? ' cp-btn--active' : ''}`}
-                aria-expanded={isExpanded && !cancelDrawerOpen}
+                className={`cp-btn cp-order-action-btn${isExpanded && !cancelDrawerOpen && !paymentDrawerOpen ? ' cp-btn--active' : ''}`}
+                aria-expanded={isExpanded && !cancelDrawerOpen && !paymentDrawerOpen}
                 disabled={isCancelled}
                 title={isCancelled ? 'Order cancelled' : undefined}
                 onClick={() => {
                   if (isCancelled) return;
-                  if (isExpanded && !cancelDrawerOpen) {
+                  if (isExpanded && !cancelDrawerOpen && !paymentDrawerOpen) {
                     onToggleExpand(null);
                   } else {
                     setCancelDrawerOpen(false);
+                    setPaymentDrawerOpen(false);
                     onToggleExpand(order);
                   }
                 }}
@@ -360,6 +438,26 @@ export function CustomerOrderRow({
                   </>
                 )}
               </button>
+              {canSubmitPayment && (
+                <button
+                  type="button"
+                  className={`cp-btn cp-btn--pay${isExpanded && paymentDrawerOpen ? ' cp-btn--active' : ''}`}
+                  title={`Submit payment reference for ${order.invoiceRef || order.referenceNo}`}
+                  onClick={() => {
+                    if (isExpanded && paymentDrawerOpen) {
+                      setPaymentDrawerOpen(false);
+                      onToggleExpand(null);
+                    } else {
+                      setCancelDrawerOpen(false);
+                      setPaymentDrawerOpen(true);
+                      setPaymentAmountInput(String(Number(order.total || 0)));
+                      onToggleExpand(order);
+                    }
+                  }}
+                >
+                  <CreditCard size={13} aria-hidden="true" /> Submit Payment Ref
+                </button>
+              )}
               {canCancel && (
                 <button
                   type="button"
@@ -371,6 +469,7 @@ export function CustomerOrderRow({
                       setCancelDrawerOpen(false);
                       onToggleExpand(null);
                     } else {
+                      setPaymentDrawerOpen(false);
                       setCancelDrawerOpen(true);
                       onToggleExpand(order);
                     }
@@ -398,6 +497,90 @@ export function CustomerOrderRow({
           </div>
         </td>
       </tr>
+
+      {isExpanded && paymentDrawerOpen && canSubmitPayment && (
+        <tr className="cp-service-row">
+          <td colSpan={7}>
+            <form className="cp-service-panel" onSubmit={handleSubmitPaymentRef}>
+              <div className="cp-service-head">
+                <h4>
+                  Submit Payment Reference —{' '}
+                  <strong>{order.invoiceRef || order.referenceNo}</strong>
+                </h4>
+                <span className="cp-service-hint">
+                  {paymentMethod} · Syncs directly to Accounting AR for verification
+                </span>
+              </div>
+              <div className="cp-payment-grid">
+                <label className="cp-service-field">
+                  <span>Reference / Check / Transaction # *</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    required
+                    placeholder="e.g. BDO Ref #, Check #, or GCash Ref #"
+                    value={paymentRefInput}
+                    onChange={(e) => setPaymentRefInput(e.target.value)}
+                  />
+                </label>
+                <label className="cp-service-field">
+                  <span>Amount Paid (₱) *</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    className="cp-input"
+                    required
+                    value={paymentAmountInput}
+                    onChange={(e) => setPaymentAmountInput(e.target.value)}
+                  />
+                </label>
+                <label className="cp-service-field">
+                  <span>Payment Date *</span>
+                  <input
+                    type="date"
+                    className="cp-input"
+                    required
+                    value={paymentDateInput}
+                    onChange={(e) => setPaymentDateInput(e.target.value)}
+                  />
+                </label>
+                <label className="cp-service-field">
+                  <span>Optional Note</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    maxLength={120}
+                    placeholder="Bank name, deposit branch, or check date"
+                    value={paymentNoteInput}
+                    onChange={(e) => setPaymentNoteInput(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="cp-service-actions">
+                <button
+                  type="submit"
+                  className="cp-btn cp-btn--primary"
+                  disabled={submitting || !paymentRefInput.trim()}
+                >
+                  <CreditCard size={13} aria-hidden="true" />{' '}
+                  {submitting ? 'Submitting...' : 'Submit Payment Reference'}
+                </button>
+                <button
+                  type="button"
+                  className="cp-btn"
+                  onClick={() => {
+                    setPaymentDrawerOpen(false);
+                    onToggleExpand(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </td>
+        </tr>
+      )}
 
       {isExpanded && cancelDrawerOpen && canCancel && (
         <tr className="cp-service-row">
@@ -455,7 +638,11 @@ export function CustomerOrderRow({
         </tr>
       )}
 
-      {isExpanded && !cancelDrawerOpen && !canRequestService && !isCancelled && (
+      {isExpanded &&
+        !cancelDrawerOpen &&
+        !paymentDrawerOpen &&
+        !canRequestService &&
+        !isCancelled && (
         <tr className="cp-service-row">
           <td colSpan={7}>
             <form className="cp-service-panel" onSubmit={handleSubmitFollowUp}>
@@ -548,7 +735,10 @@ export function CustomerOrderRow({
         </tr>
       )}
 
-      {isExpanded && !cancelDrawerOpen && canRequestService && (
+      {isExpanded &&
+        !cancelDrawerOpen &&
+        !paymentDrawerOpen &&
+        canRequestService && (
         <tr className="cp-service-row">
           <td colSpan={7}>
             <form className="cp-service-panel" onSubmit={handleSubmitService}>

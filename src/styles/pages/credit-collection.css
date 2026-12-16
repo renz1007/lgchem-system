@@ -92,6 +92,17 @@
   color: var(--color-text-primary);
 }
 
+.cc-form-panel .dept-form-grid {
+  align-items: start;
+}
+
+.cc-form-panel .dept-field > label {
+  min-height: 28px;
+  display: flex;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
 .cc-field-hint {
   font-size: 11px;
   color: var(--color-text-muted);
@@ -592,7 +603,320 @@ body.dark .cc-modal {
   outline-offset: 2px;
 }
 
+/* ==========================================================================
+   High-Visibility Overdue Payment Alert Banner & Row Emphasis
+   ========================================================================== */
+
+.cc-overdue-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-danger-border, #fecdca);
+  border-left: 5px solid var(--color-danger, #b42318);
+  background: var(--color-danger-bg, #fef3f2);
+  color: #7a271a;
+  box-shadow: 0 4px 14px rgba(180, 35, 24, 0.1);
+}
+
+.cc-overdue-banner-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cc-overdue-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(180, 35, 24, 0.14);
+  color: var(--color-danger, #b42318);
+  flex-shrink: 0;
+}
+
+.cc-overdue-banner-copy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-overdue-banner-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.cc-overdue-banner-title strong {
+  color: #912018;
+  font-weight: 800;
+}
+
+.cc-overdue-banner-total {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(180, 35, 24, 0.14);
+  color: #912018;
+}
+
+.cc-overdue-company-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cc-overdue-company-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(180, 35, 24, 0.28);
+  background: rgba(255, 255, 255, 0.78);
+  color: #7a271a;
+  text-decoration: none;
+  font-size: 12px;
+  transition: border-color var(--duration-fast, 160ms) ease,
+    background var(--duration-fast, 160ms) ease;
+}
+
+a.cc-overdue-company-chip:hover {
+  border-color: var(--color-danger, #b42318);
+  background: #ffffff;
+}
+
+.cc-overdue-company-name {
+  font-weight: 700;
+}
+
+.cc-overdue-company-meta {
+  font-weight: 700;
+  color: #b42318;
+}
+
+.cc-overdue-banner-actions {
+  flex-shrink: 0;
+}
+
+.cc-overdue-cta {
+  white-space: nowrap;
+}
+
+/* Stronger Overdue Row Emphasis */
+.cc-row-overdue {
+  background: rgba(254, 243, 242, 0.72);
+}
+
+.cc-row-overdue:hover {
+  background: rgba(254, 228, 226, 0.9) !important;
+}
+
+.cc-row-overdue td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-danger, #b42318) !important;
+}
+
+.cc-overdue-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  background: #b42318;
+  color: #ffffff;
+  border: 1px solid #912018;
+  white-space: nowrap;
+}
+
+/* 50/50 2-Gives Breakdown (Installment & Term Credit) */
+.cc-split-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.cc-row-split {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--color-border);
+  font-size: 11px;
+}
+
+.cc-row-split-item {
+  color: var(--color-text-muted);
+}
+
+.cc-row-split-item strong {
+  color: var(--color-text-primary);
+}
+
+.cc-field-hint-danger {
+  color: var(--color-danger, #b42318) !important;
+  font-weight: 700;
+}
+
+/* Collection Payment Plan & Manual Stage Override Badges */
+.cc-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-surface-tint, #fff4f6);
+  color: var(--color-primary-dark, #8f071f);
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.cc-override-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-warning-bg, #fffaeb);
+  color: var(--color-warning, #b54708);
+  border: 1px solid var(--color-warning-border, #fedf89);
+  white-space: nowrap;
+}
+
+.cc-override-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.cc-override-toggle input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+/* Dark Mode Overrides for Overdue Banner & Rows */
+body.dark .cc-overdue-banner {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.42);
+  border-left-color: #f87171;
+  color: #fee2e2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+body.dark .cc-overdue-banner-icon {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+
+body.dark .cc-overdue-banner-title strong {
+  color: #fecaca;
+}
+
+body.dark .cc-overdue-banner-total {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fecaca;
+}
+
+body.dark .cc-overdue-company-chip {
+  background: rgba(24, 14, 19, 0.62);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fff0f3;
+}
+
+body.dark a.cc-overdue-company-chip:hover {
+  background: rgba(24, 14, 19, 0.88);
+  border-color: #f87171;
+}
+
+body.dark .cc-overdue-company-meta {
+  color: #fca5a5;
+}
+
+body.dark .cc-row-overdue {
+  background: rgba(239, 68, 68, 0.11);
+}
+
+body.dark .cc-row-overdue:hover {
+  background: rgba(239, 68, 68, 0.18) !important;
+}
+
+body.dark .cc-row-overdue td:first-child {
+  box-shadow: inset 4px 0 0 #f87171 !important;
+}
+
+body.dark .cc-overdue-callout {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+body.dark .cc-field-hint-danger {
+  color: #fca5a5 !important;
+}
+
+body.dark .cc-plan-pill {
+  background: rgba(210, 10, 46, 0.16);
+  border-color: rgba(255, 143, 163, 0.35);
+  color: #ff8fa3;
+}
+
+body.dark .cc-override-badge {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+
 @media (max-width: 900px) {
+  .cc-overdue-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .cc-overdue-banner-actions {
+    width: 100%;
+  }
+
+  .cc-overdue-cta {
+    width: 100%;
+    justify-content: center;
+  }
   .cc-util-track {
     max-width: 120px;
   }
@@ -603,6 +927,10 @@ body.dark .cc-modal {
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .cc-form-panel .dept-field > label {
+    min-height: 0;
   }
 
   .cc-live-preview {

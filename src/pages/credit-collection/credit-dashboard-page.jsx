@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CreditCard, Plug } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CreditCard, Plug } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { PORTALS } from '@/config/portal-config';
 import {
   BUSINESS_CREDIT_CONFIG,
   COLLECTION_STAGES_CONFIG,
+  COLLECTION_STAGE_PATHS,
+  computeAutoAgedState,
   computeDaysPastDue,
   computeUtilizationPercent,
   formatPhp,
   getUtilizationTone,
 } from '@/config/credit-collection-config';
-import { listDepartmentRecords } from '@/services/department-records-service';
+import {
+  listDepartmentRecords,
+  updateDepartmentRecord,
+} from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
+import '@/styles/pages/credit-collection.css';
 
 export function CreditDashboardPage() {
   const [records, setRecords] = useState([]);
@@ -23,8 +29,45 @@ export function CreditDashboardPage() {
   useEffect(() => {
     let active = true;
     listDepartmentRecords('credit-collection')
-      .then((data) => {
-        if (active && Array.isArray(data)) setRecords(data);
+      .then(async (data) => {
+        if (!active || !Array.isArray(data)) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const resolved = [];
+
+        for (const rec of data) {
+          if (!COLLECTION_STAGES_CONFIG[rec.division]) {
+            resolved.push(rec);
+            continue;
+          }
+          const aged = computeAutoAgedState(rec);
+          if (!aged.needsUpdate) {
+            resolved.push(rec);
+            continue;
+          }
+
+          let nextNotes = rec.notes || '';
+          if (aged.stageChanged) {
+            const autoTag = `[${today}] Auto-aged to ${aged.nextDivision}`;
+            if (!nextNotes.includes(autoTag)) {
+              const detail = `${autoTag} (${aged.dpd > 0 ? `${aged.dpd}d past due` : 'pre-due'})`;
+              nextNotes = nextNotes ? `${nextNotes} | ${detail}` : detail;
+            }
+          }
+
+          const updated = await updateDepartmentRecord(
+            'credit-collection',
+            rec.id,
+            {
+              division: aged.nextDivision,
+              category: aged.nextCategory,
+              status: aged.nextStatus,
+              notes: nextNotes,
+            }
+          );
+          resolved.push(updated || rec);
+        }
+
+        if (active) setRecords(resolved);
       })
       .catch(() => {
         if (active) setRecords([]);
@@ -58,11 +101,27 @@ export function CreditDashboardPage() {
     const collectedTotal = collectionRecords
       .filter((r) => r.status === 'Collected')
       .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-    const overdueCount = collectionRecords.filter((r) => {
-      if (r.status === 'Collected') return false;
-      const dpd = computeDaysPastDue(r.metadata?.dueDate);
-      return (dpd !== null && dpd > 0) || r.status === 'Overdue';
-    }).length;
+    const overdueAccounts = collectionRecords
+      .filter((r) => {
+        if (r.status === 'Collected') return false;
+        const dpd = computeDaysPastDue(r.metadata?.dueDate);
+        return (dpd !== null && dpd > 0) || r.status === 'Overdue';
+      })
+      .map((r) => ({
+        ...r,
+        dpd: Math.max(0, computeDaysPastDue(r.metadata?.dueDate) ?? 0),
+        clientName: r.metadata?.clientName || r.title,
+        stagePath:
+          COLLECTION_STAGE_PATHS[r.division] ||
+          '/credit-collection/collection-stages/overdue-1-30',
+      }))
+      .sort((a, b) => b.dpd - a.dpd || Number(b.amount || 0) - Number(a.amount || 0));
+
+    const overdueCount = overdueAccounts.length;
+    const overdueTotal = overdueAccounts.reduce(
+      (sum, r) => sum + Number(r.amount || 0),
+      0
+    );
 
     const byDivision = new Map();
     records.forEach((r) => {
@@ -93,6 +152,8 @@ export function CreditDashboardPage() {
       openReceivables,
       collectedTotal,
       overdueCount,
+      overdueTotal,
+      overdueAccounts,
       byDivision,
     };
   }, [records]);
@@ -126,6 +187,56 @@ export function CreditDashboardPage() {
             Combined credit exposure across all 5 Business Credit facilities and
             receivables recovery across all 4 Collection Stages.
           </p>
+
+          {metrics.overdueCount > 0 && (
+            <div
+              className="cc-overdue-banner"
+              role="alert"
+              aria-live="polite"
+            >
+              <div className="cc-overdue-banner-main">
+                <div className="cc-overdue-banner-icon" aria-hidden="true">
+                  <AlertTriangle size={20} />
+                </div>
+                <div className="cc-overdue-banner-copy">
+                  <div className="cc-overdue-banner-title">
+                    <strong>
+                      Overdue Payment Alert: {metrics.overdueCount}{' '}
+                      {metrics.overdueCount === 1 ? 'Company' : 'Companies'} Late
+                    </strong>
+                    <span className="cc-overdue-banner-total cc-num">
+                      {formatPhp(metrics.overdueTotal)} total overdue
+                    </span>
+                  </div>
+                  <div className="cc-overdue-company-list">
+                    {metrics.overdueAccounts.slice(0, 3).map((acc) => (
+                      <Link
+                        key={acc.id}
+                        to={`${acc.stagePath}?filter=overdue`}
+                        className="cc-overdue-company-chip"
+                      >
+                        <span className="cc-overdue-company-name">
+                          {acc.clientName}
+                        </span>
+                        <span className="cc-overdue-company-meta cc-num">
+                          {acc.dpd > 0 ? `${acc.dpd}d late` : 'Overdue'} ·{' '}
+                          {formatPhp(acc.amount)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="cc-overdue-banner-actions">
+                <Link
+                  to={`${metrics.overdueAccounts[0].stagePath}?filter=overdue`}
+                  className="dept-btn dept-btn-danger cc-overdue-cta"
+                >
+                  View Overdue Only <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          )}
 
           <div className="po-kpi-grid">
             <div className="po-kpi-card" data-tone="info">
