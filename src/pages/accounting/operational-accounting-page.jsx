@@ -39,6 +39,7 @@ import {
   syncArPaymentToPortals,
 } from '@/services/ar-reconciliation-sync';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/operational-accounting.css';
 
@@ -981,6 +982,38 @@ export function OperationalAccountingPage({ divisionTitle }) {
       active = false;
     };
   }, [divisionTitle, config]);
+
+  useEffect(() => {
+    if (isApiConfigured()) return undefined;
+    let active = true;
+
+    const refreshRecords = () => {
+      listDepartmentRecords('accounting', divisionTitle)
+        .then((data) => {
+          if (active && Array.isArray(data)) {
+            setRecords(data);
+          }
+        })
+        .catch(() => {
+          // Non-blocking refresh
+        });
+    };
+
+    const handleStorage = (event) => {
+      if (!event.key || event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshRecords();
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', refreshRecords);
+
+    return () => {
+      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', refreshRecords);
+    };
+  }, [divisionTitle]);
 
   const periodScopedRecords = useMemo(() => {
     if (!config.supportsPeriodFilter) return records;
