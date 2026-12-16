@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Headset, Plug } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
@@ -6,6 +6,7 @@ import { PORTALS } from '@/config/portal-config';
 import { computeAfterSalesKpis } from '@/config/after-sales-config';
 import { listDepartmentRecords } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
 
@@ -16,13 +17,14 @@ const CLOSED_STATUSES = new Set([
   'Replaced',
   'Refunded',
   'Approved',
+  'Cancelled',
 ]);
 
 export function AfterSalesDashboardPage() {
   const [records, setRecords] = useState([]);
   const portal = PORTALS['after-sales'];
 
-  useEffect(() => {
+  const loadRecords = useCallback(() => {
     let active = true;
     listDepartmentRecords('after-sales')
       .then((data) => {
@@ -35,6 +37,24 @@ export function AfterSalesDashboardPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const cancel = loadRecords();
+
+    function handleStorageSync(event) {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        loadRecords();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', loadRecords);
+    return () => {
+      cancel();
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', loadRecords);
+    };
+  }, [loadRecords]);
 
   const kpis = useMemo(
     () => computeAfterSalesKpis(records, 'Total Service Value'),

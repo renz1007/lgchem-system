@@ -680,7 +680,7 @@ export function createCustomerOrder({
         orderRef: entry.referenceNo,
         priority: 'Medium',
         slaDueDate: slaDue,
-        assignedTo: 'Service Dispatch',
+        assignedTech: 'Service Dispatch',
       },
     }).catch(() => {
       // Non-blocking sync to After-Sales
@@ -1173,7 +1173,9 @@ export async function cancelCustomerOrder({ order, reason }) {
   const slaDueDate = slaDate.toISOString().slice(0, 10);
 
   await createDepartmentRecord('after-sales', {
-    division: isRefill ? 'Repairs & Maintenance' : 'Customer Help Desk',
+    division: isRefill
+      ? 'Repairs & Maintenance'
+      : 'Help Desk & Omnichannel Support',
     title: `${order.customerName || 'Storefront Customer'} — Cancelled ${isRefill ? 'Refill' : 'Order'} (${order.referenceNo})`,
     category: isRefill ? 'Refill Cancellation' : 'Order Cancellation',
     referenceNo: `CXL-${order.referenceNo}`,
