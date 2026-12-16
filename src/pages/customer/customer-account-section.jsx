@@ -418,18 +418,17 @@ export function CustomerAccountSection({
               <tr>
                 <th>Order Ref #</th>
                 <th>Items</th>
-                <th>Order Date</th>
                 <th>Warranty Until</th>
                 <th>Total</th>
                 <th>Status</th>
-                <th>After-Sales / Receipt</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredHistoryOrders.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     style={{
                       textAlign: 'center',
                       padding: 20,

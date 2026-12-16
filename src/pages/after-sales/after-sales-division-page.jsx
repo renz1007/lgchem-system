@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -6,7 +6,6 @@ import {
   Edit3,
   FileText,
   Headset,
-  Plug,
   Plus,
   Save,
   Trash2,
@@ -18,6 +17,7 @@ import {
   AFTER_SALES_CONFIG,
   computeAfterSalesKpis,
   computeAfterSalesRowBadges,
+  normalizeAfterSalesDivision,
 } from '@/config/after-sales-config';
 import {
   createDepartmentRecord,
@@ -27,7 +27,56 @@ import {
   updateDepartmentRecord,
 } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
+
+function syncTicketStatusToCustomerOrder(record, nextStatus) {
+  const orderRef = String(record?.metadata?.orderRef || '').trim();
+  if (!orderRef) return;
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ORDERS);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+
+    let changed = false;
+    const nextOrders = parsed.map((order) => {
+      if (order?.referenceNo !== orderRef) return order;
+      changed = true;
+      const normalizedDiv = normalizeAfterSalesDivision(record.division);
+      const shouldCompleteOrder =
+        nextStatus === 'Completed' &&
+        (normalizedDiv === 'Refilling, Repairs & Maintenance' ||
+          normalizedDiv === 'Installation & Training') &&
+        ['Processing', 'Order Placed', 'Service Requested'].includes(
+          order.status
+        );
+
+      return {
+        ...order,
+        ...(shouldCompleteOrder ? { status: 'Delivered' } : {}),
+        ...(order.serviceRequest
+          ? {
+              serviceRequest: {
+                ...order.serviceRequest,
+                status: nextStatus,
+              },
+            }
+          : {}),
+      };
+    });
+
+    if (changed) {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_ORDERS,
+        JSON.stringify(nextOrders)
+      );
+    }
+  } catch {
+    // Non-blocking sync to Customer Portal
+  }
+}
 
 function formatAmount(value) {
   return new Intl.NumberFormat('en-PH', {
@@ -61,11 +110,12 @@ function buildInitialMeta(extraFields) {
 export function AfterSalesDivisionPage({ divisionTitle }) {
   const config =
     AFTER_SALES_CONFIG[divisionTitle] ||
-    AFTER_SALES_CONFIG['Help Desk & Omnichannel Support'];
+    AFTER_SALES_CONFIG['Help Desk & Inquiries'];
 
   const [records, setRecords] = useState([]);
   const [loadingRecords, setLoadingRecords] = useState(true);
   const [search, setSearch] = useState('');
+  const [requestTypeFilter, setRequestTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [editingId, setEditingId] = useState(null);
@@ -87,6 +137,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
   useEffect(() => {
     setEditingId(null);
     setSearch('');
+    setRequestTypeFilter('all');
     setStatusFilter('all');
     setPriorityFilter('all');
     setTitle('');
@@ -99,13 +150,15 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
     setMeta(buildInitialMeta(config.extraFields));
   }, [divisionTitle, config]);
 
-  useEffect(() => {
+  const loadDivisionRecords = useCallback(() => {
     let active = true;
     setLoadingRecords(true);
-    listDepartmentRecords('after-sales', divisionTitle)
+    listDepartmentRecords('after-sales')
       .then(async (data) => {
         if (!active) return;
-        const list = Array.isArray(data) ? data : [];
+        const list = (Array.isArray(data) ? data : []).filter(
+          (rec) => normalizeAfterSalesDivision(rec.division) === divisionTitle
+        );
         if (
           list.length === 0 &&
           !isApiConfigured() &&
@@ -135,140 +188,28 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         if (active) setLoadingRecords(false);
       });
 
-    function renderAfterSalesFormFields() {
-    return (
-      <div className="dept-form-grid">
-        <div className="dept-field">
-          <label htmlFor="asTitle">{config.titleLabel}</label>
-          <input
-            id="asTitle"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={config.titlePlaceholder}
-            required
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asCategory">Category</label>
-          <select
-            id="asCategory"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {config.categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asRef">Ticket / Ref #</label>
-          <input
-            id="asRef"
-            type="text"
-            value={referenceNo}
-            onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asAmount">{config.amountLabel}</label>
-          <input
-            id="asAmount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asStatus">Status</label>
-          <select
-            id="asStatus"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asDate">Logged Date</label>
-          <input
-            id="asDate"
-            type="date"
-            value={recordDate}
-            onChange={(e) => setRecordDate(e.target.value)}
-          />
-        </div>
-
-        {config.extraFields.map((field) => (
-          <div key={field.key} className="dept-field">
-            <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
-            {field.type === 'select' ? (
-              <select
-                id={`asMeta-${field.key}`}
-                value={meta[field.key] ?? ''}
-                onChange={(e) =>
-                  setMeta((prev) => ({
-                    ...prev,
-                    [field.key]: e.target.value,
-                  }))
-                }
-              >
-                {field.options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                id={`asMeta-${field.key}`}
-                type={field.type}
-                value={meta[field.key] ?? ''}
-                onChange={(e) =>
-                  setMeta((prev) => ({
-                    ...prev,
-                    [field.key]: e.target.value,
-                  }))
-                }
-                placeholder={field.placeholder || ''}
-              />
-            )}
-          </div>
-        ))}
-
-        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-          <label htmlFor="asNotes">Resolution Notes / Service Log</label>
-          <input
-            id="asNotes"
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Cylinder count, inspection remarks, or customer feedback..."
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return () => {
+    return () => {
       active = false;
     };
   }, [divisionTitle, config]);
+
+  useEffect(() => {
+    const cancel = loadDivisionRecords();
+
+    function handleStorageSync(event) {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        loadDivisionRecords();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', loadDivisionRecords);
+    return () => {
+      cancel();
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', loadDivisionRecords);
+    };
+  }, [loadDivisionRecords]);
 
   const kpis = useMemo(
     () => computeAfterSalesKpis(records, config.valueKpiLabel),
@@ -288,14 +229,33 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         (rec.category || '').toLowerCase().includes(q) ||
         (rec.notes || '').toLowerCase().includes(q) ||
         metaValues.includes(q);
+      const catLower = String(rec.category || '').toLowerCase();
+      const matchesRequestType =
+        requestTypeFilter === 'all' ||
+        (requestTypeFilter === 'Warranty Claim' &&
+          (catLower.includes('warranty') || catLower.includes('defect'))) ||
+        (requestTypeFilter === 'Return' &&
+          (catLower === 'return' ||
+            catLower.includes('refund') ||
+            catLower.includes('transit damage'))) ||
+        (requestTypeFilter === 'Exchange / Replacement' &&
+          (catLower.includes('exchange') ||
+            catLower.includes('replacement') ||
+            catLower.includes('swap') ||
+            catLower.includes('variant')));
       const matchesStatus =
         statusFilter === 'all' || rec.status === statusFilter;
       const matchesPriority =
         priorityFilter === 'all' ||
         (rec.metadata?.priority || 'Medium') === priorityFilter;
-      return matchesSearch && matchesStatus && matchesPriority;
+      return (
+        matchesSearch &&
+        matchesRequestType &&
+        matchesStatus &&
+        matchesPriority
+      );
     });
-  }, [records, search, statusFilter, priorityFilter]);
+  }, [records, search, requestTypeFilter, statusFilter, priorityFilter]);
 
   function resetForm() {
     setEditingId(null);
@@ -340,6 +300,9 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         priority: meta.priority || 'Medium',
         slaDueDate: meta.slaDueDate || defaultSlaDate(),
         assignedTech: String(meta.assignedTech || '').trim(),
+        ...(meta.followUpFeedback
+          ? { followUpFeedback: meta.followUpFeedback }
+          : {}),
       };
 
       const payload = {
@@ -366,10 +329,12 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
           setRecords((prev) =>
             prev.map((item) => (item.id === editingId ? updated : item))
           );
+          syncTicketStatusToCustomerOrder(updated, updated.status);
         }
       } else {
         const created = await createDepartmentRecord('after-sales', payload);
         setRecords((prev) => [created, ...prev]);
+        syncTicketStatusToCustomerOrder(created, created.status);
       }
       resetForm();
     } finally {
@@ -385,6 +350,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
       setRecords((prev) =>
         prev.map((item) => (item.id === id ? updated : item))
       );
+      syncTicketStatusToCustomerOrder(updated, nextStatus);
     }
   }
 
@@ -599,15 +565,6 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
             <h3>
               <Headset size={18} aria-hidden="true" /> {config.title}
             </h3>
-            <span
-              className="dept-mode-badge"
-              data-connected={isApiConfigured() ? 'true' : 'false'}
-            >
-              <Plug size={12} aria-hidden="true" />
-              {isApiConfigured()
-                ? 'REST API Connected'
-                : 'Local Demo Store (API-Ready)'}
-            </span>
           </div>
 
           <p
@@ -654,6 +611,26 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
           )}
 
           <div className="dept-toolbar">
+            {config.requestTypeFilters && (
+              <div
+                style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+                role="group"
+                aria-label="Filter by request type"
+              >
+                {config.requestTypeFilters.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className={`dept-btn${
+                      requestTypeFilter === tab.key ? '' : ' dept-btn-soft'
+                    }`}
+                    onClick={() => setRequestTypeFilter(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <input
               type="search"
               placeholder="Search ticket, customer, order ref, technician, or notes..."
@@ -730,137 +707,10 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                 ) : (
                   filtered.map((rec) => {
                     const rowBadges = computeAfterSalesRowBadges(rec);
-                    function renderAfterSalesFormFields() {
-    return (
-      <div className="dept-form-grid">
-        <div className="dept-field">
-          <label htmlFor="asTitle">{config.titleLabel}</label>
-          <input
-            id="asTitle"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={config.titlePlaceholder}
-            required
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asCategory">Category</label>
-          <select
-            id="asCategory"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {config.categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asRef">Ticket / Ref #</label>
-          <input
-            id="asRef"
-            type="text"
-            value={referenceNo}
-            onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder={`Auto (${config.referencePrefix}-...)`}
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asAmount">{config.amountLabel}</label>
-          <input
-            id="asAmount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asStatus">Status</label>
-          <select
-            id="asStatus"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {config.statuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="dept-field">
-          <label htmlFor="asDate">Logged Date</label>
-          <input
-            id="asDate"
-            type="date"
-            value={recordDate}
-            onChange={(e) => setRecordDate(e.target.value)}
-          />
-        </div>
-
-        {config.extraFields.map((field) => (
-          <div key={field.key} className="dept-field">
-            <label htmlFor={`asMeta-${field.key}`}>{field.label}</label>
-            {field.type === 'select' ? (
-              <select
-                id={`asMeta-${field.key}`}
-                value={meta[field.key] ?? ''}
-                onChange={(e) =>
-                  setMeta((prev) => ({
-                    ...prev,
-                    [field.key]: e.target.value,
-                  }))
-                }
-              >
-                {field.options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                id={`asMeta-${field.key}`}
-                type={field.type}
-                value={meta[field.key] ?? ''}
-                onChange={(e) =>
-                  setMeta((prev) => ({
-                    ...prev,
-                    [field.key]: e.target.value,
-                  }))
-                }
-                placeholder={field.placeholder || ''}
-              />
-            )}
-          </div>
-        ))}
-
-        <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
-          <label htmlFor="asNotes">Resolution Notes / Service Log</label>
-          <input
-            id="asNotes"
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Cylinder count, inspection remarks, or customer feedback..."
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return (
+                    const rowStatuses = config.statuses.includes(rec.status)
+                      ? config.statuses
+                      : [...config.statuses, rec.status];
+                    return (
                       <tr key={rec.id}>
                         <td>{rec.referenceNo || '—'}</td>
                         <td>
@@ -930,7 +780,9 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                           <select
                             className="dept-status-select"
                             data-tone={
-                              config.statusTones[rec.status] || 'neutral'
+                              rec.status === 'Cancelled'
+                                ? 'danger'
+                                : config.statusTones[rec.status] || 'neutral'
                             }
                             aria-label={`Status for ${rec.title}`}
                             value={rec.status}
@@ -938,7 +790,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                               handleStatusChange(rec.id, e.target.value)
                             }
                           >
-                            {config.statuses.map((st) => (
+                            {rowStatuses.map((st) => (
                               <option key={st} value={st}>
                                 {st}
                               </option>

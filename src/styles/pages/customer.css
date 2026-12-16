@@ -395,7 +395,7 @@ body.dark .cp-kpi-card strong {
 .cp-table th,
 .cp-table td {
   text-align: left;
-  padding: 12px 11px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
 }
@@ -529,7 +529,7 @@ body.dark .cp-service-panel {
 }
 
 .cp-order-action-btn {
-  min-width: 146px;
+  min-width: 0;
   justify-content: center;
   white-space: nowrap;
 }
@@ -713,10 +713,11 @@ body.dark .cp-disclosure-btn:hover {
 }
 
 .cp-ref-cell {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
 }
 
 .cp-ref-copy {
@@ -730,7 +731,19 @@ body.dark .cp-disclosure-btn:hover {
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.cp-sub-note {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.cp-sub-note--date {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .cp-ref-copy:hover {
@@ -783,12 +796,19 @@ body.dark .cp-disclosure-btn:hover {
 
 .cp-action-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  max-width: 220px;
+}
+
+.cp-action-row .cp-btn {
+  padding: 5px 10px;
+  font-size: 0.78rem;
 }
 
 .cp-receipt-btn {
-  padding: 7px 9px;
+  padding: 5px 8px;
 }
 
 .cp-header-actions {
@@ -1404,6 +1424,7 @@ body.dark .cp-quick-tab--active {
 .cp-ticket-chip {
   display: inline-flex;
   align-items: center;
+  margin-top: 5px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 10.5px;
@@ -1907,6 +1928,12 @@ body.dark .cp-step-card {
   border-color: var(--color-warning-border, #fedf89);
 }
 
+.cp-billing-pill[data-tone='danger'] {
+  background: var(--color-danger-bg, #fef3f2);
+  color: var(--color-danger, #b42318);
+  border-color: var(--color-danger-border, #fecdca);
+}
+
 body.dark .cp-billing-pill[data-tone='success'] {
   background: rgba(16, 185, 129, 0.16);
   color: #6ee7b7;
@@ -1923,6 +1950,12 @@ body.dark .cp-billing-pill[data-tone='warning'] {
   background: rgba(245, 158, 11, 0.16);
   color: #fcd34d;
   border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.dark .cp-billing-pill[data-tone='danger'] {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .cp-payment-ref-note {

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
@@ -57,6 +57,87 @@ export function renderAfterSalesRoutes() {
           />
         ))
       )}
+
+      {/* Legacy After-Sales sub-route redirects */}
+      <Route
+        path="customer-assistance/help-desk"
+        element={<Navigate to="/after-sales/customer-support/help-desk" replace />}
+      />
+      <Route
+        path="retention-engagement/follow-ups-feedback"
+        element={<Navigate to="/after-sales/customer-support/help-desk" replace />}
+      />
+      <Route
+        path="feedback"
+        element={<Navigate to="/after-sales/customer-support/help-desk" replace />}
+      />
+      <Route
+        path="technical-warranty/repairs-maintenance"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/refilling-repairs"
+            replace
+          />
+        }
+      />
+      <Route
+        path="technical-warranty/installation-upgrades"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/installation-training"
+            replace
+          />
+        }
+      />
+      <Route
+        path="customer-assistance/onboarding-training"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/installation-training"
+            replace
+          />
+        }
+      />
+      <Route
+        path="onboarding"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/installation-training"
+            replace
+          />
+        }
+      />
+      <Route
+        path="technical-warranty/warranties-replacements"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/warranties-returns"
+            replace
+          />
+        }
+      />
+      <Route
+        path="returns-exchanges"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/warranties-returns"
+            replace
+          />
+        }
+      />
+      <Route
+        path="returns"
+        element={
+          <Navigate
+            to="/after-sales/technical-service/warranties-returns"
+            replace
+          />
+        }
+      />
+      <Route
+        path="retention-engagement/loyalty-rewards"
+        element={<Navigate to="/after-sales" replace />}
+      />
     </Route>
   );
 }
