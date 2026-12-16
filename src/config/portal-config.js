@@ -235,58 +235,30 @@ export const PORTALS = {
     divisionLabel: 'After-Sales Divisions',
     divisions: [
       {
-        title: 'Customer Assistance & Education',
+        title: 'Customer Support',
         icon: 'fa-solid fa-headset',
         items: [
           {
-            label: 'Help Desk & Omnichannel Support',
-            path: '/after-sales/customer-assistance/help-desk',
-          },
-          {
-            label: 'Onboarding & Training',
-            path: '/after-sales/customer-assistance/onboarding-training',
+            label: 'Help Desk & Inquiries',
+            path: '/after-sales/customer-support/help-desk',
           },
         ],
       },
       {
-        title: 'Retention & Engagement',
-        icon: 'fa-solid fa-heart',
-        items: [
-          {
-            label: 'Follow-Ups & Feedback',
-            path: '/after-sales/retention-engagement/follow-ups-feedback',
-          },
-          {
-            label: 'Loyalty & Rewards',
-            path: '/after-sales/retention-engagement/loyalty-rewards',
-          },
-        ],
-      },
-      {
-        title: 'Returns & Exchanges',
-        icon: 'fa-solid fa-rotate-left',
-        items: [
-          {
-            label: 'Returns & Exchanges',
-            path: '/after-sales/returns-exchanges',
-          },
-        ],
-      },
-      {
-        title: 'Technical & Warranty Support',
+        title: 'Technical & Field Service',
         icon: 'fa-solid fa-screwdriver-wrench',
         items: [
           {
-            label: 'Installation & Upgrades',
-            path: '/after-sales/technical-warranty/installation-upgrades',
+            label: 'Refilling, Repairs & Maintenance',
+            path: '/after-sales/technical-service/refilling-repairs',
           },
           {
-            label: 'Repairs & Maintenance',
-            path: '/after-sales/technical-warranty/repairs-maintenance',
+            label: 'Installation & Training',
+            path: '/after-sales/technical-service/installation-training',
           },
           {
-            label: 'Warranties & Replacements',
-            path: '/after-sales/technical-warranty/warranties-replacements',
+            label: 'Warranties, Returns & Replacements',
+            path: '/after-sales/technical-service/warranties-returns',
           },
         ],
       },

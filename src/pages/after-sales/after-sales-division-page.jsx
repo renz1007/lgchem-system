@@ -6,7 +6,6 @@ import {
   Edit3,
   FileText,
   Headset,
-  Plug,
   Plus,
   Save,
   Trash2,
@@ -18,6 +17,7 @@ import {
   AFTER_SALES_CONFIG,
   computeAfterSalesKpis,
   computeAfterSalesRowBadges,
+  normalizeAfterSalesDivision,
 } from '@/config/after-sales-config';
 import {
   createDepartmentRecord,
@@ -44,10 +44,11 @@ function syncTicketStatusToCustomerOrder(record, nextStatus) {
     const nextOrders = parsed.map((order) => {
       if (order?.referenceNo !== orderRef) return order;
       changed = true;
+      const normalizedDiv = normalizeAfterSalesDivision(record.division);
       const shouldCompleteOrder =
         nextStatus === 'Completed' &&
-        (record.division === 'Repairs & Maintenance' ||
-          record.division === 'Installation & Upgrades') &&
+        (normalizedDiv === 'Refilling, Repairs & Maintenance' ||
+          normalizedDiv === 'Installation & Training') &&
         ['Processing', 'Order Placed', 'Service Requested'].includes(
           order.status
         );
@@ -109,11 +110,12 @@ function buildInitialMeta(extraFields) {
 export function AfterSalesDivisionPage({ divisionTitle }) {
   const config =
     AFTER_SALES_CONFIG[divisionTitle] ||
-    AFTER_SALES_CONFIG['Help Desk & Omnichannel Support'];
+    AFTER_SALES_CONFIG['Help Desk & Inquiries'];
 
   const [records, setRecords] = useState([]);
   const [loadingRecords, setLoadingRecords] = useState(true);
   const [search, setSearch] = useState('');
+  const [requestTypeFilter, setRequestTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [editingId, setEditingId] = useState(null);
@@ -135,6 +137,7 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
   useEffect(() => {
     setEditingId(null);
     setSearch('');
+    setRequestTypeFilter('all');
     setStatusFilter('all');
     setPriorityFilter('all');
     setTitle('');
@@ -150,10 +153,12 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
   const loadDivisionRecords = useCallback(() => {
     let active = true;
     setLoadingRecords(true);
-    listDepartmentRecords('after-sales', divisionTitle)
+    listDepartmentRecords('after-sales')
       .then(async (data) => {
         if (!active) return;
-        const list = Array.isArray(data) ? data : [];
+        const list = (Array.isArray(data) ? data : []).filter(
+          (rec) => normalizeAfterSalesDivision(rec.division) === divisionTitle
+        );
         if (
           list.length === 0 &&
           !isApiConfigured() &&
@@ -224,14 +229,33 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         (rec.category || '').toLowerCase().includes(q) ||
         (rec.notes || '').toLowerCase().includes(q) ||
         metaValues.includes(q);
+      const catLower = String(rec.category || '').toLowerCase();
+      const matchesRequestType =
+        requestTypeFilter === 'all' ||
+        (requestTypeFilter === 'Warranty Claim' &&
+          (catLower.includes('warranty') || catLower.includes('defect'))) ||
+        (requestTypeFilter === 'Return' &&
+          (catLower === 'return' ||
+            catLower.includes('refund') ||
+            catLower.includes('transit damage'))) ||
+        (requestTypeFilter === 'Exchange / Replacement' &&
+          (catLower.includes('exchange') ||
+            catLower.includes('replacement') ||
+            catLower.includes('swap') ||
+            catLower.includes('variant')));
       const matchesStatus =
         statusFilter === 'all' || rec.status === statusFilter;
       const matchesPriority =
         priorityFilter === 'all' ||
         (rec.metadata?.priority || 'Medium') === priorityFilter;
-      return matchesSearch && matchesStatus && matchesPriority;
+      return (
+        matchesSearch &&
+        matchesRequestType &&
+        matchesStatus &&
+        matchesPriority
+      );
     });
-  }, [records, search, statusFilter, priorityFilter]);
+  }, [records, search, requestTypeFilter, statusFilter, priorityFilter]);
 
   function resetForm() {
     setEditingId(null);
@@ -276,6 +300,9 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         priority: meta.priority || 'Medium',
         slaDueDate: meta.slaDueDate || defaultSlaDate(),
         assignedTech: String(meta.assignedTech || '').trim(),
+        ...(meta.followUpFeedback
+          ? { followUpFeedback: meta.followUpFeedback }
+          : {}),
       };
 
       const payload = {
@@ -538,15 +565,6 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
             <h3>
               <Headset size={18} aria-hidden="true" /> {config.title}
             </h3>
-            <span
-              className="dept-mode-badge"
-              data-connected={isApiConfigured() ? 'true' : 'false'}
-            >
-              <Plug size={12} aria-hidden="true" />
-              {isApiConfigured()
-                ? 'REST API Connected'
-                : 'Local Demo Store (API-Ready)'}
-            </span>
           </div>
 
           <p
@@ -593,6 +611,26 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
           )}
 
           <div className="dept-toolbar">
+            {config.requestTypeFilters && (
+              <div
+                style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+                role="group"
+                aria-label="Filter by request type"
+              >
+                {config.requestTypeFilters.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className={`dept-btn${
+                      requestTypeFilter === tab.key ? '' : ' dept-btn-soft'
+                    }`}
+                    onClick={() => setRequestTypeFilter(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <input
               type="search"
               placeholder="Search ticket, customer, order ref, technician, or notes..."

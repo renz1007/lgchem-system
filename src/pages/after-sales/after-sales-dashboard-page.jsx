@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Headset, Plug } from 'lucide-react';
+import { ArrowRight, Headset } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { PORTALS } from '@/config/portal-config';
-import { computeAfterSalesKpis } from '@/config/after-sales-config';
+import {
+  AFTER_SALES_CLOSED_STATUSES,
+  computeAfterSalesKpis,
+  normalizeAfterSalesDivision,
+} from '@/config/after-sales-config';
 import { listDepartmentRecords } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
-
-const CLOSED_STATUSES = new Set([
-  'Resolved',
-  'Completed',
-  'Closed',
-  'Replaced',
-  'Refunded',
-  'Approved',
-  'Cancelled',
-]);
 
 export function AfterSalesDashboardPage() {
   const [records, setRecords] = useState([]);
@@ -56,19 +50,26 @@ export function AfterSalesDashboardPage() {
     };
   }, [loadRecords]);
 
-  const kpis = useMemo(
-    () => computeAfterSalesKpis(records, 'Total Service Value'),
+  const activeRecords = useMemo(
+    () =>
+      records.filter((rec) => Boolean(normalizeAfterSalesDivision(rec.division))),
     [records]
+  );
+
+  const kpis = useMemo(
+    () => computeAfterSalesKpis(activeRecords, 'Total Service Value'),
+    [activeRecords]
   );
 
   const byDivision = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
     const map = new Map();
-    records.forEach((rec) => {
-      const key = rec.division || 'General';
+    activeRecords.forEach((rec) => {
+      const key = normalizeAfterSalesDivision(rec.division);
+      if (!key) return;
       const cur = map.get(key) || { total: 0, open: 0, overdue: 0 };
       cur.total += 1;
-      if (!CLOSED_STATUSES.has(rec.status)) {
+      if (!AFTER_SALES_CLOSED_STATUSES.has(rec.status)) {
         cur.open += 1;
         if (rec.metadata?.slaDueDate && String(rec.metadata.slaDueDate) < today) {
           cur.overdue += 1;
@@ -77,7 +78,7 @@ export function AfterSalesDashboardPage() {
       map.set(key, cur);
     });
     return map;
-  }, [records]);
+  }, [activeRecords]);
 
   return (
     <DashboardView
@@ -91,19 +92,10 @@ export function AfterSalesDashboardPage() {
               <Headset size={18} aria-hidden="true" /> After-Sales &amp; SLA
               Overview
             </h3>
-            <span
-              className="dept-mode-badge"
-              data-connected={isApiConfigured() ? 'true' : 'false'}
-            >
-              <Plug size={12} aria-hidden="true" />
-              {isApiConfigured()
-                ? 'REST API Connected'
-                : 'Local Demo Store (API-Ready)'}
-            </span>
           </div>
           <p className="po-subtitle">
             Live ticket counts, SLA compliance, and service operations across
-            all 8 After-Sales divisions.
+            all 4 consolidated After-Sales divisions.
           </p>
 
           <div className="po-kpi-grid">
