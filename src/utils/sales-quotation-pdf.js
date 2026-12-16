@@ -434,40 +434,55 @@ export async function exportOfficialQuotationPdf(
     nextY
   );
 
+  let stampBottomY = 0;
   if (withStamp) {
+    const drawStampBox = (x, yPos, w, h, label, dateText) => {
+      doc.setDrawColor(29, 78, 216);
+      doc.setTextColor(29, 78, 216);
+      doc.setLineWidth(0.7);
+      doc.rect(x, yPos, w, h);
+      doc.setLineWidth(0.25);
+      doc.rect(x + 1.2, yPos + 1.2, w - 2.4, h - 2.4);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text(label, x + w / 2, yPos + 8.5, {
+        align: 'center',
+      });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text(`Date: ${dateText}`, x + w / 2, yPos + 14.5, {
+        align: 'center',
+      });
+    };
+
     const stampX = pageWidth - margin - 58;
     const stampY = afterTableY + 10;
     const stampW = 58;
-    const stampH = 20;
-    const stampLabel = 'SERVED';
-    const stampDate = formatStampDate(meta.servedAt || rec.recordDate);
+    const stampH = 18;
+    const emailedDate = formatStampDate(meta.servedAt || rec.recordDate);
 
-    doc.setDrawColor(29, 78, 216);
-    doc.setTextColor(29, 78, 216);
-    doc.setLineWidth(0.7);
-    doc.rect(stampX, stampY, stampW, stampH);
-    doc.setLineWidth(0.25);
-    doc.rect(stampX + 1.2, stampY + 1.2, stampW - 2.4, stampH - 2.4);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(15);
-    doc.text(stampLabel, stampX + stampW / 2, stampY + 9.5, {
-      align: 'center',
-    });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.2);
-    doc.text(`Date: ${stampDate}`, stampX + stampW / 2, stampY + 16, {
-      align: 'center',
-    });
+    drawStampBox(stampX, stampY, stampW, stampH, 'EMAILED', emailedDate);
+    stampBottomY = stampY + stampH;
 
     const thruName = meta.attnPerson || rec.metadata?.accountName || '';
     if (thruName) {
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8.5);
-      doc.text(`Thru: ${thruName}`, stampX + 1, stampY + stampH + 5, {
+      doc.text(`Thru: ${thruName}`, stampX + 1, stampBottomY + 4.8, {
         maxWidth: stampW,
       });
+      stampBottomY += 7.5;
+    } else {
+      stampBottomY += 3;
+    }
+
+    if (rec.status === 'Approved') {
+      const servedY = stampBottomY + 2;
+      const servedDate = formatStampDate(meta.approvedAt || rec.recordDate);
+      drawStampBox(stampX, servedY, stampW, stampH, 'SERVED', servedDate);
+      stampBottomY = servedY + stampH;
     }
 
     doc.setDrawColor(90, 90, 90);
@@ -502,7 +517,7 @@ export async function exportOfficialQuotationPdf(
   );
 
   // Signatories Block
-  const sigY = Math.max(nextY + 18, 232);
+  const sigY = Math.max(nextY + 18, stampBottomY ? stampBottomY + 10 : 0, 232);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text('Prepared by:', margin, sigY);
