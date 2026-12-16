@@ -306,11 +306,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -796,11 +804,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -1650,11 +1666,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -2149,11 +2173,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -2625,11 +2657,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -3072,11 +3112,19 @@ export function SalesDivisionPage({ divisionTitle }) {
               value={status}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
+              {config.statuses
+                .filter(
+                  (st) =>
+                    st !== 'Cancelled' ||
+                    (editingId &&
+                      (editingRecord?.status === 'Approved' ||
+                        editingRecord?.status === 'Cancelled'))
+                )
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
