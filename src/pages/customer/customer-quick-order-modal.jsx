@@ -30,6 +30,7 @@ const PAYMENT_METHOD_OPTIONS = [
   'Check Payment',
   'GCash',
   'Company Terms (Net 30)',
+  '50/50 2-Gives (50% DP, 50% Upon Delivery)',
 ];
 
 function formatEditablePrice(val) {

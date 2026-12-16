@@ -467,7 +467,8 @@ export function createCustomerOrder({
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
   const fulfillment = checkoutDetails?.fulfillment || 'Standard Delivery';
   const paymentMethod = checkoutDetails?.paymentMethod || 'Cash on Delivery (COD)';
-  const isB2BTerms = /company terms/i.test(paymentMethod);
+  const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+  const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : orderDate;
 
   const entry = {
@@ -549,6 +550,11 @@ export function createCustomerOrder({
       invoiceRef,
       fulfillment,
       paymentMethod,
+      paymentTerms: isTwoGives
+        ? '50/50 2-Gives'
+        : isB2BTerms
+          ? 'Net 30'
+          : paymentMethod,
       agreedPrice: entry.agreedPrice || null,
     },
   }).catch(() => {
@@ -602,22 +608,25 @@ export function createCustomerOrder({
     });
   }
 
-  // 4. Credit & Collection (if B2B Terms selected)
+  // 4. Credit & Collection (if B2B Terms or 50/50 2-Gives selected)
   if (isB2BTerms) {
+    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
     createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
-      title: `${entry.customerName} — ${entry.referenceNo} (Net 30)`,
+      title: `${entry.customerName} — ${entry.referenceNo} (${termsLabel})`,
       category: 'Current (0-30 Days)',
       referenceNo: invoiceRef,
       amount: entry.total,
       status: 'Pending',
       recordDate: orderDate,
-      notes: `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
+      notes: isTwoGives
+        ? `50/50 2-Gives checkout from ${entry.referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+        : `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
       metadata: {
         customerName: entry.customerName,
         orderRef: entry.referenceNo,
         dueDate,
-        creditTerms: 'Net 30',
+        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
         customerKey: entry.customerKey,
       },
     }).catch(() => {
@@ -804,7 +813,8 @@ export async function createStandaloneRefillTicket({
   const refSuffix = String(Date.now()).slice(-6);
   const referenceNo = `RFL-${now.getFullYear()}-${refSuffix}`;
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
-  const isB2BTerms = /company terms/i.test(paymentMethod);
+  const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+  const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : today;
   const customerName =
     customer?.name || customer?.username || 'LGChem Customer';
@@ -900,6 +910,11 @@ export async function createStandaloneRefillTicket({
       orderId: entry.id,
       invoiceRef,
       paymentMethod,
+      paymentTerms: isTwoGives
+        ? '50/50 2-Gives'
+        : isB2BTerms
+          ? 'Net 30'
+          : paymentMethod,
       fulfillment,
       agreedPrice: entry.agreedPrice || null,
     },
@@ -930,20 +945,23 @@ export async function createStandaloneRefillTicket({
   });
 
   if (isB2BTerms) {
+    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
     await createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
-      title: `${customerName} — ${referenceNo} (Net 30)`,
+      title: `${customerName} — ${referenceNo} (${termsLabel})`,
       category: 'Current (0-30 Days)',
       referenceNo: invoiceRef,
       amount: Number(total || 0),
       status: 'Pending',
       recordDate: today,
-      notes: `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
+      notes: isTwoGives
+        ? `50/50 2-Gives refill order ${referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+        : `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
       metadata: {
         customerName,
         orderRef: referenceNo,
         dueDate,
-        creditTerms: 'Net 30',
+        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
         customerKey: entry.customerKey,
       },
     }).catch(() => {
