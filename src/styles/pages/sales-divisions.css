@@ -139,6 +139,11 @@
   font-size: 13px;
 }
 
+.sales-division-scope .sales-items-picker select.sales-category-select {
+  flex: 1 1 190px;
+  max-width: 260px;
+}
+
 .sales-division-scope .sales-items-picker input {
   width: 82px;
   padding: 8px 10px;

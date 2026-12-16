@@ -20,7 +20,7 @@ import {
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import { SALES_DIVISIONS_CONFIG } from '@/config/sales-divisions-config';
-import { SALES_REFILLING_PRICELIST_2026 } from '@/config/sales-pricelist';
+import { SALES_PRICELIST_2026 } from '@/config/sales-pricelist';
 import {
   createDepartmentRecord,
   exportDepartmentRecordsCsv,
@@ -148,8 +148,9 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [clientEmail, setClientEmail] = useState('');
   const [lineItems, setLineItems] = useState([]);
   const [discount, setDiscount] = useState('');
+  const [selectedItemCategory, setSelectedItemCategory] = useState('all');
   const [selectedItemId, setSelectedItemId] = useState(
-    SALES_REFILLING_PRICELIST_2026[0]?.id || ''
+    SALES_PRICELIST_2026[0]?.id || ''
   );
   const [itemQty, setItemQty] = useState('1');
   const [adminProducts, setAdminProducts] = useState([]);
@@ -322,12 +323,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -552,7 +567,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   }, []);
 
   const catalogOptions = useMemo(
-    () => [...SALES_REFILLING_PRICELIST_2026, ...adminProducts],
+    () => [...SALES_PRICELIST_2026, ...adminProducts],
     [adminProducts]
   );
 
@@ -564,6 +579,29 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
     return Array.from(groups.entries());
   }, [catalogOptions]);
+
+  const filteredGroupedCatalog = useMemo(() => {
+    if (selectedItemCategory === 'all') return groupedCatalog;
+    return groupedCatalog.filter(
+      ([groupName]) => groupName === selectedItemCategory
+    );
+  }, [groupedCatalog, selectedItemCategory]);
+
+  function handleCategoryFilterChange(nextCategory) {
+    setSelectedItemCategory(nextCategory);
+    if (nextCategory === 'all') {
+      if (!selectedItemId && catalogOptions[0]?.id) {
+        setSelectedItemId(catalogOptions[0].id);
+      }
+      return;
+    }
+    const firstInCategory = catalogOptions.find(
+      (item) => item.category === nextCategory
+    );
+    if (firstInCategory) {
+      setSelectedItemId(firstInCategory.id);
+    }
+  }
 
   useEffect(() => {
     setEditingId(null);
@@ -775,12 +813,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -1615,12 +1667,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -2100,12 +2166,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -2562,12 +2642,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -2995,12 +3089,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>

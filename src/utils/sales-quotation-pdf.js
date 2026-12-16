@@ -52,6 +52,12 @@ function loadImageDataUrl(src) {
   });
 }
 
+function formatWarrantyYears(years) {
+  if (years === 5) return '5 (five) years';
+  if (years === 2) return '2 (two) years';
+  return '1 (one) year';
+}
+
 function deriveDynamicSpecs(rec, items) {
   const haystack = [
     rec.title,
@@ -61,54 +67,109 @@ function deriveDynamicSpecs(rec, items) {
     .join(' ')
     .toLowerCase();
 
+  const itemSignals = items.map((item) =>
+    `${item.id || ''} ${item.name || ''}`.toLowerCase()
+  );
+  const hasBrandNew =
+    itemSignals.some(
+      (s) =>
+        s.startsWith('new-') ||
+        s.includes('brand new') ||
+        s.includes('new unit')
+    ) ||
+    haystack.includes('brand new') ||
+    haystack.includes('new unit');
+  const hasRefill =
+    itemSignals.some(
+      (s) => s.startsWith('ref-') || s.includes('refill')
+    ) ||
+    haystack.includes('refill') ||
+    !hasBrandNew;
+
+  const isBrandNewOnly = hasBrandNew && !hasRefill;
+  const isMixed = hasBrandNew && hasRefill;
+
   const contents = [];
-  const warrantyTypes = [];
+  const warrantyEntries = [];
 
   if (haystack.includes('dry') || haystack.includes('mono ammonium')) {
     contents.push('Mono Ammonium Phosphate');
-    warrantyTypes.push('Dry Chemical');
+    warrantyEntries.push({
+      label: 'Dry Chemical (ABC)',
+      years: hasBrandNew && !hasRefill ? 2 : 1,
+    });
   }
   if (haystack.includes('afff') || haystack.includes('foam')) {
     contents.push('Aqueous Film Forming Foam');
-    warrantyTypes.push('AFFF');
+    warrantyEntries.push({
+      label: 'AFFF (Foam)',
+      years: hasBrandNew && !hasRefill ? 2 : 1,
+    });
   }
   if (haystack.includes('hcfc')) {
     contents.push('Dichloro Trifluoroethane (HCFC-123)');
-    warrantyTypes.push('HCFC-123');
+    warrantyEntries.push({
+      label: 'HCFC',
+      years: hasBrandNew && !hasRefill ? 5 : 2,
+    });
   }
   if (
     haystack.includes('hcf 236') ||
+    haystack.includes('hcf236') ||
     haystack.includes('hfc') ||
+    haystack.includes('fm-200') ||
+    haystack.includes('fm200') ||
+    haystack.includes('clean agent') ||
     haystack.includes('hexafluoropropane')
   ) {
     contents.push('Hexafluoropropane (HFC-236fa)');
-    warrantyTypes.push('HCF-236fa');
+    warrantyEntries.push({
+      label: 'HFC / Clean Agent',
+      years: hasBrandNew && !hasRefill ? 5 : 2,
+    });
   }
   if (haystack.includes('co2') || haystack.includes('carbon dioxide')) {
     contents.push('Carbon Dioxide');
-    warrantyTypes.push('CO2');
+    warrantyEntries.push({
+      label: 'CO2',
+      years: 1,
+    });
   }
-
-  const isBrandNew =
-    haystack.includes('brand new') ||
-    haystack.includes('new unit') ||
-    haystack.includes('cylinder');
-  const isRefill = haystack.includes('refill') || !isBrandNew;
 
   const contentText =
     contents.length > 0
       ? contents.join(' / ')
       : 'Fire Protection Equipment & Agent';
 
-  const serviceLabel = isRefill ? 'Refill' : 'Brand New';
-  const durationLabel = isRefill ? '1 (one) year' : '2 (Two) years';
-  const typeSuffix =
-    warrantyTypes.length > 0 ? ` - ${warrantyTypes.join(' / ')}` : '';
-  const warrantyText = `${durationLabel} against inherent defects - ${serviceLabel}${typeSuffix}`;
+  const serviceLabel = isMixed
+    ? 'Brand New & Refill'
+    : isBrandNewOnly
+      ? 'Brand New'
+      : 'Refill';
 
-  const tableHeading = isRefill
-    ? 'A.) Refilling Charge for Fire Extinguishers - Dry Chemical, HCFC123 & AFFF'
-    : 'A.) Brand New Charge Fire Extinguishers';
+  let warrantyText = '';
+  if (warrantyEntries.length === 0) {
+    warrantyText = `1 (one) year against inherent defects - ${serviceLabel}`;
+  } else {
+    const uniqueYears = [...new Set(warrantyEntries.map((e) => e.years))];
+    if (uniqueYears.length === 1) {
+      const typeNames = warrantyEntries.map((e) => e.label).join(' / ');
+      warrantyText = `${formatWarrantyYears(uniqueYears[0])} against inherent defects - ${serviceLabel} (${typeNames})`;
+    } else {
+      const perType = warrantyEntries
+        .map((e) => `${e.label}: ${formatWarrantyYears(e.years)}`)
+        .join('; ');
+      warrantyText = `${perType} against inherent defects - ${serviceLabel}`;
+    }
+  }
+
+  const tableHeading = isMixed
+    ? 'A.) Brand New & Refilling Charge Fire Extinguishers'
+    : isBrandNewOnly
+      ? 'A.) Brand New Charge Fire Extinguishers'
+      : 'A.) Refilling Charge Fire Extinguishers';
+
+  const isRefill = hasRefill;
 
   return { contentText, warrantyText, tableHeading, isRefill };
 }
