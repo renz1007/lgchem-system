@@ -435,18 +435,17 @@ export function CustomerPage({ section = 'home' }) {
                     <tr>
                       <th>Order Ref #</th>
                       <th>Items</th>
-                      <th>Order Date</th>
                       <th>Warranty Until</th>
                       <th>Total</th>
                       <th>Status</th>
-                      <th>After-Sales</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {activeOrders.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={6}
                           style={{
                             textAlign: 'center',
                             padding: 20,
@@ -474,7 +473,7 @@ export function CustomerPage({ section = 'home' }) {
                         ))}
                         {(remainingActive > 0 || activeExtra > 0) && (
                           <tr className="cp-disclosure-row">
-                            <td colSpan={7}>
+                            <td colSpan={6}>
                               <div className="cp-disclosure-actions">
                                 {remainingActive > 0 && (
                                   <button
@@ -566,18 +565,17 @@ export function CustomerPage({ section = 'home' }) {
                     <tr>
                       <th>Order Ref #</th>
                       <th>Items</th>
-                      <th>Order Date</th>
                       <th>Warranty Until</th>
                       <th>Total</th>
                       <th>Status</th>
-                      <th>After-Sales</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pastOrders.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={6}
                           style={{
                             textAlign: 'center',
                             padding: 20,
@@ -604,7 +602,7 @@ export function CustomerPage({ section = 'home' }) {
                         ))}
                         {(remainingPast > 0 || pastExtra > 0) && (
                           <tr className="cp-disclosure-row">
-                            <td colSpan={7}>
+                            <td colSpan={6}>
                               <div className="cp-disclosure-actions">
                                 {remainingPast > 0 && (
                                   <button

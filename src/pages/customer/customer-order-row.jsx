@@ -39,6 +39,17 @@ function getDefaultServiceMode(type) {
   return 'Pickup & Delivery';
 }
 
+function formatShortOrderDate(isoDate) {
+  if (!isoDate) return '';
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 function getTicketTone(status) {
   const s = String(status || '').trim().toLowerCase();
   if (
@@ -331,7 +342,11 @@ export function CustomerOrderRow({
                 <Copy size={11} className="cp-ref-icon" aria-hidden="true" />
               )}
             </button>
-            {isPendingOrder && <span className="cp-new-badge">Active</span>}
+            {order.orderDate && (
+              <div className="cp-sub-note cp-sub-note--date">
+                {formatShortOrderDate(order.orderDate)}
+              </div>
+            )}
             {order.invoiceRef && (
               <div className="cp-sub-note">
                 {order.invoiceRef}
@@ -348,45 +363,20 @@ export function CustomerOrderRow({
               {item.qty}× {item.name}
             </div>
           ))}
-          {order.serviceRequest && (
-            <div
-              style={{
-                fontSize: 11,
-                color: 'var(--color-text-muted)',
-                marginTop: 3,
-              }}
+          {activeTicketBadge && (
+            <span
+              className="cp-ticket-chip"
+              data-tone={ticketTone}
+              title={
+                liveTicket?.division
+                  ? `${liveTicket.division}${liveTicket.assignedTech ? ` · ${liveTicket.assignedTech}` : ''}`
+                  : undefined
+              }
             >
-              Ticket AS-{order.referenceNo}:{' '}
-              {order.serviceRequest.type ||
-                order.serviceRequest.serviceType ||
-                'Service Request'}
-            </div>
-          )}
-          {order.followUpRequest && (
-            <div
-              style={{
-                fontSize: 11,
-                color: 'var(--color-text-muted)',
-                marginTop: 3,
-              }}
-            >
-              Inquiry HD-{order.referenceNo}: {order.followUpRequest.type}
-            </div>
-          )}
-          {liveTicket && !order.serviceRequest && !order.followUpRequest && (
-            <div
-              style={{
-                fontSize: 11,
-                color: 'var(--color-text-muted)',
-                marginTop: 3,
-              }}
-            >
-              Ticket {liveTicket.referenceNo}:{' '}
-              {liveTicket.category || liveTicket.division || 'After-Sales Service'}
-            </div>
+              {activeTicketBadge}
+            </span>
           )}
         </td>
-        <td>{order.orderDate}</td>
         <td>
           {isPendingOrder ? (
             <div>
@@ -547,26 +537,13 @@ export function CustomerOrderRow({
                 <FileText size={13} aria-hidden="true" />
               </button>
             </div>
-            {activeTicketBadge && (
-              <span
-                className="cp-ticket-chip"
-                data-tone={ticketTone}
-                title={
-                  liveTicket?.division
-                    ? `${liveTicket.division}${liveTicket.assignedTech ? ` · ${liveTicket.assignedTech}` : ''}`
-                    : undefined
-                }
-              >
-                {activeTicketBadge}
-              </span>
-            )}
           </div>
         </td>
       </tr>
 
       {isExpanded && paymentDrawerOpen && canSubmitPayment && (
         <tr className="cp-service-row">
-          <td colSpan={7}>
+          <td colSpan={6}>
             <form className="cp-service-panel" onSubmit={handleSubmitPaymentRef}>
               <div className="cp-service-head">
                 <h4>
@@ -650,7 +627,7 @@ export function CustomerOrderRow({
 
       {isExpanded && cancelDrawerOpen && canCancel && (
         <tr className="cp-service-row">
-          <td colSpan={7}>
+          <td colSpan={6}>
             <form className="cp-service-panel" onSubmit={handleConfirmCancel}>
               <div className="cp-service-head">
                 <h4>
@@ -710,7 +687,7 @@ export function CustomerOrderRow({
         !canRequestService &&
         !isCancelled && (
         <tr className="cp-service-row">
-          <td colSpan={7}>
+          <td colSpan={6}>
             <form className="cp-service-panel" onSubmit={handleSubmitFollowUp}>
               <div className="cp-service-head">
                 <h4>
@@ -806,7 +783,7 @@ export function CustomerOrderRow({
         !paymentDrawerOpen &&
         canRequestService && (
         <tr className="cp-service-row">
-          <td colSpan={7}>
+          <td colSpan={6}>
             <form className="cp-service-panel" onSubmit={handleSubmitService}>
               <div className="cp-service-head">
                 <h4>
