@@ -45,6 +45,14 @@ function formatAmount(value) {
   }).format(Number(value || 0));
 }
 
+const PAYMENT_TERMS_OPTIONS = [
+  'COD',
+  'Bank Transfer / GCash',
+  'Check',
+  'Net 30',
+  '50/50 2-Gives',
+];
+
 const STATUS_DEFAULTS = {
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
   Emailed: { winProbability: '75', dealStage: 'Proposal / Quote' },
@@ -129,6 +137,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [servedVia, setServedVia] = useState('');
+  const [approvalPaymentTerms, setApprovalPaymentTerms] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
@@ -589,6 +598,7 @@ export function SalesDivisionPage({ divisionTitle }) {
       nextMeta.servedAt = today;
     } else if (nextStatus === 'Approved') {
       nextMeta.approvedAt = new Date().toISOString().slice(0, 10);
+      if (detail) nextMeta.paymentTerms = detail;
     } else if (nextStatus === 'Cancelled') {
       const today = new Date().toISOString().slice(0, 10);
       const cleanReason =
@@ -640,6 +650,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     ) {
       setCancelReason('');
       setServedVia('');
+      setApprovalPaymentTerms(record.metadata?.paymentTerms || '');
       setPendingStatusChange({ record, nextStatus });
       return;
     }
@@ -651,15 +662,19 @@ export function SalesDivisionPage({ divisionTitle }) {
     const { record, nextStatus } = pendingStatusChange;
     if (nextStatus === 'Cancelled' && !cancelReason.trim()) return;
     if (nextStatus === 'Emailed' && !servedVia) return;
+    if (nextStatus === 'Approved' && !approvalPaymentTerms) return;
     const detailToSave =
       nextStatus === 'Cancelled'
         ? cancelReason.trim()
         : nextStatus === 'Emailed'
           ? servedVia
-          : '';
+          : nextStatus === 'Approved'
+            ? approvalPaymentTerms
+            : '';
     setPendingStatusChange(null);
     setCancelReason('');
     setServedVia('');
+    setApprovalPaymentTerms('');
     await applyStatusChange(record.id, nextStatus, detailToSave);
   }
 
@@ -1519,6 +1534,12 @@ export function SalesDivisionPage({ divisionTitle }) {
                                         : ''}
                                     </span>
                                   )}
+                                  {rec.metadata?.paymentTerms && (
+                                    <span>
+                                      <strong>Payment Terms:</strong>{' '}
+                                      {rec.metadata.paymentTerms}
+                                    </span>
+                                  )}
                                   {rec.status === 'Cancelled' &&
                                     rec.metadata?.cancelledAt && (
                                       <span>
@@ -1678,6 +1699,26 @@ export function SalesDivisionPage({ divisionTitle }) {
                   </div>
                 </div>
               )}
+              {pendingStatusChange.nextStatus === 'Approved' && (
+                <div className="sales-modal-field">
+                  <label htmlFor="salesApprovalPaymentTerms">
+                    PO Payment Terms *
+                  </label>
+                  <select
+                    id="salesApprovalPaymentTerms"
+                    value={approvalPaymentTerms}
+                    onChange={(e) => setApprovalPaymentTerms(e.target.value)}
+                    autoFocus
+                  >
+                    <option value="">Select payment terms...</option>
+                    {PAYMENT_TERMS_OPTIONS.map((term) => (
+                      <option key={term} value={term}>
+                        {term}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {pendingStatusChange.nextStatus === 'Cancelled' && (
                 <div className="sales-modal-field">
                   <label htmlFor="salesCancelReasonInput">
@@ -1701,6 +1742,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                     setPendingStatusChange(null);
                     setCancelReason('');
                     setServedVia('');
+                    setApprovalPaymentTerms('');
                   }}
                 >
                   Back
@@ -1711,7 +1753,10 @@ export function SalesDivisionPage({ divisionTitle }) {
                   disabled={
                     (pendingStatusChange.nextStatus === 'Cancelled' &&
                       !cancelReason.trim()) ||
-                    (pendingStatusChange.nextStatus === 'Emailed' && !servedVia)
+                    (pendingStatusChange.nextStatus === 'Emailed' &&
+                      !servedVia) ||
+                    (pendingStatusChange.nextStatus === 'Approved' &&
+                      !approvalPaymentTerms)
                   }
                   onClick={handleConfirmStatusChange}
                 >

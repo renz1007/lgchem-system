@@ -326,7 +326,8 @@
   color: var(--color-text-primary);
 }
 
-.sales-modal-field textarea {
+.sales-modal-field textarea,
+.sales-modal-field select {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--color-border);
@@ -339,7 +340,8 @@
   resize: vertical;
 }
 
-body.dark .sales-modal-field textarea {
+body.dark .sales-modal-field textarea,
+body.dark .sales-modal-field select {
   background: rgba(255, 255, 255, 0.04);
 }
 

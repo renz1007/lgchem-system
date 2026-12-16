@@ -177,7 +177,12 @@ export async function handoffApprovedSalesDeal(salesRecord) {
         notes: `Auto-generated from Approved Sales deal (${refNo} · ${salesRecord.division || 'Sales'}).`,
         metadata: {
           counterparty: accountName,
-          dueDate: getNet30Iso(),
+          paymentTerms: salesRecord?.metadata?.paymentTerms || '',
+          dueDate: /net 30|50\/50/i.test(
+            salesRecord?.metadata?.paymentTerms || ''
+          )
+            ? getNet30Iso()
+            : today,
           paidAmount: 0,
           agingBucket: 'Current (0–30d)',
           sourceSalesId: salesRecord.id,
