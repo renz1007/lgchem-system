@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -89,11 +89,39 @@ export function CustomerPage({ section = 'home' }) {
   const [pastExtra, setPastExtra] = useState(0);
   const [copiedRef, setCopiedRef] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [notices, setNotices] = useState([]);
+  const noticeTimersRef = useRef(new Map());
 
-  function showNotice(message) {
-    setNotice(message);
-  }
+  const dismissNotice = useCallback((id) => {
+    const timer = noticeTimersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      noticeTimersRef.current.delete(id);
+    }
+    setNotices((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const showNotice = useCallback(
+    (message) => {
+      if (!message) return;
+      const id = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+      setNotices((prev) => [...prev.slice(-4), { id, message }]);
+      const timer = window.setTimeout(() => {
+        noticeTimersRef.current.delete(id);
+        setNotices((prev) => prev.filter((item) => item.id !== id));
+      }, 5000);
+      noticeTimersRef.current.set(id, timer);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const timers = noticeTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const refreshSyncedOrders = useCallback((targetCustomer) => {
     const base = listCustomerOrders(targetCustomer);
@@ -651,17 +679,26 @@ export function CustomerPage({ section = 'home' }) {
         )}
       </div>
 
-      {notice && (
-        <div className="cp-notice" role="status" aria-live="polite">
-          <span>{notice}</span>
-          <button
-            type="button"
-            className="cp-btn cp-notice__close"
-            onClick={() => setNotice('')}
-            aria-label="Dismiss notice"
-          >
-            <X size={13} aria-hidden="true" />
-          </button>
+      {notices.length > 0 && (
+        <div
+          className="cp-notice-stack"
+          role="region"
+          aria-label="Notifications"
+          aria-live="polite"
+        >
+          {notices.map((item) => (
+            <div key={item.id} className="cp-notice" role="status">
+              <span>{item.message}</span>
+              <button
+                type="button"
+                className="cp-btn cp-notice__close"
+                onClick={() => dismissNotice(item.id)}
+                aria-label="Dismiss notice"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
