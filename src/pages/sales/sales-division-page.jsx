@@ -212,18 +212,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -238,6 +226,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -253,7 +242,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -275,7 +264,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -710,18 +699,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -736,6 +713,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -751,7 +729,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -773,7 +751,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -1258,7 +1236,8 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return;
+    const accountText = String(meta.accountName || '').trim();
+    if (!accountText && !title.trim() && lineItems.length === 0) return;
     setSaving(true);
     try {
       const normalizedMeta = {};
@@ -1287,13 +1266,20 @@ export function SalesDivisionPage({ divisionTitle }) {
         ? Number(editingRecord?.amount ?? amount ?? 0)
         : Number(amount || 0);
 
+      const finalRefNo =
+        referenceNo.trim() ||
+        generateNextSalesRef(config.referencePrefix, records);
+      const computedTitle =
+        String(normalizedMeta.accountName || '').trim() ||
+        title.trim() ||
+        lineItems[0]?.name ||
+        `${category} (${finalRefNo})`;
+
       const payload = {
         division: divisionTitle,
-        title: title.trim(),
+        title: computedTitle,
         category,
-        referenceNo:
-          referenceNo.trim() ||
-          generateNextSalesRef(config.referencePrefix, records),
+        referenceNo: finalRefNo,
         amount: finalAmount,
         status,
         recordDate,
@@ -1572,18 +1558,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -1598,6 +1572,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -1613,7 +1588,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -1635,7 +1610,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -2079,18 +2054,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -2105,6 +2068,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -2120,7 +2084,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -2142,7 +2106,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -2563,18 +2527,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -2589,6 +2541,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -2604,7 +2557,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -2626,7 +2579,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -3018,18 +2971,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -3044,6 +2985,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -3059,7 +3001,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -3081,7 +3023,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
