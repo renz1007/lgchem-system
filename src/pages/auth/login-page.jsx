@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BellRing,
   Camera,
@@ -126,6 +126,7 @@ function startSession(account, rememberMe) {
 
 export function LoginPage({ mode = 'login' }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeMode, setActiveMode] = useState(
     mode === 'register' ? 'signup' : 'login'
   );
@@ -154,6 +155,7 @@ export function LoginPage({ mode = 'login' }) {
     setNotice({ text: '', type: '' });
 
     if (mode !== 'register') {
+      const isCustomerEntry = location.state?.portal === 'customer';
       const activeUser = getCurrentUser();
       let activeCustomer = null;
       try {
@@ -162,6 +164,15 @@ export function LoginPage({ mode = 'login' }) {
         );
       } catch {
         activeCustomer = null;
+      }
+      if (isCustomerEntry) {
+        if (
+          activeCustomer ||
+          (activeUser?.role && normalizeRole(activeUser.role) === 'customer')
+        ) {
+          navigate('/customer', { replace: true });
+        }
+        return;
       }
       const existingRole =
         activeUser?.role || (activeCustomer ? 'customer' : null);
@@ -172,7 +183,7 @@ export function LoginPage({ mode = 'login' }) {
         navigate(destination, { replace: true });
       }
     }
-  }, [mode, navigate]);
+  }, [mode, navigate, location.state]);
 
   useEffect(() => {
     return () => {
