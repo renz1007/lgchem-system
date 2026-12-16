@@ -1307,8 +1307,8 @@ export function StorePage() {
             <div className="st-foot-title">Quick Links</div>
             <Link to="/">Company Homepage</Link>
             <br />
-            <Link to={currentCustomer ? '/customer' : '/login'}>
-              {currentCustomer ? 'Customer Portal' : 'Portal Login'}
+            <Link to={currentCustomer ? '/customer' : '/customer/login'}>
+              {currentCustomer ? 'Customer Portal' : 'Customer Login'}
             </Link>
           </div>
         </div>

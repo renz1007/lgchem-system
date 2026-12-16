@@ -214,8 +214,7 @@ export function HomePage() {
               Contact
             </a>
             <Link
-              to={portalDestination || '/login'}
-              state={portalDestination ? undefined : { portal: 'customer' }}
+              to={portalDestination || '/customer/login'}
               className="portal-link"
               onClick={closeMenu}
             >
@@ -449,8 +448,7 @@ export function HomePage() {
                 </Link>
                 <Link
                   className="hp-btn hp-btn-soft"
-                  to={portalDestination || '/login'}
-                  state={portalDestination ? undefined : { portal: 'customer' }}
+                  to={portalDestination || '/customer/login'}
                 >
                   {portalDestination ? 'Open My Portal' : 'Portal Login'}
                 </Link>
@@ -518,10 +516,7 @@ export function HomePage() {
               <Link to="/store">
                 Products
               </Link>
-              <Link
-                to={portalDestination || '/login'}
-                state={portalDestination ? undefined : { portal: 'customer' }}
-              >
+              <Link to={portalDestination || '/customer/login'}>
                 {portalDestination ? 'My Portal' : 'Portal Login'}
               </Link>
             </div>

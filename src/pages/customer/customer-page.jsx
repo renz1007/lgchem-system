@@ -156,7 +156,7 @@ export function CustomerPage({ section = 'home' }) {
     } catch {
       // Ignore storage errors
     }
-    navigate('/login', { replace: true });
+    navigate('/customer/login', { replace: true });
   }
 
   function handleCopyOrderRef(refNo) {
