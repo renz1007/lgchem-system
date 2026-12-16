@@ -24,7 +24,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
-import { getCurrentUser, getDefaultDestination } from '@/utils/auth-session';
+import { getCurrentUser, normalizeRole } from '@/utils/auth-session';
 import '@/styles/pages/homepage.css';
 
 const SERVICES = [
@@ -82,15 +82,16 @@ export function HomePage() {
 
   const portalDestination = (() => {
     const activeUser = getCurrentUser();
-    if (activeUser?.role) {
-      const dest = getDefaultDestination(activeUser.role);
-      if (dest) return dest;
+    if (activeUser?.role && normalizeRole(activeUser.role) === 'customer') {
+      return '/customer';
     }
     try {
       const customerSession = JSON.parse(
         localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
       );
-      if (customerSession) return '/customer';
+      if (customerSession && typeof customerSession === 'object') {
+        return '/customer';
+      }
     } catch {
       // Ignore storage errors
     }
@@ -213,7 +214,7 @@ export function HomePage() {
               Contact
             </a>
             <Link
-              to={portalDestination || '/login'}
+              to={portalDestination || '/customer/login'}
               className="portal-link"
               onClick={closeMenu}
             >
@@ -447,7 +448,7 @@ export function HomePage() {
                 </Link>
                 <Link
                   className="hp-btn hp-btn-soft"
-                  to={portalDestination || '/login'}
+                  to={portalDestination || '/customer/login'}
                 >
                   {portalDestination ? 'Open My Portal' : 'Portal Login'}
                 </Link>
@@ -515,7 +516,7 @@ export function HomePage() {
               <Link to="/store">
                 Products
               </Link>
-              <Link to={portalDestination || '/login'}>
+              <Link to={portalDestination || '/customer/login'}>
                 {portalDestination ? 'My Portal' : 'Portal Login'}
               </Link>
             </div>

@@ -51,8 +51,19 @@ export function App() {
         {/* Public, Storefront, Auth & Customer */}
         <Route path="/" element={<HomePage />} />
         <Route path="/store" element={<StorePage />} />
-        <Route path="/login" element={<LoginPage mode="login" />} />
-        <Route path="/register" element={<LoginPage mode="register" />} />
+        <Route path="/login" element={<LoginPage mode="login" portal="staff" />} />
+        <Route
+          path="/customer/login"
+          element={<LoginPage mode="login" portal="customer" />}
+        />
+        <Route
+          path="/customer/register"
+          element={<LoginPage mode="register" portal="customer" />}
+        />
+        <Route
+          path="/register"
+          element={<LoginPage mode="register" portal="customer" />}
+        />
         <Route path="/verify" element={<VerificationPage />} />
         <Route
           path="/customer"

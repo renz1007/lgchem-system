@@ -283,7 +283,102 @@ const SEED_ORDERS = [
   },
 ];
 
-const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v8';
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v10';
+
+async function syncSeedOrdersToDepartments(seedList) {
+  if (isApiConfigured()) return;
+  try {
+    const validIds = new Set(seedList.map((o) => o.id));
+    const [salesRecords, arRecords] = await Promise.all([
+      listDepartmentRecords('sales').catch(() => []),
+      listDepartmentRecords('accounting', 'Accounts Receivable (AR)').catch(
+        () => []
+      ),
+    ]);
+
+    const staleSales = (salesRecords || []).filter(
+      (r) =>
+        r.metadata?.channel === 'Online Storefront' &&
+        r.metadata?.orderId &&
+        !validIds.has(r.metadata.orderId)
+    );
+    if (staleSales.length > 0) {
+      await Promise.all(
+        staleSales.map((r) => deleteDepartmentRecord('sales', r.id))
+      );
+    }
+
+    const activeSales = (salesRecords || []).filter(
+      (r) => !staleSales.some((s) => s.id === r.id)
+    );
+
+    for (const order of seedList) {
+      const itemsSummary = (order.items || [])
+        .map((i) => `${i.qty}× ${i.name}`)
+        .join(', ');
+      const invRef = `INV-${order.referenceNo}`;
+      const isDelivered = order.status === 'Delivered';
+
+      const existsInSales = activeSales.some(
+        (r) =>
+          r.referenceNo === order.referenceNo ||
+          r.metadata?.orderId === order.id
+      );
+      if (!existsInSales) {
+        await createDepartmentRecord('sales', {
+          division: 'Quotations & Sales Orders',
+          title: `Online Order — ${itemsSummary.slice(0, 90) || order.referenceNo}`,
+          category: 'Purchase Order',
+          referenceNo: order.referenceNo,
+          amount: Number(order.total || 0),
+          status: 'Approved',
+          recordDate: order.orderDate,
+          notes: `Predefined Online Storefront order (${invRef}): ${itemsSummary}`,
+          metadata: {
+            accountName: order.customerName || 'LGChem Demo Customer',
+            customerKey: order.customerKey || 'customer',
+            dealStage: 'Closed Won',
+            expectedCloseDate: order.orderDate,
+            winProbability: 100,
+            channel: 'Online Storefront',
+            orderId: order.id,
+            invoiceRef: invRef,
+            paymentMethod: 'COD',
+            paymentTerms: 'COD',
+          },
+        });
+      }
+
+      const existsInAr = (arRecords || []).some(
+        (r) =>
+          r.referenceNo === invRef ||
+          r.metadata?.orderRef === order.referenceNo
+      );
+      if (!existsInAr) {
+        await createDepartmentRecord('accounting', {
+          division: 'Accounts Receivable (AR)',
+          title: `${order.customerName || 'LGChem Demo Customer'} — ${itemsSummary.slice(0, 80) || order.referenceNo}`,
+          category: inferAccountingCategory(order.items || []),
+          referenceNo: invRef,
+          amount: Number(order.total || 0),
+          status: isDelivered ? 'Reconciled' : 'Pending Review',
+          recordDate: order.orderDate,
+          notes: `Predefined Online Storefront order ${order.referenceNo}.`,
+          metadata: {
+            counterpartyName: order.customerName || 'LGChem Demo Customer',
+            dueDate: order.orderDate,
+            paidAmount: isDelivered ? Number(order.total || 0) : 0,
+            orderRef: order.referenceNo,
+            paymentMethod: 'COD',
+            customerKey: order.customerKey || 'customer',
+          },
+        });
+      }
+    }
+  } catch {
+    // Non-blocking seed sync
+  }
+}
 
 export function resetCustomerOrdersToDefault() {
   try {
@@ -296,23 +391,7 @@ export function resetCustomerOrdersToDefault() {
     // Ignore storage errors
   }
 
-  // Prune stale Online Storefront test records in Sales that no longer exist in Customer Orders
-  const validIds = new Set(SEED_ORDERS.map((o) => o.id));
-  listDepartmentRecords('sales')
-    .then((salesRecords) => {
-      const stale = (salesRecords || []).filter(
-        (r) =>
-          r.metadata?.channel === 'Online Storefront' &&
-          r.metadata?.orderId &&
-          !validIds.has(r.metadata.orderId)
-      );
-      return Promise.all(
-        stale.map((r) => deleteDepartmentRecord('sales', r.id))
-      );
-    })
-    .catch(() => {
-      // Non-blocking cleanup
-    });
+  syncSeedOrdersToDepartments(SEED_ORDERS);
 
   return [...SEED_ORDERS];
 }
@@ -466,8 +545,9 @@ export function createCustomerOrder({
   const refSuffix = String(Date.now()).slice(-6);
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
   const fulfillment = checkoutDetails?.fulfillment || 'Standard Delivery';
-  const paymentMethod = checkoutDetails?.paymentMethod || 'Cash on Delivery (COD)';
-  const isB2BTerms = /company terms/i.test(paymentMethod);
+  const paymentMethod = checkoutDetails?.paymentMethod || 'COD';
+  const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+  const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : orderDate;
 
   const entry = {
@@ -526,9 +606,9 @@ export function createCustomerOrder({
     ? ` | ${fulfillment} • ${paymentMethod}${checkoutDetails.deliveryAddress ? ` • ${checkoutDetails.deliveryAddress}` : ''}${checkoutDetails.notes ? ` • Note: ${checkoutDetails.notes}` : ''}`
     : '';
 
-  // 1. Sales (Inside Sales)
+  // 1. Sales (Quotations & Sales Orders)
   createDepartmentRecord('sales', {
-    division: 'Inside Sales',
+    division: 'Quotations & Sales Orders',
     title: `Online Order — ${itemsSummary.slice(0, 90) || entry.referenceNo}`,
     category: 'Purchase Order',
     referenceNo: entry.referenceNo,
@@ -549,6 +629,11 @@ export function createCustomerOrder({
       invoiceRef,
       fulfillment,
       paymentMethod,
+      paymentTerms: isTwoGives
+        ? '50/50 2-Gives'
+        : isB2BTerms
+          ? 'Net 30'
+          : paymentMethod,
       agreedPrice: entry.agreedPrice || null,
     },
   }).catch(() => {
@@ -602,22 +687,25 @@ export function createCustomerOrder({
     });
   }
 
-  // 4. Credit & Collection (if B2B Terms selected)
+  // 4. Credit & Collection (if B2B Terms or 50/50 2-Gives selected)
   if (isB2BTerms) {
+    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
     createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
-      title: `${entry.customerName} — ${entry.referenceNo} (Net 30)`,
+      title: `${entry.customerName} — ${entry.referenceNo} (${termsLabel})`,
       category: 'Current (0-30 Days)',
       referenceNo: invoiceRef,
       amount: entry.total,
       status: 'Pending',
       recordDate: orderDate,
-      notes: `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
+      notes: isTwoGives
+        ? `50/50 2-Gives checkout from ${entry.referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+        : `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
       metadata: {
         customerName: entry.customerName,
         orderRef: entry.referenceNo,
         dueDate,
-        creditTerms: 'Net 30',
+        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
         customerKey: entry.customerKey,
       },
     }).catch(() => {
@@ -796,7 +884,7 @@ export async function createStandaloneRefillTicket({
   total,
   notes,
   agreedPrice = null,
-  paymentMethod = 'Cash on Delivery (COD)',
+  paymentMethod = 'COD',
   fulfillment = 'Pickup & Delivery',
 }) {
   const now = new Date();
@@ -804,7 +892,8 @@ export async function createStandaloneRefillTicket({
   const refSuffix = String(Date.now()).slice(-6);
   const referenceNo = `RFL-${now.getFullYear()}-${refSuffix}`;
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
-  const isB2BTerms = /company terms/i.test(paymentMethod);
+  const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+  const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : today;
   const customerName =
     customer?.name || customer?.username || 'LGChem Customer';
@@ -881,7 +970,7 @@ export async function createStandaloneRefillTicket({
   });
 
   await createDepartmentRecord('sales', {
-    division: 'Account Management & Customer Success',
+    division: 'Quotations & Sales Orders',
     title: `Refilling Order — ${qty}× ${itemName}`,
     category: 'Purchase Order',
     referenceNo,
@@ -900,6 +989,11 @@ export async function createStandaloneRefillTicket({
       orderId: entry.id,
       invoiceRef,
       paymentMethod,
+      paymentTerms: isTwoGives
+        ? '50/50 2-Gives'
+        : isB2BTerms
+          ? 'Net 30'
+          : paymentMethod,
       fulfillment,
       agreedPrice: entry.agreedPrice || null,
     },
@@ -930,20 +1024,23 @@ export async function createStandaloneRefillTicket({
   });
 
   if (isB2BTerms) {
+    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
     await createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
-      title: `${customerName} — ${referenceNo} (Net 30)`,
+      title: `${customerName} — ${referenceNo} (${termsLabel})`,
       category: 'Current (0-30 Days)',
       referenceNo: invoiceRef,
       amount: Number(total || 0),
       status: 'Pending',
       recordDate: today,
-      notes: `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
+      notes: isTwoGives
+        ? `50/50 2-Gives refill order ${referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+        : `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
       metadata: {
         customerName,
         orderRef: referenceNo,
         dueDate,
-        creditTerms: 'Net 30',
+        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
         customerKey: entry.customerKey,
       },
     }).catch(() => {
@@ -1097,7 +1194,7 @@ export async function cancelCustomerOrder({ order, reason }) {
     // Non-blocking cancellation log
   });
 
-  // Reflect cancellation in linked Sales record (Declined / Closed Lost)
+  // Reflect cancellation in linked Sales record (Cancelled / Closed Lost)
   try {
     const salesRecords = await listDepartmentRecords('sales');
     const matchedSales = (salesRecords || []).filter(
@@ -1108,7 +1205,7 @@ export async function cancelCustomerOrder({ order, reason }) {
     await Promise.all(
       matchedSales.map((record) =>
         updateDepartmentRecord('sales', record.id, {
-          status: 'Declined',
+          status: 'Cancelled',
           notes: `${record.notes || ''} | Cancelled by customer (${today}): ${cleanReason}`.trim(),
           metadata: {
             ...(record.metadata || {}),
@@ -1125,4 +1222,131 @@ export async function cancelCustomerOrder({ order, reason }) {
   }
 
   return next.find((item) => item.id === order.id) || null;
+}
+
+/**
+ * Enrich customer orders with live return-sync state from:
+ * 1. Accounting AR (`Paid` / `Reconciled` -> billing pill shows `Paid`)
+ * 2. Sales (`Cancelled` -> reflects `Cancelled` cleanly on linked orders)
+ * 3. After-Sales (surfaces live ticket progress on linked orders/refills)
+ */
+export async function hydrateCustomerOrdersSync(orders = []) {
+  if (!Array.isArray(orders) || orders.length === 0) return [];
+
+  const [arRecords, salesRecords, afterSalesRecords] = await Promise.all([
+    listDepartmentRecords('accounting', 'Accounts Receivable (AR)').catch(
+      () => []
+    ),
+    listDepartmentRecords('sales').catch(() => []),
+    listDepartmentRecords('after-sales').catch(() => []),
+  ]);
+
+  const arList = Array.isArray(arRecords) ? arRecords : [];
+  const salesList = Array.isArray(salesRecords) ? salesRecords : [];
+  const ticketList = Array.isArray(afterSalesRecords) ? afterSalesRecords : [];
+
+  return orders.map((order) => {
+    if (!order) return order;
+    const refNo = String(order.referenceNo || '').trim();
+    const expectedInvRef =
+      order.invoiceRef || (refNo ? `INV-${refNo}` : '');
+
+    // 1. Accounting AR return-sync (Paid / Reconciled)
+    const matchedAr = arList.find(
+      (r) =>
+        (expectedInvRef && r.referenceNo === expectedInvRef) ||
+        (order.invoiceRef && r.referenceNo === order.invoiceRef) ||
+        (refNo &&
+          (r.metadata?.orderRef === refNo ||
+            r.metadata?.sourceSalesRef === refNo)) ||
+        (order.sourceSalesId &&
+          r.metadata?.sourceSalesId === order.sourceSalesId)
+    );
+
+    let nextPaymentStatus = order.paymentStatus;
+    let nextInvoiceRef = order.invoiceRef;
+    if (matchedAr) {
+      if (!nextInvoiceRef && matchedAr.referenceNo) {
+        nextInvoiceRef = matchedAr.referenceNo;
+      }
+      if (['Paid', 'Reconciled'].includes(matchedAr.status)) {
+        nextPaymentStatus = 'Paid';
+      }
+    }
+
+    // 2. Sales cancellation return-sync
+    const matchedSales = salesList.find(
+      (r) =>
+        (refNo && r.referenceNo === refNo) ||
+        (order.id && r.metadata?.orderId === order.id) ||
+        (order.sourceSalesId && r.id === order.sourceSalesId)
+    );
+
+    let nextStatus = order.status;
+    let nextCancellation = order.cancellation;
+    if (
+      matchedSales &&
+      matchedSales.status === 'Cancelled' &&
+      !['Cancelled', 'Delivered', 'Completed'].includes(order.status)
+    ) {
+      nextStatus = 'Cancelled';
+      nextCancellation = order.cancellation || {
+        reason:
+          matchedSales.metadata?.cancelReason || 'Cancelled from Sales portal',
+        cancelledAt: matchedSales.metadata?.cancelledAt || '',
+      };
+    }
+
+    // 3. After-Sales live ticket progress return-sync
+    const matchedTickets = ticketList.filter((t) => {
+      const tRef = String(t.referenceNo || '').trim();
+      if (refNo && t.metadata?.orderRef === refNo) return true;
+      if (refNo && (tRef === `AS-${refNo}` || tRef === `HD-${refNo}`)) {
+        return true;
+      }
+      if (
+        order.serviceRequest?.ticketId &&
+        tRef === order.serviceRequest.ticketId
+      ) {
+        return true;
+      }
+      if (
+        order.sourceSalesId &&
+        t.metadata?.sourceSalesId === order.sourceSalesId
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    const primaryTicket =
+      matchedTickets.find(
+        (t) => !String(t.referenceNo || '').startsWith('CXL-')
+      ) || null;
+
+    const liveTicket = primaryTicket
+      ? {
+          id: primaryTicket.id,
+          referenceNo: primaryTicket.referenceNo || `AS-${refNo}`,
+          division: primaryTicket.division || '',
+          category: primaryTicket.category || '',
+          status: primaryTicket.status || 'Open',
+          assignedTech:
+            primaryTicket.metadata?.assignedTech ||
+            primaryTicket.metadata?.assignedTo ||
+            '',
+          slaDueDate: primaryTicket.metadata?.slaDueDate || '',
+          updatedAt: primaryTicket.updatedAt || null,
+        }
+      : null;
+
+    return {
+      ...order,
+      ...(nextInvoiceRef ? { invoiceRef: nextInvoiceRef } : {}),
+      ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
+      status: nextStatus,
+      ...(nextCancellation ? { cancellation: nextCancellation } : {}),
+      ...(liveTicket ? { liveTicket } : {}),
+    };
+  });
 }

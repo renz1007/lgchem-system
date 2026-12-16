@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   MapPin,
@@ -7,25 +7,25 @@ import {
   ShieldCheck,
   Truck,
   X,
-} from 'lucide-react';
-import { computeOrderWarrantySummary } from '@/services/customer-orders-service';
+} from "lucide-react";
+import { computeOrderWarrantySummary } from "@/services/customer-orders-service";
 
 const FULFILLMENT_OPTIONS = [
-  'Standard Delivery',
-  'Alabang Main Office Pickup',
-  'Bacoor Plant Pickup',
+  "Standard Delivery",
+  "Alabang Main Office Pickup",
+  "Bacoor Plant Pickup",
 ];
 
 const PAYMENT_METHODS = [
-  'Cash on Delivery (COD)',
-  'Bank Transfer',
-  'Check Payment',
-  'GCash',
-  'Company Terms (Net 30)',
+  "COD",
+  "Bank Transfer / GCash",
+  "Check",
+  "Net 30",
+  "50/50 2-Gives",
 ];
 
 function formatPhp(value) {
-  return `₱${Number(value || 0).toLocaleString('en-PH', {
+  return `₱${Number(value || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -42,57 +42,57 @@ export function StoreCheckoutModal({
 }) {
   const [fulfillment, setFulfillment] = useState(FULFILLMENT_OPTIONS[0]);
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
-  const [contactName, setContactName] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [checkDetails, setCheckDetails] = useState('');
-  const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
+  const [contactName, setContactName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [checkDetails, setCheckDetails] = useState("");
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isOpen || confirmedOrder) return;
     setFulfillment(FULFILLMENT_OPTIONS[0]);
     setPaymentMethod(PAYMENT_METHODS[0]);
-    setContactName(customer?.name || customer?.username || '');
-    setContactPhone(customer?.phone || '');
-    setContactEmail(customer?.email || '');
-    setDeliveryAddress(customer?.address || '');
-    setCheckDetails('');
-    setNotes('');
-    setError('');
+    setContactName(customer?.name || customer?.username || "");
+    setContactPhone(customer?.phone || "");
+    setContactEmail(customer?.email || "");
+    setDeliveryAddress(customer?.address || "");
+    setCheckDetails("");
+    setNotes("");
+    setError("");
   }, [isOpen, customer, confirmedOrder]);
 
   if (!isOpen) return null;
 
-  const isDelivery = fulfillment === 'Standard Delivery';
-  const isCheckPayment = paymentMethod === 'Check Payment';
+  const isDelivery = fulfillment === "Standard Delivery";
+  const isCheckPayment = paymentMethod === "Check";
   const totalQty = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
-  const warranty = computeOrderWarrantySummary(items, new Date(), 'brand-new');
+  const warranty = computeOrderWarrantySummary(items, new Date(), "brand-new");
 
   function handleSubmit(event) {
     event.preventDefault();
     if (!contactName.trim()) {
-      setError('Please enter a recipient or company name.');
+      setError("Please enter a recipient or company name.");
       return;
     }
     if (!contactPhone.trim()) {
-      setError('Please enter a contact phone number.');
+      setError("Please enter a contact phone number.");
       return;
     }
     if (isDelivery && !deliveryAddress.trim()) {
-      setError('Please enter a delivery address for Standard Delivery.');
+      setError("Please enter a delivery address for Standard Delivery.");
       return;
     }
-    setError('');
+    setError("");
     const combinedNotes = [
       isCheckPayment && checkDetails.trim()
         ? `Check: ${checkDetails.trim()}`
-        : '',
+        : "",
       notes.trim(),
     ]
       .filter(Boolean)
-      .join(' • ');
+      .join(" • ");
 
     onConfirmOrder({
       fulfillment,
@@ -135,7 +135,7 @@ export function StoreCheckoutModal({
             </h2>
             <p className="st-checkout-modal__sub">
               {confirmedOrder
-                ? 'Synced automatically to Customer Portal, Sales, and Accounting AR.'
+                ? "Synced automatically to Customer Portal, Sales, and Accounting AR."
                 : `${totalQty} item(s) • Estimated warranty: ${warranty.warrantyLabel}`}
             </p>
           </div>
@@ -158,7 +158,7 @@ export function StoreCheckoutModal({
               </div>
               <div>
                 <span>Invoice Reference</span>
-                <strong>{confirmedOrder.invoiceRef || 'Pending'}</strong>
+                <strong>{confirmedOrder.invoiceRef || "Pending"}</strong>
               </div>
               <div>
                 <span>Total Amount</span>
@@ -168,23 +168,22 @@ export function StoreCheckoutModal({
 
             <div className="st-checkout-confirm__meta">
               <div>
-                <Truck size={15} aria-hidden="true" />{' '}
-                <strong>Fulfillment:</strong>{' '}
-                {confirmedOrder.checkout?.fulfillment || 'Standard Delivery'}
+                <Truck size={15} aria-hidden="true" />{" "}
+                <strong>Fulfillment:</strong>{" "}
+                {confirmedOrder.checkout?.fulfillment || "Standard Delivery"}
                 {confirmedOrder.checkout?.deliveryAddress
                   ? ` — ${confirmedOrder.checkout.deliveryAddress}`
-                  : ''}
+                  : ""}
               </div>
               <div>
-                <ShieldCheck size={15} aria-hidden="true" />{' '}
-                <strong>Payment:</strong>{' '}
-                {confirmedOrder.checkout?.paymentMethod ||
-                  'Cash on Delivery (COD)'}
+                <ShieldCheck size={15} aria-hidden="true" />{" "}
+                <strong>Payment:</strong>{" "}
+                {confirmedOrder.checkout?.paymentMethod || "COD"}
               </div>
               <div>
-                <MapPin size={15} aria-hidden="true" />{' '}
-                <strong>Warranty Coverage:</strong>{' '}
-                {confirmedOrder.warrantyLabel} (until{' '}
+                <MapPin size={15} aria-hidden="true" />{" "}
+                <strong>Warranty Coverage:</strong>{" "}
+                {confirmedOrder.warrantyLabel} (until{" "}
                 {confirmedOrder.warrantyUntil})
               </div>
             </div>
@@ -217,7 +216,9 @@ export function StoreCheckoutModal({
                       {item.qty} × {formatPhp(item.price)}
                     </span>
                   </div>
-                  <b>{formatPhp(Number(item.price || 0) * Number(item.qty || 1))}</b>
+                  <b>
+                    {formatPhp(Number(item.price || 0) * Number(item.qty || 1))}
+                  </b>
                 </div>
               ))}
             </div>

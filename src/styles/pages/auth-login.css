@@ -338,6 +338,97 @@
   font-weight: 600;
 }
 
+.auth-login-page .al-notice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.auth-login-page .al-portal-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.auth-login-page .al-portal-switch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.auth-login-page .al-portal-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Internal Staff Portal Variant (/login) */
+.auth-login-page--staff {
+  --primary: #8f071f;
+  --primary2: #790817;
+  --ink: #1b1619;
+  --muted: #564a50;
+  --paper: #f5f1f2;
+  --line: #ddd2d6;
+  background: #f3eff1;
+}
+
+.auth-login-page--staff .al-visual {
+  background:
+    linear-gradient(150deg, #1b0a10f0 0%, #630619eb 62%, #8f071fe6 100%),
+    url("/images/brand/company-banner.png") center/cover no-repeat;
+}
+
+.auth-login-page--staff .al-visual::after {
+  background: linear-gradient(0deg, #14070cf0, transparent 70%);
+}
+
+.auth-login-page--staff .al-panel-head .al-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f5e6ea;
+  color: #790817;
+}
+
+.auth-login-page--staff input[type="text"],
+.auth-login-page--staff input[type="email"],
+.auth-login-page--staff input[type="password"] {
+  background: #faf7f8;
+}
+
+.auth-login-page--staff .al-primary {
+  background: linear-gradient(135deg, #8f071f 0%, #680516 100%);
+  box-shadow: 0 8px 18px #68051629;
+}
+
+.auth-login-page--staff .al-primary:hover {
+  background: linear-gradient(135deg, #a30824 0%, #790817 100%);
+}
+
+/* Customer Portal Variant (/customer/login) */
+.auth-login-page--customer .al-panel-head .al-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fbe1e7;
+  color: #a30824;
+}
+
 .auth-login-page .al-smallprint {
   text-align: center;
   color: #806d72;
@@ -465,11 +556,50 @@ body.dark .auth-login-page .al-field input:focus {
   background: #351820;
 }
 
-body.dark .auth-login-page .al-toggle-pass {
+body.dark .auth-login-page .al-toggle-pass,
+body.dark .auth-login-page .al-showpass {
   color: #ffc1d0;
 }
 
+body.dark .auth-login-page .al-modebar {
+  background: #2d161d;
+}
+
+body.dark .auth-login-page .al-modebar button {
+  color: #d9a8b4;
+}
+
+body.dark .auth-login-page .al-modebar button.active {
+  background: #3d1c27;
+  color: #ff8fa3;
+}
+
+body.dark .auth-login-page .al-remember,
+body.dark .auth-login-page .al-smallprint {
+  color: #d9a8b4;
+}
+
+body.dark .auth-login-page .al-portal-switch {
+  background: #2d161d;
+  border-color: #56303a;
+  color: #d9a8b4;
+}
+
+body.dark .auth-login-page .al-portal-switch a,
+body.dark .auth-login-page .al-smallprint a,
 body.dark .auth-login-page .al-link,
 body.dark .auth-login-page .al-switch button {
   color: #ff8fa3;
+}
+
+body.dark .auth-login-page .al-notice.error {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+body.dark .auth-login-page .al-notice.success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.35);
 }

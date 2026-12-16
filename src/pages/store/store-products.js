@@ -163,6 +163,344 @@ export const STORE_PRODUCTS = [
     rating: "4.5",
     sold: "150 served"
   },
+  /*Safety & PPE*/
+  /*Body Protection*/
+  {
+    name: "Chemical Protective Suit",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/body-protection/chemical-protective-suit.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Fire Resistant Clothing",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/body-protection/fire-resistant-clothing.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Protective Coveralls",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/body-protection/protective-coveralls.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Reflective Safety Vest",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/body-protection/reflective-safety-vest.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Eye and Face Protection */
+  {
+    name: "Face Shield Protects Face",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/eye-and-face-protection/face-shield.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Glasses",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/eye-and-face-protection/safety-glasses.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Goggles",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/eye-and-face-protection/safety-goggles.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Welding Helmet",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/eye-and-face-protection/welding-helmet.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Fall Protection */
+  {
+    name: "Anchorage Connector",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/fall-protection/anchorage-connector.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Full Body Harness",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/fall-protection/full-body-harness.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Lanyard",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/fall-protection/safety-lanyard.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Self Retracting Lifeline",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/fall-protection/self-retracting-lifeline.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Foot Protection */
+  {
+    name: "Anti-Slip Safety Shoes",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/foot-protection/anti-slip-safety-shoes.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Metatarsal Guard Boots",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/foot-protection/metatarsal-guard-boots.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Rubber Safety Boots",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/foot-protection/rubber-safety-boots.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Steel Toe Shoes",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/foot-protection/steel-toe-boots.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Hand Protection */
+  {
+    name: "Chemical Resistant Gloves",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hand-protection/chemical-resistant-gloves.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Cut Resistant Gloves",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hand-protection/cut-resistant-gloves.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Heat Resistant Gloves",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hand-protection/heat-resistant-gloves.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Leather Gloves",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hand-protection/leather-gloves.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Head Protection */
+  {
+    name: "Safety Helmet Blue",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-blue.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Brown",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-brown.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Gray",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-gray.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Green",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-green.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Orange",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-orange.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Pink",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-pink.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Red",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-red.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet White",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-white.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Safety Helmet Yellow",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/head-protection/safety-helmet-yellow.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  /* Hearing & Respiratory Protection */
+  {
+    name: "Earmuffs Protect Hearing",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hearing-protection/earmuffs.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Earplugs",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/hearing-protection/earplugs.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "Half Face Respirator",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/respiratory-protection/half-face-respirator.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
+  {
+    name: "N95 Respirator",
+    cat: "Safety & PPE",
+    price: "₱600",
+    old: "",
+    image: "/images/products/safety-and-ppe/respiratory-protection/n95-respirator.jpg",
+    tag: "",
+    rating: "4.5",
+    sold: "150 served"
+  },
   /*Services*/
   {
     name: "Package 3 Fire Extinguisher",
@@ -259,5 +597,49 @@ export const STORE_PRODUCTS = [
     rating: "5.0",
     sold: "14 installed",
     desc: "Complete hydraulic fire protection package including fire pumps, jockey pumps, sprinkler heads, and OS&Y/check valves for commercial buildings."
+  },
+  {
+    name: "Coated Fiberglass Fire Blanket (1.8m × 1.5m)",
+    cat: "Safety & PPE",
+    price: "₱1,650",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.9",
+    sold: "74 sold",
+    desc: "0.5mm thick coated fiberglass fire blanket (1.8m × 1.5m or 1.5m × 1.5m), available in hard case or soft pouch."
+  },
+  {
+    name: "Fireman's PPE Gear (FireDex / HARVIK / Pacific F3C)",
+    cat: "Safety & PPE",
+    price: "₱12,500",
+    old: "",
+    image: "",
+    tag: "BROCHURE",
+    rating: "4.9",
+    sold: "42 sold",
+    desc: "FireDex 911Yellow / Pacific F3C helmets, HARVIK boots, FireDex Gold gloves, and Chieftain/F turnout coat & trousers."
+  },
+  {
+    name: "Self-Contained Breathing Apparatus (SCBA)",
+    cat: "Safety & PPE",
+    price: "₱24,500",
+    old: "",
+    image: "",
+    tag: "PROFILE",
+    rating: "4.9",
+    sold: "19 sold",
+    desc: "Industrial firefighting and hazardous-smoke SCBA breathing apparatus with full-face mask, harness, and high-pressure air cylinder."
+  },
+  {
+    name: "DuPont X-12 Wool Fire Blanket (66\" × 82\", NFPA 701)",
+    cat: "Safety & PPE",
+    price: "₱2,450",
+    old: "",
+    image: "",
+    tag: "PROFILE",
+    rating: "4.9",
+    sold: "46 sold",
+    desc: "USA-made flame-retardant wool fire blanket treated with DuPont X-12, compliant with NFPA 701 for industrial and emergency use."
   }
 ];
