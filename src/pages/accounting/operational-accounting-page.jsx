@@ -34,7 +34,12 @@ import {
   listDepartmentRecords,
   updateDepartmentRecord,
 } from '@/services/department-records-service';
+import {
+  formatArSyncNotice,
+  syncArPaymentToPortals,
+} from '@/services/ar-reconciliation-sync';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/operational-accounting.css';
 
@@ -978,6 +983,38 @@ export function OperationalAccountingPage({ divisionTitle }) {
     };
   }, [divisionTitle, config]);
 
+  useEffect(() => {
+    if (isApiConfigured()) return undefined;
+    let active = true;
+
+    const refreshRecords = () => {
+      listDepartmentRecords('accounting', divisionTitle)
+        .then((data) => {
+          if (active && Array.isArray(data)) {
+            setRecords(data);
+          }
+        })
+        .catch(() => {
+          // Non-blocking refresh
+        });
+    };
+
+    const handleStorage = (event) => {
+      if (!event.key || event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshRecords();
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', refreshRecords);
+
+    return () => {
+      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', refreshRecords);
+    };
+  }, [divisionTitle]);
+
   const periodScopedRecords = useMemo(() => {
     if (!config.supportsPeriodFilter) return records;
     return records.filter((rec) => {
@@ -1257,6 +1294,10 @@ export function OperationalAccountingPage({ divisionTitle }) {
         referenceNo.trim() ||
         generateNextReferenceNo(config.referencePrefix, records);
 
+      const mergedMetadata = editingRecord?.metadata
+        ? { ...editingRecord.metadata, ...normalizedMeta }
+        : normalizedMeta;
+
       const payload = {
         division: divisionTitle,
         title: title.trim(),
@@ -1266,7 +1307,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
         status,
         recordDate,
         notes: notes.trim(),
-        metadata: normalizedMeta,
+        metadata: mergedMetadata,
       };
 
       if (editingId) {
@@ -1275,16 +1316,23 @@ export function OperationalAccountingPage({ divisionTitle }) {
           editingId,
           payload
         );
+        let noticeMessage = `Updated ${config.entityLabel.toLowerCase()} ${resolvedRef}.`;
         if (updated) {
           setRecords((prev) =>
             prev.map((item) => (item.id === editingId ? updated : item))
           );
+          if (divisionTitle === 'Accounts Receivable (AR)') {
+            const syncResult = await syncArPaymentToPortals(
+              updated,
+              status,
+              normalizedMeta.paidAmount ?? 0,
+              normalizedMeta.voidReason || ''
+            );
+            noticeMessage = formatArSyncNotice(noticeMessage, syncResult);
+          }
         }
         resetForm(false);
-        showNotice(
-          'success',
-          `Updated ${config.entityLabel.toLowerCase()} ${resolvedRef}.`
-        );
+        showNotice('success', noticeMessage);
       } else {
         const created = await createDepartmentRecord('accounting', payload);
         setRecords((prev) => [created, ...prev]);
@@ -1313,6 +1361,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
       rec,
       nextStatus,
       paidAmountInput: initialPaid,
+      voidReasonInput: '',
       error: '',
     });
   }
@@ -1321,8 +1370,34 @@ export function OperationalAccountingPage({ divisionTitle }) {
     e.preventDefault();
     if (!pendingStatusChange) return;
 
-    const { rec, nextStatus, paidAmountInput } = pendingStatusChange;
+    const { rec, nextStatus, paidAmountInput, voidReasonInput } =
+      pendingStatusChange;
     const patch = { status: nextStatus };
+    const cleanVoidReason = String(voidReasonInput || '').trim();
+
+    if (nextStatus === 'Void' && !cleanVoidReason) {
+      setPendingStatusChange((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: 'Please enter a reason before voiding this record.',
+            }
+          : null
+      );
+      return;
+    }
+
+    if (nextStatus === 'Void') {
+      const today = getManilaToday();
+      const existingNotes = String(rec.notes || '').trim();
+      const voidNote = `Voided (${today}): ${cleanVoidReason}`;
+      patch.notes = existingNotes ? `${existingNotes} | ${voidNote}` : voidNote;
+      patch.metadata = {
+        ...(rec.metadata || {}),
+        voidedAt: today,
+        voidReason: cleanVoidReason,
+      };
+    }
 
     if (config.settledStatuses) {
       const total = Math.max(0, Number(rec.amount || 0));
@@ -1362,7 +1437,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
         };
       } else if (nextStatus === 'Void') {
         patch.metadata = {
-          ...(rec.metadata || {}),
+          ...(patch.metadata || {}),
           paidAmount: 0,
           agingBucket: 'Current',
         };
@@ -1382,10 +1457,17 @@ export function OperationalAccountingPage({ divisionTitle }) {
         setRecords((prev) =>
           prev.map((item) => (item.id === rec.id ? updated : item))
         );
-        showNotice(
-          'success',
-          `Marked ${rec.referenceNo || rec.title} as ${nextStatus}.`
-        );
+        let noticeMessage = `Marked ${rec.referenceNo || rec.title} as ${nextStatus}.`;
+        if (divisionTitle === 'Accounts Receivable (AR)') {
+          const syncResult = await syncArPaymentToPortals(
+            updated,
+            nextStatus,
+            updated.metadata?.paidAmount ?? 0,
+            cleanVoidReason
+          );
+          noticeMessage = formatArSyncNotice(noticeMessage, syncResult);
+        }
+        showNotice('success', noticeMessage);
       }
       setPendingStatusChange(null);
     } finally {
@@ -2708,6 +2790,33 @@ export function OperationalAccountingPage({ divisionTitle }) {
                     )}
                 </div>
               )}
+
+            {pendingStatusChange.nextStatus === 'Void' && (
+              <div className="dept-field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="opVoidReasonInput">
+                  Void Reason (Required for Audit Trail)
+                </label>
+                <input
+                  id="opVoidReasonInput"
+                  type="text"
+                  maxLength={300}
+                  value={pendingStatusChange.voidReasonInput}
+                  onChange={(e) =>
+                    setPendingStatusChange((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            voidReasonInput: e.target.value,
+                            error: '',
+                          }
+                        : null
+                    )
+                  }
+                  placeholder="e.g. Duplicate invoice entry or client correction..."
+                  required
+                />
+              </div>
+            )}
 
             {pendingStatusChange.error && (
               <div
