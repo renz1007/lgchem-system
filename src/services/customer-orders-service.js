@@ -283,7 +283,7 @@ const SEED_ORDERS = [
   },
 ];
 
-const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v8';
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v9';
 
 export function resetCustomerOrdersToDefault() {
   try {
