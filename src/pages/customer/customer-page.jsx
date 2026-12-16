@@ -93,9 +93,6 @@ export function CustomerPage({ section = 'home' }) {
 
   function showNotice(message) {
     setNotice(message);
-    window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
   }
 
   const refreshSyncedOrders = useCallback((targetCustomer) => {
@@ -337,20 +334,6 @@ export function CustomerPage({ section = 'home' }) {
             </div>
           </nav>
         </header>
-
-        {notice && (
-          <div className="cp-notice" role="status" aria-live="polite">
-            <span>{notice}</span>
-            <button
-              type="button"
-              className="cp-btn"
-              onClick={() => setNotice('')}
-              aria-label="Dismiss notice"
-            >
-              <X size={13} aria-hidden="true" />
-            </button>
-          </div>
-        )}
 
         {!isAccount ? (
           <>
@@ -667,6 +650,20 @@ export function CustomerPage({ section = 'home' }) {
           />
         )}
       </div>
+
+      {notice && (
+        <div className="cp-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="cp-btn cp-notice__close"
+            onClick={() => setNotice('')}
+            aria-label="Dismiss notice"
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <CustomerQuickOrderModal
         customer={customer}
