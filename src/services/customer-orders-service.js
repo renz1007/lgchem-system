@@ -607,17 +607,21 @@ export function createCustomerOrder({
     createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
       title: `${entry.customerName} — ${entry.referenceNo} (Net 30)`,
-      category: 'Current (0-30 Days)',
+      category: 'Current (Pre-Due)',
       referenceNo: invoiceRef,
       amount: entry.total,
       status: 'Pending',
       recordDate: orderDate,
       notes: `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
       metadata: {
-        customerName: entry.customerName,
-        orderRef: entry.referenceNo,
+        clientName: entry.customerName,
+        creditLimit: entry.total,
+        utilizedAmount: entry.total,
+        creditTerm: '30 Days',
         dueDate,
-        creditTerms: 'Net 30',
+        lastFollowUp: orderDate,
+        sourceArRef: invoiceRef,
+        orderRef: entry.referenceNo,
         customerKey: entry.customerKey,
       },
     }).catch(() => {
@@ -930,20 +934,25 @@ export async function createStandaloneRefillTicket({
   });
 
   if (isB2BTerms) {
+    const refillAmount = Number(total || 0);
     await createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
       title: `${customerName} — ${referenceNo} (Net 30)`,
-      category: 'Current (0-30 Days)',
+      category: 'Current (Pre-Due)',
       referenceNo: invoiceRef,
-      amount: Number(total || 0),
+      amount: refillAmount,
       status: 'Pending',
       recordDate: today,
       notes: `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
       metadata: {
-        customerName,
-        orderRef: referenceNo,
+        clientName: customerName,
+        creditLimit: refillAmount,
+        utilizedAmount: refillAmount,
+        creditTerm: '30 Days',
         dueDate,
-        creditTerms: 'Net 30',
+        lastFollowUp: today,
+        sourceArRef: invoiceRef,
+        orderRef: referenceNo,
         customerKey: entry.customerKey,
       },
     }).catch(() => {
