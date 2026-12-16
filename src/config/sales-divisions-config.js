@@ -7,14 +7,16 @@ function formatPhp(value) {
 
 export const SALES_STATUSES = [
   'Quoted',
+  'Emailed',
   'Approved',
-  'Declined',
+  'Cancelled',
 ];
 
 export const SALES_STATUS_TONES = {
   Quoted: 'warning',
+  Emailed: 'info',
   Approved: 'success',
-  Declined: 'danger',
+  Cancelled: 'danger',
 };
 
 const DEAL_STAGES = [
@@ -82,29 +84,28 @@ function buildSalesExtraFields(defaultChannel, accountLabel = 'Account / Client 
 }
 
 function summarizeDeals(records) {
-  const activeDeals = records.filter((r) => r.status !== 'Declined');
-  const approvedDeals = records.filter((r) => r.status === 'Approved');
-  const declinedDeals = records.filter((r) => r.status === 'Declined');
-  const closedCount = approvedDeals.length + declinedDeals.length;
+  const cancelledDeals = records.filter((r) => r.status === 'Cancelled');
+  const activeRecords = records.filter((r) => r.status !== 'Cancelled');
+  const quotedDeals = activeRecords.filter((r) => r.status !== 'Approved');
+  const approvedDeals = activeRecords.filter((r) => r.status === 'Approved');
 
-  const pipelineValue = activeDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const weightedForecast = activeDeals.reduce((sum, r) => {
-    const prob = Math.min(100, Math.max(0, Number(r.metadata?.winProbability || 0)));
-    const weight = r.status === 'Approved' ? 1 : prob / 100;
-    return sum + Number(r.amount || 0) * weight;
-  }, 0);
+  const quotedValue = quotedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const approvedValue = approvedDeals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const avgDealSize = activeDeals.length > 0 ? pipelineValue / activeDeals.length : 0;
-  const winRate = closedCount > 0 ? Math.round((approvedDeals.length / closedCount) * 100) : 0;
+  const pipelineValue = quotedValue + approvedValue;
+  const avgDealSize = activeRecords.length > 0 ? pipelineValue / activeRecords.length : 0;
+  const winRate =
+    activeRecords.length > 0
+      ? Math.round((approvedDeals.length / activeRecords.length) * 100)
+      : 0;
 
   return {
     totalCount: records.length,
-    activeCount: activeDeals.length,
+    activeCount: activeRecords.length,
     approvedCount: approvedDeals.length,
-    quotedCount: records.filter((r) => r.status === 'Quoted').length,
-    declinedCount: declinedDeals.length,
+    quotedCount: quotedDeals.length,
+    cancelledCount: cancelledDeals.length,
+    quotedValue,
     pipelineValue,
-    weightedForecast,
     approvedValue,
     avgDealSize,
     winRate,
@@ -114,18 +115,16 @@ function summarizeDeals(records) {
 function computeStandardPipelineKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
-    { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
 function computeLeadGenKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Open Quotes', value: `${s.quotedCount} Quoted`, tone: 'info' },
-    { label: 'Quoted Pipeline', value: formatPhp(s.pipelineValue), tone: 'warning' },
     { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
@@ -143,9 +142,8 @@ function computeSupportOpsKpis(activeLabel, valueLabel, completedLabel) {
 function computeRevOpsKpis(records) {
   const s = summarizeDeals(records);
   return [
-    { label: 'Total Pipeline', value: formatPhp(s.pipelineValue), tone: 'info' },
-    { label: 'Weighted Forecast', value: formatPhp(s.weightedForecast), tone: 'warning' },
-    { label: 'Approval Rate', value: `${s.winRate}%`, tone: 'success' },
+    { label: 'Approved Revenue', value: formatPhp(s.approvedValue), tone: 'success' },
+    { label: 'Total Pipeline Value', value: formatPhp(s.pipelineValue), tone: 'info' },
   ];
 }
 
@@ -163,8 +161,8 @@ function computeChannelKpis(revenueLabel) {
 function computeSalesRowBadges(rec) {
   const badges = [];
   const meta = rec.metadata || {};
-  if (meta.channel) {
-    badges.push({ label: meta.channel, tone: 'info' });
+  if (meta.channel === 'Online Storefront' || meta.orderId) {
+    badges.push({ label: 'Online Storefront', tone: 'info' });
   }
   return badges;
 }
@@ -206,6 +204,21 @@ function createSalesDivisionConfig({
 }
 
 export const SALES_DIVISIONS_CONFIG = {
+  'Quotations & Sales Orders': createSalesDivisionConfig({
+    slug: 'quotations',
+    title: 'Quotations & Sales Orders',
+    subtitle: 'Unified client quotations, online storefront orders, and renewals',
+    entityLabel: 'Quotation',
+    titleLabel: 'Quotation / Order Title',
+    titlePlaceholder: 'e.g. 10lbs Dry Chemical Fire Extinguisher Refilling',
+    accountLabel: 'Client / Company (TO:)',
+    amountLabel: 'Total Amount (PHP)',
+    referencePrefix: 'Q',
+    defaultChannel: 'Direct / Enterprise',
+    categories: ['Quotation', 'Purchase Order', 'Online Order', 'Renewal', 'Government Bid'],
+    seedRecords: [],
+  }),
+
   'Account Management & Customer Success': createSalesDivisionConfig({
     slug: 'account-management',
     title: 'Account Management & Customer Success',

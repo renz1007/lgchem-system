@@ -18,6 +18,19 @@ function formatLongDate(dateStr) {
   });
 }
 
+function formatStampDate(dateStr) {
+  const d = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${mm}-${dd}-${now.getFullYear()}`;
+  }
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${mm}-${dd}-${d.getFullYear()}`;
+}
+
 function loadImageDataUrl(src) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -39,6 +52,12 @@ function loadImageDataUrl(src) {
   });
 }
 
+function formatWarrantyYears(years) {
+  if (years === 5) return '5 (five) years';
+  if (years === 2) return '2 (two) years';
+  return '1 (one) year';
+}
+
 function deriveDynamicSpecs(rec, items) {
   const haystack = [
     rec.title,
@@ -48,54 +67,109 @@ function deriveDynamicSpecs(rec, items) {
     .join(' ')
     .toLowerCase();
 
+  const itemSignals = items.map((item) =>
+    `${item.id || ''} ${item.name || ''}`.toLowerCase()
+  );
+  const hasBrandNew =
+    itemSignals.some(
+      (s) =>
+        s.startsWith('new-') ||
+        s.includes('brand new') ||
+        s.includes('new unit')
+    ) ||
+    haystack.includes('brand new') ||
+    haystack.includes('new unit');
+  const hasRefill =
+    itemSignals.some(
+      (s) => s.startsWith('ref-') || s.includes('refill')
+    ) ||
+    haystack.includes('refill') ||
+    !hasBrandNew;
+
+  const isBrandNewOnly = hasBrandNew && !hasRefill;
+  const isMixed = hasBrandNew && hasRefill;
+
   const contents = [];
-  const warrantyTypes = [];
+  const warrantyEntries = [];
 
   if (haystack.includes('dry') || haystack.includes('mono ammonium')) {
     contents.push('Mono Ammonium Phosphate');
-    warrantyTypes.push('Dry Chemical');
+    warrantyEntries.push({
+      label: 'Dry Chemical (ABC)',
+      years: hasBrandNew && !hasRefill ? 2 : 1,
+    });
   }
   if (haystack.includes('afff') || haystack.includes('foam')) {
     contents.push('Aqueous Film Forming Foam');
-    warrantyTypes.push('AFFF');
+    warrantyEntries.push({
+      label: 'AFFF (Foam)',
+      years: hasBrandNew && !hasRefill ? 2 : 1,
+    });
   }
   if (haystack.includes('hcfc')) {
     contents.push('Dichloro Trifluoroethane (HCFC-123)');
-    warrantyTypes.push('HCFC-123');
+    warrantyEntries.push({
+      label: 'HCFC',
+      years: hasBrandNew && !hasRefill ? 5 : 2,
+    });
   }
   if (
     haystack.includes('hcf 236') ||
+    haystack.includes('hcf236') ||
     haystack.includes('hfc') ||
+    haystack.includes('fm-200') ||
+    haystack.includes('fm200') ||
+    haystack.includes('clean agent') ||
     haystack.includes('hexafluoropropane')
   ) {
     contents.push('Hexafluoropropane (HFC-236fa)');
-    warrantyTypes.push('HCF-236fa');
+    warrantyEntries.push({
+      label: 'HFC / Clean Agent',
+      years: hasBrandNew && !hasRefill ? 5 : 2,
+    });
   }
   if (haystack.includes('co2') || haystack.includes('carbon dioxide')) {
     contents.push('Carbon Dioxide');
-    warrantyTypes.push('CO2');
+    warrantyEntries.push({
+      label: 'CO2',
+      years: 1,
+    });
   }
-
-  const isBrandNew =
-    haystack.includes('brand new') ||
-    haystack.includes('new unit') ||
-    haystack.includes('cylinder');
-  const isRefill = haystack.includes('refill') || !isBrandNew;
 
   const contentText =
     contents.length > 0
       ? contents.join(' / ')
       : 'Fire Protection Equipment & Agent';
 
-  const serviceLabel = isRefill ? 'Refill' : 'Brand New';
-  const durationLabel = isRefill ? '1 (one) year' : '2 (Two) years';
-  const typeSuffix =
-    warrantyTypes.length > 0 ? ` - ${warrantyTypes.join(' / ')}` : '';
-  const warrantyText = `${durationLabel} against inherent defects - ${serviceLabel}${typeSuffix}`;
+  const serviceLabel = isMixed
+    ? 'Brand New & Refill'
+    : isBrandNewOnly
+      ? 'Brand New'
+      : 'Refill';
 
-  const tableHeading = isRefill
-    ? 'A.) Refilling Charge for Fire Extinguishers - Dry Chemical, HCFC123 & AFFF'
-    : 'A.) Brand New Charge Fire Extinguishers';
+  let warrantyText = '';
+  if (warrantyEntries.length === 0) {
+    warrantyText = `1 (one) year against inherent defects - ${serviceLabel}`;
+  } else {
+    const uniqueYears = [...new Set(warrantyEntries.map((e) => e.years))];
+    if (uniqueYears.length === 1) {
+      const typeNames = warrantyEntries.map((e) => e.label).join(' / ');
+      warrantyText = `${formatWarrantyYears(uniqueYears[0])} against inherent defects - ${serviceLabel} (${typeNames})`;
+    } else {
+      const perType = warrantyEntries
+        .map((e) => `${e.label}: ${formatWarrantyYears(e.years)}`)
+        .join('; ');
+      warrantyText = `${perType} against inherent defects - ${serviceLabel}`;
+    }
+  }
+
+  const tableHeading = isMixed
+    ? 'A.) Brand New & Refilling Charge Fire Extinguishers'
+    : isBrandNewOnly
+      ? 'A.) Brand New Charge Fire Extinguishers'
+      : 'A.) Refilling Charge Fire Extinguishers';
+
+  const isRefill = hasRefill;
 
   return { contentText, warrantyText, tableHeading, isRefill };
 }
@@ -105,7 +179,12 @@ function deriveDynamicSpecs(rec, items) {
  * the company template with dynamic recipient, quote #, date, items,
  * content, warranty, closing note, and signatory block.
  */
-export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
+export async function exportOfficialQuotationPdf(
+  rec,
+  preparedByName = '',
+  options = {}
+) {
+  const { withStamp = false } = options;
   const [leftLogo, rightLogo] = await Promise.all([
     loadImageDataUrl('/images/brand/lgchem-diamond-logo.png'),
     loadImageDataUrl('/images/brand/bps-certified-logo.png'),
@@ -355,6 +434,61 @@ export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
     nextY
   );
 
+  let stampBottomY = 0;
+  if (withStamp) {
+    const drawStampBox = (x, yPos, w, h, label, dateText) => {
+      doc.setDrawColor(29, 78, 216);
+      doc.setTextColor(29, 78, 216);
+      doc.setLineWidth(0.7);
+      doc.rect(x, yPos, w, h);
+      doc.setLineWidth(0.25);
+      doc.rect(x + 1.2, yPos + 1.2, w - 2.4, h - 2.4);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text(label, x + w / 2, yPos + 8.5, {
+        align: 'center',
+      });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text(`Date: ${dateText}`, x + w / 2, yPos + 14.5, {
+        align: 'center',
+      });
+    };
+
+    const stampX = pageWidth - margin - 58;
+    const stampY = afterTableY + 10;
+    const stampW = 58;
+    const stampH = 18;
+    const emailedDate = formatStampDate(meta.servedAt || rec.recordDate);
+
+    drawStampBox(stampX, stampY, stampW, stampH, 'EMAILED', emailedDate);
+    stampBottomY = stampY + stampH;
+
+    const thruName = meta.attnPerson || rec.metadata?.accountName || '';
+    if (thruName) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.5);
+      doc.text(`Thru: ${thruName}`, stampX + 1, stampBottomY + 4.8, {
+        maxWidth: stampW,
+      });
+      stampBottomY += 7.5;
+    } else {
+      stampBottomY += 3;
+    }
+
+    if (rec.status === 'Approved') {
+      const servedY = stampBottomY + 2;
+      const servedDate = formatStampDate(meta.approvedAt || rec.recordDate);
+      drawStampBox(stampX, servedY, stampW, stampH, 'SERVED', servedDate);
+      stampBottomY = servedY + stampH;
+    }
+
+    doc.setDrawColor(90, 90, 90);
+    doc.setTextColor(25, 25, 25);
+  }
+
   const termsRows = [
     ['', 'VAT Inclusive'],
     ['Terms of Payment', isRefill ? '30 Days' : '50% DP & 50% UD'],
@@ -383,7 +517,7 @@ export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
   );
 
   // Signatories Block
-  const sigY = Math.max(nextY + 18, 232);
+  const sigY = Math.max(nextY + 18, stampBottomY ? stampBottomY + 10 : 0, 232);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text('Prepared by:', margin, sigY);
@@ -436,5 +570,9 @@ export async function exportOfficialQuotationPdf(rec, preparedByName = '') {
   doc.text('Telefax No: (02) 809-4889', rightBoxX, footerY + 16.5);
 
   const refSlug = (rec.referenceNo || rec.id).replace(/[^a-z0-9-_]/gi, '-');
-  doc.save(`lgchem-quotation-${refSlug}.pdf`);
+  doc.save(
+    withStamp
+      ? `lgchem-quotation-${refSlug}-stamped.pdf`
+      : `lgchem-quotation-${refSlug}.pdf`
+  );
 }

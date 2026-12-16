@@ -11,19 +11,18 @@ import {
   Lock,
   Plug,
   Plus,
+  Printer,
   RefreshCw,
   Save,
-  Trash2,
   TrendingUp,
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import { SALES_DIVISIONS_CONFIG } from '@/config/sales-divisions-config';
-import { SALES_REFILLING_PRICELIST_2026 } from '@/config/sales-pricelist';
+import { SALES_PRICELIST_2026 } from '@/config/sales-pricelist';
 import {
   createDepartmentRecord,
-  deleteDepartmentRecord,
   exportDepartmentRecordsCsv,
   listDepartmentRecords,
   updateDepartmentRecord,
@@ -49,15 +48,22 @@ function formatAmount(value) {
 
 const STATUS_DEFAULTS = {
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
+  Emailed: { winProbability: '75', dealStage: 'Proposal / Quote' },
   Approved: { winProbability: '100', dealStage: 'Closed Won' },
-  Declined: { winProbability: '0', dealStage: 'Closed Lost' },
+  Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
-function normalizeSalesStatus(rawStatus) {
-  if (rawStatus === 'Closed Won') return 'Approved';
-  if (rawStatus === 'Closed Lost') return 'Declined';
-  if (rawStatus === 'Lead') return 'Quoted';
-  if (STATUS_DEFAULTS[rawStatus]) return rawStatus;
+function normalizeSalesStatus(rawStatus, metadata) {
+  if (
+    rawStatus === 'Cancelled' ||
+    rawStatus === 'Declined' ||
+    rawStatus === 'Closed Lost' ||
+    metadata?.cancelledAt
+  ) {
+    return 'Cancelled';
+  }
+  if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
+  if (rawStatus === 'Emailed' || rawStatus === 'Served') return 'Emailed';
   return 'Quoted';
 }
 
@@ -70,6 +76,26 @@ function incrementRevisionRef(refNo) {
     return `${match[1]}rev.${nextNum}`;
   }
   return `${base}rev.1`;
+}
+
+function generateNextSalesRef(prefix, records = []) {
+  const year = new Date().getFullYear();
+  const basePrefix = `${prefix}-${year}-`;
+  let maxSeq = 0;
+
+  for (const rec of records) {
+    const ref = String(rec.referenceNo || '');
+    if (!ref.startsWith(basePrefix)) continue;
+    const match = ref.slice(basePrefix.length).match(/^(\d+)/);
+    if (match) {
+      const seq = Number.parseInt(match[1], 10);
+      if (Number.isFinite(seq) && seq > maxSeq) {
+        maxSeq = seq;
+      }
+    }
+  }
+
+  return `${basePrefix}${String(maxSeq + 1).padStart(3, '0')}`;
 }
 
 function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
@@ -85,9 +111,10 @@ function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
 }
 
 export function SalesDivisionPage({ divisionTitle }) {
+  const isUnifiedView = divisionTitle === 'Quotations & Sales Orders';
   const config =
     SALES_DIVISIONS_CONFIG[divisionTitle] ||
-    SALES_DIVISIONS_CONFIG['Account Management & Customer Success'];
+    SALES_DIVISIONS_CONFIG['Quotations & Sales Orders'];
 
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
@@ -102,7 +129,8 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
-  const [pendingDeleteRecord, setPendingDeleteRecord] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [servedVia, setServedVia] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
 
   const [title, setTitle] = useState('');
@@ -120,8 +148,9 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [clientEmail, setClientEmail] = useState('');
   const [lineItems, setLineItems] = useState([]);
   const [discount, setDiscount] = useState('');
+  const [selectedItemCategory, setSelectedItemCategory] = useState('all');
   const [selectedItemId, setSelectedItemId] = useState(
-    SALES_REFILLING_PRICELIST_2026[0]?.id || ''
+    SALES_PRICELIST_2026[0]?.id || ''
   );
   const [itemQty, setItemQty] = useState('1');
   const [adminProducts, setAdminProducts] = useState([]);
@@ -183,18 +212,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -209,6 +226,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -224,7 +242,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -246,7 +264,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -274,10 +292,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -294,12 +321,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -524,7 +565,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   }, []);
 
   const catalogOptions = useMemo(
-    () => [...SALES_REFILLING_PRICELIST_2026, ...adminProducts],
+    () => [...SALES_PRICELIST_2026, ...adminProducts],
     [adminProducts]
   );
 
@@ -536,6 +577,29 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
     return Array.from(groups.entries());
   }, [catalogOptions]);
+
+  const filteredGroupedCatalog = useMemo(() => {
+    if (selectedItemCategory === 'all') return groupedCatalog;
+    return groupedCatalog.filter(
+      ([groupName]) => groupName === selectedItemCategory
+    );
+  }, [groupedCatalog, selectedItemCategory]);
+
+  function handleCategoryFilterChange(nextCategory) {
+    setSelectedItemCategory(nextCategory);
+    if (nextCategory === 'all') {
+      if (!selectedItemId && catalogOptions[0]?.id) {
+        setSelectedItemId(catalogOptions[0].id);
+      }
+      return;
+    }
+    const firstInCategory = catalogOptions.find(
+      (item) => item.category === nextCategory
+    );
+    if (firstInCategory) {
+      setSelectedItemId(firstInCategory.id);
+    }
+  }
 
   useEffect(() => {
     setEditingId(null);
@@ -566,12 +630,15 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   useEffect(() => {
     let active = true;
-    listDepartmentRecords('sales', divisionTitle)
+    (isUnifiedView
+      ? listDepartmentRecords('sales')
+      : listDepartmentRecords('sales', divisionTitle)
+    )
       .then(async (data) => {
         if (!active) return;
         const list = (Array.isArray(data) ? data : []).map((rec) => ({
           ...rec,
-          status: normalizeSalesStatus(rec.status),
+          status: normalizeSalesStatus(rec.status, rec.metadata),
         }));
         if (
           list.length === 0 &&
@@ -633,18 +700,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -659,6 +714,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -674,7 +730,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -696,7 +752,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -724,10 +780,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -744,12 +809,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -988,7 +1067,13 @@ export function SalesDivisionPage({ divisionTitle }) {
   );
 
   const statusCounts = useMemo(() => {
-    const counts = { all: records.length, Quoted: 0, Approved: 0, Declined: 0 };
+    const counts = {
+      all: records.length,
+      Quoted: 0,
+      Emailed: 0,
+      Approved: 0,
+      Cancelled: 0,
+    };
     for (const rec of records) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
@@ -1153,7 +1238,8 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return;
+    const accountText = String(meta.accountName || '').trim();
+    if (!accountText && !title.trim() && lineItems.length === 0) return;
     setSaving(true);
     try {
       const normalizedMeta = {};
@@ -1176,21 +1262,29 @@ export function SalesDivisionPage({ divisionTitle }) {
         normalizedMeta.discount = disc;
       }
       normalizedMeta.quoteLocked =
-        isPriceLocked || ['Quoted', 'Approved'].includes(status);
+        isPriceLocked || ['Quoted', 'Emailed', 'Approved'].includes(status);
 
       const finalAmount = isPriceLocked
         ? Number(editingRecord?.amount ?? amount ?? 0)
         : Number(amount || 0);
 
+      const finalRefNo =
+        referenceNo.trim() ||
+        generateNextSalesRef(config.referencePrefix, records);
+      const computedTitle =
+        String(normalizedMeta.accountName || '').trim() ||
+        title.trim() ||
+        lineItems[0]?.name ||
+        `${category} (${finalRefNo})`;
+
+      const effectiveStatus = editingId ? status : 'Quoted';
       const payload = {
         division: divisionTitle,
-        title: title.trim(),
+        title: computedTitle,
         category,
-        referenceNo:
-          referenceNo.trim() ||
-          `${config.referencePrefix}-${String(Date.now()).slice(-6)}`,
+        referenceNo: finalRefNo,
         amount: finalAmount,
-        status,
+        status: effectiveStatus,
         recordDate,
         notes: notes.trim(),
         metadata: normalizedMeta,
@@ -1206,7 +1300,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           setRecords((prev) =>
             prev.map((item) => (item.id === editingId ? updated : item))
           );
-          if (normalizeSalesStatus(updated.status) === 'Approved') {
+          if (normalizeSalesStatus(updated.status, updated.metadata) === 'Approved') {
             const handoff = await handoffApprovedSalesDeal({
               ...updated,
               status: 'Approved',
@@ -1218,7 +1312,7 @@ export function SalesDivisionPage({ divisionTitle }) {
       } else {
         const created = await createDepartmentRecord('sales', payload);
         setRecords((prev) => [created, ...prev]);
-        if (normalizeSalesStatus(created.status) === 'Approved') {
+        if (normalizeSalesStatus(created.status, created.metadata) === 'Approved') {
           const handoff = await handoffApprovedSalesDeal({
             ...created,
             status: 'Approved',
@@ -1233,7 +1327,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  async function applyStatusChange(id, nextStatus) {
+  async function applyStatusChange(id, nextStatus, detail = '') {
     const existing = records.find((item) => item.id === id);
     const defaults = STATUS_DEFAULTS[nextStatus];
     const nextMeta = existing?.metadata ? { ...existing.metadata } : {};
@@ -1242,29 +1336,69 @@ export function SalesDivisionPage({ divisionTitle }) {
       nextMeta.dealStage = defaults.dealStage;
     }
 
-    const updated = await updateDepartmentRecord('sales', id, {
+    const updatePayload = {
       status: nextStatus,
       metadata: nextMeta,
-    });
+    };
+
+    if (nextStatus === 'Emailed') {
+      const today = new Date().toISOString().slice(0, 10);
+      const channelUsed = detail === 'Email' ? 'Email' : 'Viber';
+      nextMeta.servedVia = channelUsed;
+      nextMeta.servedAt = today;
+    } else if (nextStatus === 'Approved') {
+      nextMeta.approvedAt = new Date().toISOString().slice(0, 10);
+    } else if (nextStatus === 'Cancelled') {
+      const today = new Date().toISOString().slice(0, 10);
+      const cleanReason =
+        String(detail || '').trim() || 'Client requested cancellation';
+      nextMeta.cancelledAt = today;
+      nextMeta.cancelReason = cleanReason;
+      const existingNotes = String(existing?.notes || '').trim();
+      const cancelNote = `Cancelled (${today}): ${cleanReason}`;
+      updatePayload.notes = existingNotes
+        ? `${existingNotes} | ${cancelNote}`
+        : cancelNote;
+    }
+
+    const updated = await updateDepartmentRecord('sales', id, updatePayload);
     if (updated) {
       const normalizedRecord = {
         ...updated,
-        status: normalizeSalesStatus(updated.status),
+        status: normalizeSalesStatus(updated.status, updated.metadata),
       };
       setRecords((prev) =>
         prev.map((item) => (item.id === id ? normalizedRecord : item))
       );
-      if (normalizedRecord.status === 'Approved') {
+      if (normalizedRecord.status === 'Emailed') {
+        setSyncNotice({
+          tone: 'info',
+          message: `${normalizedRecord.referenceNo || normalizedRecord.title} marked as Emailed via ${normalizedRecord.metadata?.servedVia || 'Email'}.`,
+        });
+      } else if (normalizedRecord.status === 'Approved') {
         const handoff = await handoffApprovedSalesDeal(normalizedRecord);
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
+      } else if (normalizedRecord.status === 'Cancelled') {
+        setSyncNotice({
+          tone: 'warning',
+          message: `${normalizedRecord.referenceNo || normalizedRecord.title} was marked Cancelled and excluded from active pipeline/revenue totals.`,
+        });
       }
     }
   }
 
   function handleStatusSelectChange(record, nextStatus) {
     if (nextStatus === record.status) return;
-    if (nextStatus === 'Approved' || nextStatus === 'Declined') {
+    if (record.status === 'Cancelled') return;
+    if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
+    if (
+      nextStatus === 'Emailed' ||
+      nextStatus === 'Approved' ||
+      nextStatus === 'Cancelled'
+    ) {
+      setCancelReason('');
+      setServedVia('');
       setPendingStatusChange({ record, nextStatus });
       return;
     }
@@ -1274,17 +1408,18 @@ export function SalesDivisionPage({ divisionTitle }) {
   async function handleConfirmStatusChange() {
     if (!pendingStatusChange) return;
     const { record, nextStatus } = pendingStatusChange;
+    if (nextStatus === 'Cancelled' && !cancelReason.trim()) return;
+    if (nextStatus === 'Emailed' && !servedVia) return;
+    const detailToSave =
+      nextStatus === 'Cancelled'
+        ? cancelReason.trim()
+        : nextStatus === 'Emailed'
+          ? servedVia
+          : '';
     setPendingStatusChange(null);
-    await applyStatusChange(record.id, nextStatus);
-  }
-
-  async function handleConfirmDelete() {
-    if (!pendingDeleteRecord) return;
-    const { id } = pendingDeleteRecord;
-    setPendingDeleteRecord(null);
-    await deleteDepartmentRecord('sales', id);
-    if (editingId === id) resetForm();
-    setRecords((prev) => prev.filter((item) => item.id !== id));
+    setCancelReason('');
+    setServedVia('');
+    await applyStatusChange(record.id, nextStatus, detailToSave);
   }
 
   async function handleSyncCatalog() {
@@ -1311,7 +1446,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  function handleExportSinglePdf(rec) {
+  function handleExportSinglePdf(rec, withStamp = false) {
     let preparedByName = '';
     try {
       const currentUser = JSON.parse(
@@ -1322,7 +1457,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     } catch {
       preparedByName = '';
     }
-    exportOfficialQuotationPdf(rec, preparedByName);
+    exportOfficialQuotationPdf(rec, preparedByName, { withStamp });
   }
 
   function handleExportPdf() {
@@ -1428,18 +1563,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -1454,6 +1577,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -1469,7 +1593,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -1491,7 +1615,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -1519,10 +1643,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -1539,12 +1672,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -1913,18 +2060,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -1939,6 +2074,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -1954,7 +2090,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -1976,7 +2112,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -2004,10 +2140,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -2024,12 +2169,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -2375,18 +2534,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -2401,6 +2548,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -2416,7 +2564,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -2438,7 +2586,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -2466,10 +2614,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -2486,12 +2643,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -2808,18 +2979,6 @@ export function SalesDivisionPage({ divisionTitle }) {
         )}
         <div className="sales-quick-grid">
           <div className="dept-field">
-            <label htmlFor="salesTitle">{config.titleLabel}</label>
-            <input
-              id="salesTitle"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={config.titlePlaceholder}
-              required
-            />
-          </div>
-
-          <div className="dept-field">
             <label htmlFor="sales-meta-accountName">
               {config.accountLabel || 'Client / Company (TO:)'}
             </label>
@@ -2834,6 +2993,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 }))
               }
               placeholder="e.g. Mangelese Construction Corp."
+              required
             />
           </div>
 
@@ -2849,7 +3009,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesLocation">Client Location</label>
+            <label htmlFor="salesLocation">Location</label>
             <input
               id="salesLocation"
               type="text"
@@ -2871,7 +3031,7 @@ export function SalesDivisionPage({ divisionTitle }) {
           </div>
 
           <div className="dept-field">
-            <label htmlFor="salesEmail">Client Email</label>
+            <label htmlFor="salesEmail">Email</label>
             <input
               id="salesEmail"
               type="email"
@@ -2899,10 +3059,19 @@ export function SalesDivisionPage({ divisionTitle }) {
             <label htmlFor="salesStatus">Status</label>
             <select
               id="salesStatus"
-              value={status}
+              value={editingId ? status : 'Quoted'}
+              disabled={!editingId}
               onChange={(e) => handleFormStatusSelect(e.target.value)}
             >
-              {config.statuses.map((st) => (
+              {(editingId
+                ? config.statuses.filter(
+                    (st) =>
+                      st !== 'Cancelled' ||
+                      editingRecord?.status === 'Approved' ||
+                      editingRecord?.status === 'Cancelled'
+                  )
+                : ['Quoted']
+              ).map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -2919,12 +3088,26 @@ export function SalesDivisionPage({ divisionTitle }) {
             </label>
             <div className="sales-items-picker">
               <select
+                aria-label="Filter items by category"
+                className="sales-category-select"
+                value={selectedItemCategory}
+                onChange={(e) => handleCategoryFilterChange(e.target.value)}
+                disabled={isPriceLocked}
+              >
+                <option value="all">All Categories</option>
+                {groupedCatalog.map(([groupName]) => (
+                  <option key={groupName} value={groupName}>
+                    {groupName}
+                  </option>
+                ))}
+              </select>
+              <select
                 id="salesItemPicker"
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 disabled={isPriceLocked}
               >
-                {groupedCatalog.map(([groupName, groupItems]) => (
+                {filteredGroupedCatalog.map(([groupName, groupItems]) => (
                   <optgroup key={groupName} label={groupName}>
                     {groupItems.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -3164,42 +3347,49 @@ export function SalesDivisionPage({ divisionTitle }) {
                           </td>
                           <td className="sales-nowrap">{rec.recordDate}</td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            <select
-                              className="dept-status-select"
-                              data-tone={
-                                config.statusTones[rec.status] || 'neutral'
-                              }
-                              aria-label={`Status for ${rec.title}`}
-                              value={rec.status}
-                              onChange={(e) =>
-                                handleStatusSelectChange(rec, e.target.value)
-                              }
-                            >
-                              {config.statuses.map((st) => (
-                                <option key={st} value={st}>
-                                  {st}
-                                </option>
-                              ))}
-                            </select>
+                            {(() => {
+                              const rowStatuses =
+                                rec.status === 'Cancelled'
+                                  ? ['Cancelled']
+                                  : rec.status === 'Approved'
+                                    ? ['Approved', 'Cancelled']
+                                    : rec.status === 'Emailed'
+                                      ? ['Emailed', 'Approved']
+                                      : ['Quoted', 'Emailed', 'Approved'];
+                              return (
+                                <select
+                                  className="dept-status-select"
+                                  data-tone={
+                                    config.statusTones[rec.status] || 'neutral'
+                                  }
+                                  aria-label={`Status for ${rec.title}`}
+                                  value={rec.status}
+                                  disabled={rec.status === 'Cancelled'}
+                                  onChange={(e) =>
+                                    handleStatusSelectChange(rec, e.target.value)
+                                  }
+                                >
+                                  {rowStatuses.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st}
+                                    </option>
+                                  ))}
+                                </select>
+                              );
+                            })()}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <div style={{ display: 'flex', gap: 6 }}>
-                              <button
-                                type="button"
-                                className="dept-btn dept-btn-soft"
-                                onClick={() => handleStartEdit(rec)}
-                                aria-label={`Edit ${rec.title}`}
-                              >
-                                <Edit3 size={14} aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                className="dept-btn dept-btn-danger"
-                                onClick={() => setPendingDeleteRecord(rec)}
-                                aria-label={`Delete ${rec.title}`}
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
+                              {rec.status !== 'Cancelled' && (
+                                <button
+                                  type="button"
+                                  className="dept-btn dept-btn-soft"
+                                  onClick={() => handleStartEdit(rec)}
+                                  aria-label={`Edit ${rec.title}`}
+                                >
+                                  <Edit3 size={14} aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -3253,6 +3443,29 @@ export function SalesDivisionPage({ divisionTitle }) {
                                       {rec.metadata.clientEmail}
                                     </span>
                                   )}
+                                  {rec.metadata?.servedVia && (
+                                    <span>
+                                      <strong>Sent Via:</strong>{' '}
+                                      {rec.metadata.servedVia}
+                                      {rec.metadata?.servedAt
+                                        ? ` (${rec.metadata.servedAt})`
+                                        : ''}
+                                    </span>
+                                  )}
+                                  {rec.status === 'Cancelled' &&
+                                    rec.metadata?.cancelledAt && (
+                                      <span>
+                                        <strong>Cancelled Date:</strong>{' '}
+                                        {rec.metadata.cancelledAt}
+                                      </span>
+                                    )}
+                                  {rec.status === 'Cancelled' &&
+                                    rec.metadata?.cancelReason && (
+                                      <span>
+                                        <strong>Cancellation Reason:</strong>{' '}
+                                        {rec.metadata.cancelReason}
+                                      </span>
+                                    )}
                                 </div>
 
                                 {items.length > 0 && (
@@ -3297,14 +3510,29 @@ export function SalesDivisionPage({ divisionTitle }) {
                                     {Number(rec.metadata?.discount || 0) > 0 &&
                                       ` (after −${formatAmount(rec.metadata.discount)} discount)`}
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="dept-btn dept-btn-primary"
-                                    onClick={() => handleExportSinglePdf(rec)}
-                                  >
-                                    <FileText size={14} aria-hidden="true" />{' '}
-                                    Export to PDF
-                                  </button>
+                                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="dept-btn dept-btn-primary"
+                                      onClick={() => handleExportSinglePdf(rec)}
+                                    >
+                                      <FileText size={14} aria-hidden="true" />{' '}
+                                      Export to PDF
+                                    </button>
+                                    {(rec.status === 'Emailed' ||
+                                      rec.status === 'Approved') && (
+                                      <button
+                                        type="button"
+                                        className="dept-btn dept-btn-soft"
+                                        onClick={() =>
+                                          handleExportSinglePdf(rec, true)
+                                        }
+                                      >
+                                        <Printer size={14} aria-hidden="true" />{' '}
+                                        Export Stamped PDF
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -3320,7 +3548,7 @@ export function SalesDivisionPage({ divisionTitle }) {
         </section>
       </div>
 
-      {(pendingStatusChange || pendingDeleteRecord) &&
+      {pendingStatusChange &&
         createPortal(
           <div
             className="sales-modal-backdrop"
@@ -3330,16 +3558,25 @@ export function SalesDivisionPage({ divisionTitle }) {
           >
             <div className="sales-modal">
               <h4 id="salesConfirmModalTitle">
-                {pendingDeleteRecord
-                  ? `Delete ${config.entityLabel}`
-                  : `Confirm ${pendingStatusChange.nextStatus} Status`}
+                {pendingStatusChange.nextStatus === 'Cancelled'
+                  ? 'Cancel Approved Quotation'
+                  : pendingStatusChange.nextStatus === 'Emailed'
+                    ? 'Mark Quotation as Emailed'
+                    : `Confirm ${pendingStatusChange.nextStatus} Status`}
               </h4>
               <p>
-                {pendingDeleteRecord ? (
+                {pendingStatusChange.nextStatus === 'Cancelled' ? (
                   <>
-                    Are you sure you want to delete{' '}
-                    <strong>{pendingDeleteRecord.title}</strong>? This cannot
-                    be undone.
+                    Are you sure you want to cancel{' '}
+                    <strong>{pendingStatusChange.record.title}</strong>? It will
+                    remain in the log for audit traceability and be excluded
+                    from Approved Revenue and Total Pipeline Value.
+                  </>
+                ) : pendingStatusChange.nextStatus === 'Emailed' ? (
+                  <>
+                    Choose how{' '}
+                    <strong>{pendingStatusChange.record.title}</strong> was
+                    sent to the client before confirming:
                   </>
                 ) : (
                   <>
@@ -3349,32 +3586,70 @@ export function SalesDivisionPage({ divisionTitle }) {
                   </>
                 )}
               </p>
+              {pendingStatusChange.nextStatus === 'Emailed' && (
+                <div
+                  className="sales-modal-field"
+                  role="radiogroup"
+                  aria-label="Sent channel"
+                >
+                  <label>Sent Via *</label>
+                  <div className="sales-served-options">
+                    {['Viber', 'Email'].map((channelOption) => (
+                      <button
+                        key={channelOption}
+                        type="button"
+                        role="radio"
+                        aria-checked={servedVia === channelOption}
+                        className={`sales-served-option${
+                          servedVia === channelOption ? ' is-selected' : ''
+                        }`}
+                        onClick={() => setServedVia(channelOption)}
+                      >
+                        {channelOption}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {pendingStatusChange.nextStatus === 'Cancelled' && (
+                <div className="sales-modal-field">
+                  <label htmlFor="salesCancelReasonInput">
+                    Cancellation Reason *
+                  </label>
+                  <textarea
+                    id="salesCancelReasonInput"
+                    rows={3}
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="e.g. Client requested cancellation / postponed project"
+                    autoFocus
+                  />
+                </div>
+              )}
               <div className="sales-modal-actions">
                 <button
                   type="button"
                   className="dept-btn dept-btn-soft"
                   onClick={() => {
                     setPendingStatusChange(null);
-                    setPendingDeleteRecord(null);
+                    setCancelReason('');
+                    setServedVia('');
                   }}
                 >
-                  Cancel
+                  Back
                 </button>
                 <button
                   type="button"
-                  className={
-                    pendingDeleteRecord
-                      ? 'dept-btn dept-btn-danger'
-                      : 'dept-btn dept-btn-primary'
+                  className="dept-btn dept-btn-primary"
+                  disabled={
+                    (pendingStatusChange.nextStatus === 'Cancelled' &&
+                      !cancelReason.trim()) ||
+                    (pendingStatusChange.nextStatus === 'Emailed' && !servedVia)
                   }
-                  onClick={
-                    pendingDeleteRecord
-                      ? handleConfirmDelete
-                      : handleConfirmStatusChange
-                  }
+                  onClick={handleConfirmStatusChange}
                 >
-                  {pendingDeleteRecord
-                    ? 'Confirm Delete'
+                  {pendingStatusChange.nextStatus === 'Cancelled'
+                    ? 'Confirm Cancellation'
                     : `Confirm ${pendingStatusChange.nextStatus}`}
                 </button>
               </div>
