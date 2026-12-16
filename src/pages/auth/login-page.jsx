@@ -280,7 +280,7 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
       setNotice({
         text: isCustomerPortal
           ? 'Invalid customer email/username or password.'
-          : 'Invalid staff username/email or password.',
+          : 'Invalid username/email or password.',
         type: 'error',
         ctaLabel: '',
         ctaTo: '',
@@ -306,9 +306,9 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
     // Enforce portal-specific role boundaries with a clear redirect hint
     if (isCustomerPortal && isStaffRole) {
       setNotice({
-        text: 'This account belongs to LGChem internal staff. Please sign in at the Internal Staff Portal.',
+        text: 'This account belongs to the LGChem internal portal. Please sign in at the Internal Portal.',
         type: 'error',
-        ctaLabel: 'Go to Internal Staff Login',
+        ctaLabel: 'Go to Internal Portal Login',
         ctaTo: '/login',
       });
       return;
@@ -316,7 +316,7 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
 
     if (!isCustomerPortal && isCustomerRole) {
       setNotice({
-        text: 'This login is for LGChem internal staff only. Customers should sign in at the Customer Portal.',
+        text: 'This login is for the LGChem internal portal only. Customers should sign in at the Customer Portal.',
         type: 'error',
         ctaLabel: 'Go to Customer Portal Login',
         ctaTo: '/customer/login',
@@ -564,21 +564,21 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
         <section className="al-panel">
           <div className="al-panel-head">
             <div className="al-tag">
-              {isCustomerPortal ? 'Customer Portal' : 'Internal Staff Access'}
+              {isCustomerPortal ? 'Customer Portal' : 'Internal Portal'}
             </div>
             <h2 id="heading">
               {isCustomerPortal
                 ? isLogin
                   ? 'Customer Sign In'
                   : 'Create customer account'
-                : 'Staff & Admin Sign In'}
+                : 'Internal Portal Sign In'}
             </h2>
             <p id="subheading">
               {isCustomerPortal
                 ? isLogin
                   ? 'Sign in to track your orders, view quotations, and manage refilling requests.'
                   : 'Register a customer account to order FirePro products and track services.'
-                : 'Sign in with your LGChem employee credentials to access your department dashboard.'}
+                : 'Sign in with your LGChem account to access your department dashboard.'}
             </p>
           </div>
 
@@ -629,7 +629,7 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
                 <label htmlFor="loginUsername">
                   {isCustomerPortal
                     ? 'Email address or username'
-                    : 'Employee username or email'}
+                    : 'Username or email'}
                 </label>
                 <input
                   id="loginUsername"
@@ -638,7 +638,7 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
                   placeholder={
                     isCustomerPortal
                       ? 'Enter your email or username'
-                      : 'Enter your staff username or email'
+                      : 'Enter your username or email'
                   }
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
@@ -784,9 +784,9 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
           <div className="al-portal-switch">
             {isCustomerPortal ? (
               <>
-                <span>LGChem employee?</span>
+                <span>LGChem team member?</span>
                 <Link to="/login">
-                  Internal Staff Login <ArrowRight size={13} aria-hidden="true" />
+                  Internal Portal Login <ArrowRight size={13} aria-hidden="true" />
                 </Link>
               </>
             ) : (
