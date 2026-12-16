@@ -25,11 +25,11 @@ const AGREEMENT_REF_PRESETS = [
   'Bulk Quote',
 ];
 const PAYMENT_METHOD_OPTIONS = [
-  'Cash on Delivery (COD)',
-  'Bank Transfer',
-  'Check Payment',
-  'GCash',
-  'Company Terms (Net 30)',
+  'COD',
+  'Bank Transfer / GCash',
+  'Check',
+  'Net 30',
+  '50/50 2-Gives',
 ];
 
 function formatEditablePrice(val) {
@@ -387,7 +387,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
               </label>
 
               <div className="cp-quick-popover__row">
-                <label className="cp-service-field">
+                <label className="cp-service-field cp-service-field--primary">
                   <span>
                     {quickMode === 'refill'
                       ? 'Capacity & 2026 Refill Rate'
@@ -723,29 +723,35 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
               )}
 
               <div className="cp-refill-estimate" style={{ marginBottom: 0 }}>
-                <strong>
-                  {quickMode === 'refill' ? 'Estimated Refill:' : 'Order Total:'}{' '}
+                <div className="cp-refill-estimate__meta">
+                  <span className="cp-refill-estimate__label">
+                    {quickMode === 'refill' ? 'Estimated Refill' : 'Order Total'} ·{' '}
+                    {qpQty} {qpQty === 1 ? 'unit' : 'units'}
+                  </span>
+                  <span className="cp-refill-estimate__sub">
+                    {qpQty} × {formatPhp(effectiveUnitPrice)} ·{' '}
+                    {useAgreedPrice
+                      ? pricingMode === 'percent' && discountPercent > 0
+                        ? `${discountPercent}% Off · `
+                        : pricingMode === 'fixed' && discountAmount > 0
+                          ? `-${formatPhp(discountAmount)} · `
+                          : 'Agreed Price · '
+                      : ''}
+                    {quickMode === 'refill'
+                      ? `${qpInfo.type.refilledWarrantyYears}y Refilled Warranty`
+                      : `${qpInfo.type.brandNewWarrantyYears}y Brand-New Warranty`}
+                  </span>
+                </div>
+                <div className="cp-refill-estimate__amount">
                   {useAgreedPrice &&
                     isAgreedPriceValid &&
                     qpTotal !== officialTotal && (
                       <span className="cp-estimate-strike">
                         {formatPhp(officialTotal)}
                       </span>
-                    )}{' '}
-                  {formatPhp(qpTotal)}
-                </strong>{' '}
-                <span>
-                  {useAgreedPrice
-                    ? pricingMode === 'percent' && discountPercent > 0
-                      ? `${discountPercent}% Off · `
-                      : pricingMode === 'fixed' && discountAmount > 0
-                        ? `-${formatPhp(discountAmount)} · `
-                        : 'Agreed Price · '
-                    : ''}
-                  {quickMode === 'refill'
-                    ? `${qpInfo.type.refilledWarrantyYears}y Refilled Warranty`
-                    : `${qpInfo.type.brandNewWarrantyYears}y Brand-New Warranty`}
-                </span>
+                    )}
+                  <strong>{formatPhp(qpTotal)}</strong>
+                </div>
               </div>
             </div>
 

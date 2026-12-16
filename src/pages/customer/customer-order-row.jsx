@@ -39,6 +39,31 @@ function getDefaultServiceMode(type) {
   return 'Pickup & Delivery';
 }
 
+function getTicketTone(status) {
+  const s = String(status || '').trim().toLowerCase();
+  if (
+    ['completed', 'closed', 'resolved', 'replaced', 'refunded'].includes(s)
+  ) {
+    return 'success';
+  }
+  if (s === 'cancelled') return 'danger';
+  if (
+    [
+      'scheduled',
+      'in progress',
+      'site survey',
+      'picked up',
+      'in refilling / repair',
+      'verifying coverage',
+      'inspecting',
+      'approved',
+    ].includes(s)
+  ) {
+    return 'info';
+  }
+  return 'warning';
+}
+
 export function CustomerOrderRow({
   order,
   customer,
@@ -105,11 +130,22 @@ export function CustomerOrderRow({
   const canRequestService =
     order.status === 'Delivered' ||
     (order.status === 'Service Requested' && !isRefillOrder);
-  const activeTicketBadge = order.serviceRequest
-    ? `AS-${order.referenceNo} • Open`
-    : order.followUpRequest
-      ? `HD-${order.referenceNo} • Open`
-      : null;
+  const liveTicket = order.liveTicket || null;
+  const ticketStatus =
+    liveTicket?.status ||
+    order.serviceRequest?.status ||
+    (order.followUpRequest ? 'Open' : null);
+  const ticketRef =
+    liveTicket?.referenceNo ||
+    (order.serviceRequest
+      ? order.serviceRequest.ticketId || `AS-${order.referenceNo}`
+      : order.followUpRequest
+        ? `HD-${order.referenceNo}`
+        : null);
+  const activeTicketBadge = ticketRef
+    ? `${ticketRef} • ${ticketStatus || 'Open'}`
+    : null;
+  const ticketTone = ticketStatus ? getTicketTone(ticketStatus) : 'info';
 
   function handleRefillTypeChange(nextTypeId) {
     setRefillTypeId(nextTypeId);
@@ -337,6 +373,18 @@ export function CustomerOrderRow({
               Inquiry HD-{order.referenceNo}: {order.followUpRequest.type}
             </div>
           )}
+          {liveTicket && !order.serviceRequest && !order.followUpRequest && (
+            <div
+              style={{
+                fontSize: 11,
+                color: 'var(--color-text-muted)',
+                marginTop: 3,
+              }}
+            >
+              Ticket {liveTicket.referenceNo}:{' '}
+              {liveTicket.category || liveTicket.division || 'After-Sales Service'}
+            </div>
+          )}
         </td>
         <td>{order.orderDate}</td>
         <td>
@@ -402,6 +450,14 @@ export function CustomerOrderRow({
             {order.paymentSubmission?.referenceNo && (
               <span className="cp-payment-ref-note">
                 Ref: {order.paymentSubmission.referenceNo}
+              </span>
+            )}
+            {isCancelled && order.cancellation?.reason && (
+              <span
+                className="cp-payment-ref-note"
+                title={order.cancellation.reason}
+              >
+                {order.cancellation.reason}
               </span>
             )}
           </div>
@@ -492,7 +548,17 @@ export function CustomerOrderRow({
               </button>
             </div>
             {activeTicketBadge && (
-              <span className="cp-ticket-chip">{activeTicketBadge}</span>
+              <span
+                className="cp-ticket-chip"
+                data-tone={ticketTone}
+                title={
+                  liveTicket?.division
+                    ? `${liveTicket.division}${liveTicket.assignedTech ? ` · ${liveTicket.assignedTech}` : ''}`
+                    : undefined
+                }
+              >
+                {activeTicketBadge}
+              </span>
             )}
           </div>
         </td>

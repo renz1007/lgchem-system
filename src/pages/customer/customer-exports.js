@@ -77,7 +77,8 @@ export function formatPdfPhp(value) {
 }
 
 export function getOrderTone(status) {
-  if (status === 'Delivered') return 'success';
+  if (status === 'Delivered' || status === 'Completed') return 'success';
+  if (status === 'Cancelled') return 'danger';
   if (status === 'Processing' || status === 'Service Requested') {
     return 'warning';
   }

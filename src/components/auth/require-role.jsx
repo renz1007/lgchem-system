@@ -34,12 +34,12 @@ export function RequireRole({
     if (hasStorefrontCustomerSession() || role === 'customer') {
       return children;
     }
-    if (currentUser) {
-      const fallback = getDefaultDestination(currentUser.role) || '/login';
-      return <Navigate to={fallback} replace />;
-    }
     return (
-      <Navigate to="/login" replace state={{ from: location.pathname }} />
+      <Navigate
+        to="/customer/login"
+        replace
+        state={{ from: location.pathname }}
+      />
     );
   }
 
