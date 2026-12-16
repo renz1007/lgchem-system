@@ -1928,6 +1928,12 @@ body.dark .cp-step-card {
   border-color: var(--color-warning-border, #fedf89);
 }
 
+.cp-billing-pill[data-tone='danger'] {
+  background: var(--color-danger-bg, #fef3f2);
+  color: var(--color-danger, #b42318);
+  border-color: var(--color-danger-border, #fecdca);
+}
+
 body.dark .cp-billing-pill[data-tone='success'] {
   background: rgba(16, 185, 129, 0.16);
   color: #6ee7b7;
@@ -1944,6 +1950,12 @@ body.dark .cp-billing-pill[data-tone='warning'] {
   background: rgba(245, 158, 11, 0.16);
   color: #fcd34d;
   border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.dark .cp-billing-pill[data-tone='danger'] {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .cp-payment-ref-note {

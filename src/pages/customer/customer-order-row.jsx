@@ -282,9 +282,11 @@ export function CustomerOrderRow({
   const billingTone =
     billingStatus === 'Paid'
       ? 'success'
-      : billingStatus === 'Pending Verification'
-        ? 'info'
-        : 'warning';
+      : billingStatus === 'Void'
+        ? 'danger'
+        : billingStatus === 'Pending Verification'
+          ? 'info'
+          : 'warning';
   const canSubmitPayment =
     !isCancelled &&
     billingStatus === 'Unpaid' &&

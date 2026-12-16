@@ -391,7 +391,7 @@ const SEED_ORDERS = [
   },
 ];
 
-const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v14';
+const SEED_RESET_KEY = 'lgchem_customer_orders_reset_v15';
 
 async function syncSeedOrdersToDepartments(seedList) {
   if (isApiConfigured()) return;
@@ -566,22 +566,27 @@ async function syncSeedOrdersToDepartments(seedList) {
         );
         if (!existsInCredit) {
           const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
+          const orderAmount = Number(order.total || 0);
           await createDepartmentRecord('credit-collection', {
             division: 'Preventive & Pre-Due Follow-Up',
             title: `${order.customerName || 'LGChem Demo Customer'} — ${order.referenceNo} (${termsLabel})`,
-            category: 'Current (0-30 Days)',
+            category: 'Current (Pre-Due)',
             referenceNo: invRef,
-            amount: Number(order.total || 0),
+            amount: orderAmount,
             status: 'Pending',
             recordDate: order.orderDate,
             notes: `${termsLabel} order ${order.referenceNo}. Due on ${dueDate}.`,
             metadata: {
-              customerName: order.customerName || 'LGChem Demo Customer',
-              orderRef: order.referenceNo,
-              dueDate,
-              creditTerms: isTwoGives
+              clientName: order.customerName || 'LGChem Demo Customer',
+              creditLimit: orderAmount,
+              utilizedAmount: orderAmount,
+              creditTerm: isTwoGives
                 ? '50% DP, 50% Upon Delivery'
-                : 'Net 30',
+                : '30 Days',
+              dueDate,
+              lastFollowUp: order.orderDate,
+              sourceArRef: invRef,
+              orderRef: order.referenceNo,
               customerKey: order.customerKey || 'customer',
             },
           });
