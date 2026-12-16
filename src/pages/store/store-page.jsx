@@ -29,6 +29,7 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import { loadStoreCatalog } from './store-catalog';
 import { StoreCheckoutModal } from './store-checkout-modal';
 import {
   computeWarrantyYears,
@@ -121,7 +122,7 @@ function loadStoreWishlist() {
       Array.isArray(saved)
         ? saved
             .map((idx) => Number(idx))
-            .filter((idx) => Number.isInteger(idx) && Boolean(STORE_PRODUCTS[idx]))
+            .filter((idx) => Number.isInteger(idx) && idx >= 0)
         : []
     );
   } catch {
@@ -137,7 +138,12 @@ function loadStoreCart(hasCustomer) {
     );
     return Array.isArray(saved)
       ? saved
-          .filter((x) => STORE_PRODUCTS[x.index] && Number(x.qty) > 0)
+          .filter(
+            (x) =>
+              Number.isInteger(Number(x.index)) &&
+              Number(x.index) >= 0 &&
+              Number(x.qty) > 0
+          )
           .map((x) => ({
             index: Number(x.index),
             qty: Math.floor(Number(x.qty)),
@@ -282,6 +288,7 @@ function readStoreTheme() {
 
 export function StorePage() {
   const [isDark, setIsDark] = useState(readStoreTheme);
+  const [catalog, setCatalog] = useState(STORE_PRODUCTS);
   const [currentCustomer, setCurrentCustomer] = useState(loadCustomerSession);
 
   function toggleTheme() {
@@ -356,7 +363,18 @@ export function StorePage() {
     };
   }, []);
 
-  // Sync session & cart across same-origin tabs
+  // Hydrate storefront catalog from Admin/API products (falling back to STORE_PRODUCTS)
+  useEffect(() => {
+    let active = true;
+    loadStoreCatalog().then((nextCatalog) => {
+      if (active) setCatalog(nextCatalog);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync session, cart & live product catalog across same-origin tabs
   useEffect(() => {
     function handleStorageSync(event) {
       if (
@@ -367,9 +385,9 @@ export function StorePage() {
           const next = JSON.parse(
             localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
           );
-          setCustomerSession(next);
+          setCurrentCustomer(next);
         } catch {
-          setCustomerSession(null);
+          setCurrentCustomer(null);
         }
       } else if (event.key === STORAGE_KEYS.STORE_CART) {
         try {
@@ -378,6 +396,8 @@ export function StorePage() {
         } catch {
           setCart([]);
         }
+      } else if (event.key === STORAGE_KEYS.ADMIN_PRODUCTS) {
+        loadStoreCatalog().then(setCatalog);
       }
     }
 
@@ -459,21 +479,23 @@ export function StorePage() {
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
-    const list = STORE_PRODUCTS.map((product, index) => ({
-      product,
-      index,
-    })).filter(({ product, index }) => {
-      const matchesFilter =
-        activeFilter === 'Wishlist'
-          ? wishlist.has(index)
-          : productMatchesFilter(product, activeFilter);
-      return (
-        matchesFilter &&
-        `${product.name} ${product.cat}`
-          .toLocaleLowerCase()
-          .includes(normalized)
-      );
-    });
+    const list = catalog
+      .map((product, index) => ({
+        product,
+        index,
+      }))
+      .filter(({ product, index }) => {
+        const matchesFilter =
+          activeFilter === 'Wishlist'
+            ? wishlist.has(index)
+            : productMatchesFilter(product, activeFilter);
+        return (
+          matchesFilter &&
+          `${product.name} ${product.cat} ${product.sku || ''}`
+            .toLocaleLowerCase()
+            .includes(normalized)
+        );
+      });
 
     if (sortBy === 'price-asc') {
       return [...list].sort(
@@ -491,7 +513,7 @@ export function StorePage() {
       );
     }
     return list;
-  }, [activeFilter, query, sortBy, wishlist]);
+  }, [catalog, activeFilter, query, sortBy, wishlist]);
 
   const cartQtyTotal = useMemo(
     () => (currentCustomer ? cart.reduce((sum, item) => sum + item.qty, 0) : 0),
@@ -511,10 +533,10 @@ export function StorePage() {
   const selectedTotal = useMemo(
     () =>
       selectedItems.reduce(
-        (sum, item) => sum + priceNumber(STORE_PRODUCTS[item.index]) * item.qty,
+        (sum, item) => sum + priceNumber(catalog[item.index]) * item.qty,
         0
       ),
-    [selectedItems]
+    [catalog, selectedItems]
   );
 
   useEffect(() => {
@@ -525,7 +547,7 @@ export function StorePage() {
 
   const addItemToCart = useCallback(
     (productIndex, customerOverride = null, qtyToAdd = 1) => {
-      const product = STORE_PRODUCTS[productIndex];
+      const product = catalog[productIndex];
       if (!product) return;
 
       const activeCustomer = customerOverride || currentCustomer;
@@ -551,7 +573,7 @@ export function StorePage() {
       });
       showToast(`${product.name} added to cart`);
     },
-    [currentCustomer, showToast]
+    [catalog, currentCustomer, showToast]
   );
 
   function finishCustomerLogin(customer) {
@@ -797,7 +819,7 @@ export function StorePage() {
     () =>
       selectedItems
         .map((item) => {
-          const product = STORE_PRODUCTS[item.index];
+          const product = catalog[item.index];
           if (!product) return null;
           return {
             index: item.index,
@@ -807,7 +829,7 @@ export function StorePage() {
           };
         })
         .filter(Boolean),
-    [selectedItems]
+    [catalog, selectedItems]
   );
 
   function handleCheckout() {
@@ -986,7 +1008,7 @@ export function StorePage() {
                 <>
                   <ul className="st-cart-popover-list">
                     {cart.slice(0, 5).map((item) => {
-                      const p = STORE_PRODUCTS[item.index];
+                      const p = catalog[item.index];
                       if (!p) return null;
                       return (
                         <li key={item.index} className="st-cart-popover-item">
@@ -1138,7 +1160,7 @@ export function StorePage() {
                 <strong>{label}</strong>
                 <small className="st-category-count">
                   {
-                    STORE_PRODUCTS.filter((p) => productMatchesFilter(p, key))
+                    catalog.filter((p) => productMatchesFilter(p, key))
                       .length
                   }{' '}
                   items
@@ -1498,7 +1520,8 @@ export function StorePage() {
                 </div>
               ) : (
                 cart.map((item) => {
-                  const p = STORE_PRODUCTS[item.index];
+                  const p = catalog[item.index];
+                  if (!p) return null;
                   const warrantyYears = computeWarrantyYears(
                     p.name,
                     'brand-new'
@@ -1564,9 +1587,9 @@ export function StorePage() {
                   </div>
                   <div className="st-cart-wishlist__list">
                     {[...wishlist]
-                      .filter((idx) => Boolean(STORE_PRODUCTS[idx]))
+                      .filter((idx) => Boolean(catalog[idx]))
                       .map((idx) => {
-                        const product = STORE_PRODUCTS[idx];
+                        const product = catalog[idx];
                         return (
                           <div key={`wish-${idx}`} className="st-cart-wishlist__item">
                             <div className="st-cart-thumb">
@@ -1650,8 +1673,8 @@ export function StorePage() {
         </div>
       )}
 
-      {selectedProductIndex !== null && STORE_PRODUCTS[selectedProductIndex] && (() => {
-        const viewed = STORE_PRODUCTS[selectedProductIndex];
+      {selectedProductIndex !== null && catalog[selectedProductIndex] && (() => {
+        const viewed = catalog[selectedProductIndex];
         const isLiked = wishlist.has(selectedProductIndex);
         return (
           <div
