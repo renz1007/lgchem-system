@@ -553,6 +553,7 @@ export const COLLECTION_STATUSES = Object.freeze([
   'Partial Paid',
   'Collected',
   'Overdue',
+  'Void',
 ]);
 
 export const COLLECTION_STATUS_TONES = Object.freeze({
@@ -561,7 +562,21 @@ export const COLLECTION_STATUS_TONES = Object.freeze({
   'Partial Paid': 'info',
   Collected: 'success',
   Overdue: 'danger',
+  Void: 'neutral',
 });
+
+/**
+ * Returns true when a collection record is settled, voided, or cancelled
+ * from an upstream Sales deal and should be excluded from open/overdue queues.
+ */
+export function isInactiveCollectionRecord(rec) {
+  if (!rec) return true;
+  return (
+    rec.status === 'Collected' ||
+    rec.status === 'Void' ||
+    Boolean(rec.metadata?.cancelledAt)
+  );
+}
 
 export const AGING_BUCKETS = Object.freeze([
   'Current (Pre-Due)',
@@ -627,13 +642,13 @@ export function getAgingBucketFromDpd(dpd) {
 /**
  * Evaluates an unsettled collection record against today's date to determine
  * whether its stage, aging bucket, or status should auto-progress.
- * Respects `metadata.manualStageOverride === true` and skips `'Collected'`.
+ * Respects `metadata.manualStageOverride === true` and skips `'Collected'`, `'Void'`, and cancelled records.
  */
 export function computeAutoAgedState(rec) {
   const dpd = computeDaysPastDue(rec?.metadata?.dueDate);
   if (
     !rec ||
-    rec.status === 'Collected' ||
+    isInactiveCollectionRecord(rec) ||
     dpd === null ||
     Boolean(rec.metadata?.manualStageOverride)
   ) {
@@ -670,7 +685,10 @@ export function computeAutoAgedState(rec) {
   };
 }
 
-export function getDpdBadge(dueDateStr, status) {
+export function getDpdBadge(dueDateStr, status, metadata = null) {
+  if (status === 'Void' || Boolean(metadata?.cancelledAt)) {
+    return { label: 'Void', tone: 'neutral' };
+  }
   if (status === 'Collected') {
     return { label: 'Settled', tone: 'success' };
   }
@@ -691,7 +709,7 @@ export function getDpdBadge(dueDateStr, status) {
 }
 
 function computeCollectionStageKpis(records) {
-  const openRecords = records.filter((r) => r.status !== 'Collected');
+  const openRecords = records.filter((r) => !isInactiveCollectionRecord(r));
   const totalOpenAmount = openRecords.reduce(
     (sum, r) => sum + Number(r.amount || 0),
     0

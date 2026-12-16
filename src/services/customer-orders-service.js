@@ -961,7 +961,7 @@ export function createCustomerOrder({
     createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
       title: `${entry.customerName} — ${entry.referenceNo} (${termsLabel})`,
-      category: 'Current (0-30 Days)',
+      category: 'Current (Pre-Due)',
       referenceNo: invoiceRef,
       amount: entry.total,
       status: 'Pending',
@@ -970,10 +970,14 @@ export function createCustomerOrder({
         ? `50/50 2-Gives checkout from ${entry.referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
         : `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
       metadata: {
-        customerName: entry.customerName,
-        orderRef: entry.referenceNo,
+        clientName: entry.customerName,
+        creditLimit: entry.total,
+        utilizedAmount: entry.total,
+        creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
         dueDate,
-        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
+        lastFollowUp: orderDate,
+        sourceArRef: invoiceRef,
+        orderRef: entry.referenceNo,
         customerKey: entry.customerKey,
       },
     }).catch(() => {
@@ -1292,23 +1296,28 @@ export async function createStandaloneRefillTicket({
   });
 
   if (isB2BTerms) {
+    const refillAmount = Number(total || 0);
     const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
     await createDepartmentRecord('credit-collection', {
       division: 'Preventive & Pre-Due Follow-Up',
       title: `${customerName} — ${referenceNo} (${termsLabel})`,
-      category: 'Current (0-30 Days)',
+      category: 'Current (Pre-Due)',
       referenceNo: invoiceRef,
-      amount: Number(total || 0),
+      amount: refillAmount,
       status: 'Pending',
       recordDate: today,
       notes: isTwoGives
         ? `50/50 2-Gives refill order ${referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
         : `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
       metadata: {
-        customerName,
-        orderRef: referenceNo,
+        clientName: customerName,
+        creditLimit: refillAmount,
+        utilizedAmount: refillAmount,
+        creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
         dueDate,
-        creditTerms: isTwoGives ? '50% DP, 50% Upon Delivery' : 'Net 30',
+        lastFollowUp: today,
+        sourceArRef: invoiceRef,
+        orderRef: referenceNo,
         customerKey: entry.customerKey,
       },
     }).catch(() => {

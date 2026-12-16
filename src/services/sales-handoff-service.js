@@ -4,6 +4,7 @@ import {
   updateDepartmentRecord,
 } from '@/services/department-records-service';
 import { computeOrderWarrantySummary } from '@/services/customer-orders-service';
+import { normalizeCollectionPaymentPlan } from '@/config/credit-collection-config';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 
 function getNet30Iso(baseDate = new Date()) {
@@ -237,13 +238,64 @@ export async function handoffApprovedSalesDeal(salesRecord) {
     }
   }
 
-  // 3. Customer Portal (when linked to a customer account)
+  // 3. Credit & Collection (when Net 30 or 50/50 2-Gives credit terms apply)
+  let creditCollectionRef = null;
+  const paymentTermsText = String(salesRecord?.metadata?.paymentTerms || '');
+  if (/net 30|50\/50/i.test(paymentTermsText)) {
+    try {
+      const existingCredit = await listDepartmentRecords('credit-collection');
+      const alreadyInCredit = (existingCredit || []).some(
+        (r) =>
+          r.referenceNo === invRef ||
+          r.referenceNo === `SYNC-AR-${invRef}` ||
+          r.metadata?.sourceArRef === invRef ||
+          r.metadata?.sourceSalesRef === refNo ||
+          (salesRecord.id && r.metadata?.sourceSalesId === salesRecord.id)
+      );
+
+      if (!alreadyInCredit) {
+        const dueDate = getNet30Iso();
+        const creditAmount = Number(salesRecord.amount || 0);
+        await createDepartmentRecord('credit-collection', {
+          division: 'Preventive & Pre-Due Follow-Up',
+          title: `${accountName} — ${salesRecord.title}`,
+          category: 'Current (Pre-Due)',
+          referenceNo: invRef,
+          amount: creditAmount,
+          status: 'Pending',
+          recordDate: today,
+          notes: `Auto-logged from Approved Sales deal (${refNo} · ${paymentTermsText}). Due on ${dueDate}.`,
+          metadata: {
+            clientName: accountName,
+            creditLimit: creditAmount,
+            utilizedAmount: creditAmount,
+            creditTerm: normalizeCollectionPaymentPlan(paymentTermsText),
+            dueDate,
+            lastFollowUp: today,
+            sourceArRef: invRef,
+            sourceSalesId: salesRecord.id,
+            sourceSalesRef: refNo,
+          },
+        });
+        creditCollectionRef = invRef;
+      }
+    } catch {
+      // Non-blocking handoff
+    }
+  }
+
+  // 4. Customer Portal (when linked to a customer account)
   const customerOrderRef = syncApprovedDealToCustomerPortal(
     salesRecord,
     accountName
   );
 
-  return { arInvoiceRef, afterSalesTicketRef, customerOrderRef };
+  return {
+    arInvoiceRef,
+    afterSalesTicketRef,
+    creditCollectionRef,
+    customerOrderRef,
+  };
 }
 
 export function formatHandoffNotice(refNo, result) {
@@ -253,6 +305,9 @@ export function formatHandoffNotice(refNo, result) {
   }
   if (result?.afterSalesTicketRef) {
     targets.push(`After-Sales (${result.afterSalesTicketRef})`);
+  }
+  if (result?.creditCollectionRef) {
+    targets.push(`Credit & Collection (${result.creditCollectionRef})`);
   }
   if (result?.customerOrderRef) {
     targets.push(`Customer Portal (${result.customerOrderRef})`);
@@ -361,16 +416,24 @@ export async function cancelApprovedSalesDeal(salesRecord, reason = '') {
     const existingCredit = await listDepartmentRecords('credit-collection');
     const matchedCredit = (existingCredit || []).filter(
       (r) =>
+        r.referenceNo === invRef ||
         r.referenceNo === `SYNC-AR-${invRef}` ||
         r.metadata?.sourceArRef === invRef ||
         r.metadata?.sourceSalesRef === refNo ||
         (salesRecord.id && r.metadata?.sourceSalesId === salesRecord.id)
     );
     for (const entry of matchedCredit) {
-      if (entry.status === 'Collected' || entry.metadata?.cancelledAt) continue;
+      if (
+        entry.status === 'Collected' ||
+        entry.status === 'Void' ||
+        entry.metadata?.cancelledAt
+      ) {
+        continue;
+      }
       const existingNotes = String(entry.notes || '').trim();
       const cancelNote = `Sales order cancelled (${today}): ${cleanReason}`;
       await updateDepartmentRecord('credit-collection', entry.id, {
+        status: 'Void',
         notes: existingNotes ? `${existingNotes} | ${cancelNote}` : cancelNote,
         metadata: {
           ...(entry.metadata || {}),
