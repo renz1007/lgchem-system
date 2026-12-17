@@ -62,6 +62,13 @@ const STATUS_DEFAULTS = {
   Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
+function isStorefrontOrder(rec) {
+  return (
+    rec?.metadata?.channel === 'Online Storefront' ||
+    Boolean(rec?.metadata?.orderId)
+  );
+}
+
 function normalizeSalesStatus(rawStatus, metadata) {
   if (
     rawStatus === 'Cancelled' ||
@@ -127,6 +134,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
+  const [workspaceTab, setWorkspaceTab] = useState('quotations');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -325,7 +333,41 @@ export function SalesDivisionPage({ divisionTitle }) {
     };
   }, [divisionTitle, config, isUnifiedView]);
 
-  const kpis = useMemo(() => config.computeKpis(records), [config, records]);
+  const quotationRecords = useMemo(
+    () => records.filter((r) => !isStorefrontOrder(r)),
+    [records]
+  );
+
+  const storeRecords = useMemo(
+    () => records.filter((r) => isStorefrontOrder(r)),
+    [records]
+  );
+
+  const activeWorkspaceRecords =
+    workspaceTab === 'store' ? storeRecords : quotationRecords;
+
+  const kpis = useMemo(() => {
+    if (workspaceTab === 'store') {
+      const approvedStore = storeRecords.filter((r) => r.status === 'Approved');
+      const approvedStoreValue = approvedStore.reduce(
+        (sum, r) => sum + Number(r.amount || 0),
+        0
+      );
+      return [
+        {
+          label: 'Store Approved Revenue',
+          value: formatAmount(approvedStoreValue),
+          tone: 'success',
+        },
+        {
+          label: 'Storefront Orders',
+          value: `${approvedStore.length} active`,
+          tone: 'info',
+        },
+      ];
+    }
+    return config.computeKpis(quotationRecords);
+  }, [config, quotationRecords, storeRecords, workspaceTab]);
 
   const editingRecord = useMemo(
     () => (editingId ? records.find((r) => r.id === editingId) : null),
@@ -339,19 +381,25 @@ export function SalesDivisionPage({ divisionTitle }) {
         ['Quoted', 'Approved'].includes(editingRecord.status))
   );
 
+  const visibleStatuses = useMemo(
+    () =>
+      workspaceTab === 'store' ? ['Approved', 'Cancelled'] : config.statuses,
+    [workspaceTab, config.statuses]
+  );
+
   const statusCounts = useMemo(() => {
     const counts = {
-      all: records.length,
+      all: activeWorkspaceRecords.length,
       Quoted: 0,
       Emailed: 0,
       Approved: 0,
       Cancelled: 0,
     };
-    for (const rec of records) {
+    for (const rec of activeWorkspaceRecords) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
     return counts;
-  }, [records]);
+  }, [activeWorkspaceRecords]);
 
   const itemsSubtotal = useMemo(
     () => lineItems.reduce((sum, row) => sum + Number(row.lineTotal || 0), 0),
@@ -360,7 +408,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return records.filter((rec) => {
+    return activeWorkspaceRecords.filter((rec) => {
       const metaValues = rec.metadata
         ? Object.values(rec.metadata).join(' ').toLowerCase()
         : '';
@@ -378,7 +426,7 @@ export function SalesDivisionPage({ divisionTitle }) {
       const matchesDateTo = !dateTo || (recDate && recDate <= dateTo);
       return matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo;
     });
-  }, [records, search, statusFilter, dateFrom, dateTo]);
+  }, [activeWorkspaceRecords, search, statusFilter, dateFrom, dateTo]);
 
   function resetForm() {
     setEditingId(null);
@@ -1221,28 +1269,30 @@ export function SalesDivisionPage({ divisionTitle }) {
                 flexWrap: 'wrap',
               }}
             >
-              <button
-                type="button"
-                className="dept-btn dept-btn-primary"
-                onClick={() => {
-                  if (isFormOpen && !editingId) {
-                    resetForm();
-                  } else {
-                    setEditingId(null);
-                    setIsFormOpen(true);
-                  }
-                }}
-              >
-                {isFormOpen && !editingId ? (
-                  <>
-                    <X size={14} aria-hidden="true" /> Close Form
-                  </>
-                ) : (
-                  <>
-                    <Plus size={14} aria-hidden="true" /> New {config.entityLabel}
-                  </>
-                )}
-              </button>
+              {workspaceTab === 'quotations' && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-primary"
+                  onClick={() => {
+                    if (isFormOpen && !editingId) {
+                      resetForm();
+                    } else {
+                      setEditingId(null);
+                      setIsFormOpen(true);
+                    }
+                  }}
+                >
+                  {isFormOpen && !editingId ? (
+                    <>
+                      <X size={14} aria-hidden="true" /> Close Form
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={14} aria-hidden="true" /> New {config.entityLabel}
+                    </>
+                  )}
+                </button>
+              )}
               <span
                 className="dept-mode-badge"
                 data-connected={isApiConfigured() ? 'true' : 'false'}
@@ -1262,8 +1312,47 @@ export function SalesDivisionPage({ divisionTitle }) {
               margin: '0 0 14px',
             }}
           >
-            {config.subtitle}
+            {workspaceTab === 'store'
+              ? 'Live online orders synced from Storefront and Customer Portal.'
+              : config.subtitle}
           </p>
+
+          <div
+            className="sales-workspace-tabs"
+            role="tablist"
+            aria-label="Sales workspace view"
+          >
+            {[
+              {
+                key: 'quotations',
+                label: 'Quotations',
+                count: quotationRecords.length,
+              },
+              {
+                key: 'store',
+                label: 'Store Sales',
+                count: storeRecords.length,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === tab.key}
+                className={`sales-workspace-tab${workspaceTab === tab.key ? ' is-active' : ''}`}
+                onClick={() => {
+                  setWorkspaceTab(tab.key);
+                  setStatusFilter('all');
+                  setExpandedRecordId(null);
+                  if (tab.key === 'store') {
+                    setIsFormOpen(false);
+                  }
+                }}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
+          </div>
 
           <div className="dept-kpi-grid">
             {kpis.map((kpi) => (
@@ -1278,14 +1367,14 @@ export function SalesDivisionPage({ divisionTitle }) {
             ))}
           </div>
 
-          {isFormOpen && !editingId && (
+          {workspaceTab === 'quotations' && isFormOpen && !editingId && (
             <form className="sales-form-drawer" onSubmit={handleSubmit}>
               {renderSalesFormContent({ isModal: false })}
             </form>
           )}
 
           <div className="sales-status-tabs" role="tablist" aria-label="Filter deals by status">
-            {['all', ...config.statuses].map((tabKey) => {
+            {['all', ...visibleStatuses].map((tabKey) => {
               const label = tabKey === 'all' ? 'All' : tabKey;
               const count = statusCounts[tabKey] ?? 0;
 

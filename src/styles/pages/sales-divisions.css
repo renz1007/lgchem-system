@@ -512,6 +512,43 @@ body.dark .sales-toast[data-tone='danger'] {
   color: #fee2e2;
 }
 
+.sales-workspace-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-page);
+}
+
+.sales-workspace-tab {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sales-workspace-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.sales-workspace-tab.is-active {
+  background: var(--color-primary, #d20a2e);
+  color: #ffffff;
+}
+
+body.dark .sales-workspace-tabs {
+  background: rgba(255, 255, 255, 0.04);
+}
+
 @media (max-width: 640px) {
   .sales-toast-stack {
     left: 14px;
