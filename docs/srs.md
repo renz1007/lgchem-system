@@ -11,7 +11,7 @@
 | **Affiliation:** | LGChem Trading & Manufacturing |
 | **Address:** | Alabang Corporate Center, Muntinlupa City |
 | **Date:** | December 2026 |
-| **Document Version:** | 1.0 (Aligned to `dev` @ `f5a3cac`) |
+| **Document Version:** | 1.0 (Aligned to `dev` @ `287d71d`) |
 
 ---
 
@@ -112,8 +112,8 @@ Users range from first-time public visitors and returning retail/corporate buyer
 
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `FR-SALES-01` | Sales staff shall manage unified `Quotations & Sales Orders` (`/sales/quotations`) using the 2026 Brand New & Refilling Pricelist + `/api/products`, sequential `Q-YYYY-###` IDs, upfront PHP discounts, price locking, and `rev.N` revisions. | Sales, Admin | Must-Have | Partially Wired |
-| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory PO Payment Terms modal) to `Cancelled` (mandatory reason, excluding from active revenue/KPIs), and mark physical product orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired |
+| `FR-SALES-01` | Sales staff shall manage `All Transactions` (`/sales/all`), `Quotations & Direct Sales` (`/sales/quotations`), and `Online & Portal Orders` (`/sales/store-sales`) using the 2026 Brand New & Refilling Pricelist + `/api/products`, sequential `Q-YYYY-###` IDs, upfront PHP discounts, price locking, and `rev.N` revisions. | Sales, Admin | Must-Have | Partially Wired |
+| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory PO Payment Terms modal) to `Cancelled` (mandatory reason, blocked once `Delivered`/`Completed`), and mark physical-only orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired |
 | `FR-SALES-03` | Sales shall export filtered CSVs, Landscape Summary PDFs, Official LGChem Quotation PDFs (with dynamic Brand New/Refilling headings & Warranty Matrix), blue `EMAILED` PDFs, and dual `EMAILED + SERVED` stamped PDFs. | Sales, Admin | Must-Have | UI Done |
 | `FR-SALES-04` | Approving or cancelling a quotation shall trigger `handoffApprovedSalesDeal` / `cancelApprovedSalesDeal` across Accounting AR, After-Sales, Credit & Collection, and Customer Portal. | Sales, Admin | Must-Have | Partially Wired (Client-side; atomic Laravel transaction in Sprint 3) |
 
@@ -162,6 +162,14 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | **Invoice / AR (`INV-...`)** | `Posted` / `Pending Review` → `Partial Paid` / `Overdue` → `Reconciled` (`Paid`) / `Void` | Customer (submit ref), Accounting / Admin (reconcile or void with reason) |
 | **Service Ticket (`HD`/`RPL`/`INS`/`AS`)** | `Open` → `Scheduled` → `In Progress` → `Completed` / `Cancelled` / `Closed` | After-Sales / Admin |
 | **Collection Account (`SYNC-AR-...`)** | `Pending` → `Follow-Up Sent` / `Overdue` / `Partial Paid` → `Collected` / `Void` | Credit & Collection / Admin (`Void` is read-only from AR/Sales) |
+
+#### Fulfillment & Delivery Ownership Matrix
+
+| Order Type | Where It Gets Updated (Owner) | Trigger & Downstream Sync |
+| :--- | :--- | :--- |
+| **Brand-New Physical Goods** (`ORD-...` or physical `Q-...` — Delivery or Pickup) | **Sales Portal** (`/sales/all`, `/sales/store-sales`, `/sales/quotations`) | **Sales** flips `Order Placed` → `Processing` → `Delivered`. Deducts stock from `/api/products`, locks cancellation in Sales, starts the 1–5y warranty clock, and updates `/customer` to `Delivered`. |
+| **Refills, Repairs & Installations** (`RFL-...` / `INS-...` / `RPL-...`) | **After-Sales Portal** (`Refilling, Repairs & Maintenance` or `Installation & Training`) | **After-Sales** moves the ticket `Open` → `Scheduled` → `In Progress` → `Completed`. Marking it `Completed` automatically flips the linked order in `/customer` and Sales to `Delivered` / `Completed` and locks cancellation. |
+| **Mixed Orders** (Physical items + Installation/Refill) | **After-Sales** (service milestone) or **Admin** override | Keep Sales read-only on fulfillment once handed off to After-Sales—only mark the order fully `Delivered` / `Completed` when the final service ticket is completed (or via `Admin` override). |
 
 #### Unified Online & Offline Transaction Flow
 
@@ -223,7 +231,7 @@ flowchart TD
 
 - **Frontend Stack:** React 19 + Vite 6 SPA using Vanilla CSS (`src/styles/`).
 - **Unified Shell:** All 5 internal portals render inside `<DashboardLayout />` (`<Topbar />`, `<Sidebar />`, `<Outlet />`, `<Footer />`), driven by `src/config/portal-config.js`.
-- **Cross-Tab Live Sync (Must-Have):** Portal and Customer views listen to `window` `storage` (`STORAGE_KEYS.DEPARTMENT_RECORDS`, `CUSTOMER_ORDERS`, `STORE_CART`, `ACTIVE_SESSION`) and `focus` events so open tabs auto-refresh without manual page reloads. *(Note: Sales, Accounting Dashboard/Specialized, and Business Credit views will complete this listener alongside Sprint 3 API wiring.)*
+- **Cross-Tab Live Sync (Must-Have):** Portal and Customer views listen to `window` `storage` (`STORAGE_KEYS.DEPARTMENT_RECORDS`, `CUSTOMER_ORDERS`, `STORE_CART`, `ACTIVE_SESSION`) and `focus` events so open tabs auto-refresh without manual page reloads. *(Note: Accounting Dashboard/Specialized and Business Credit views will complete this listener alongside Sprint 3 API wiring.)*
 - **Theming & Responsiveness:** Light/Dark mode (`body.dark` persisted in `lgchem_theme`), LGChem cherry red tokens (`#D20A2E`), and responsive desktop/mobile layouts (`<= 900px`) with zero horizontal overflow.
 
 ### 4.2 Software & API Interfaces
@@ -281,7 +289,7 @@ flowchart TD
 - **BR-01 (Online vs. Offline Ordering):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer`; formal quotations (`Q-YYYY-###`) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (`/sales/quotations`). Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
 - **BR-02 (Credit Terms & Eligibility):** `Company Terms (Net 30)` and `50/50 2-Gives` (max 30-day maturity) apply a 30-day due date and log to both Accounting AR and Credit & Collection. In Sprint 3, storefront checkout visibility for `Net 30` and `50/50 2-Gives` shall be restricted to credit-approved Corporate/B2B accounts (currently visible to all signed-in customers in `dev` for demo/testing).
 - **BR-03 (2026 LGChem Warranty Matrix):** Warranty duration follows the official 2026 LGChem policy starting on `Delivered` / `Completed` date: Dry Chemical & AFFF (`2 yrs` Brand New / `1 yr` Refill); HCFC-123, HFC-236fa & FM-200 (`5 yrs` Brand New / `2 yrs` Refill); CO2, PPE & Other Equipment (`1 yr`).
-- **BR-04 (Order Delivery Ownership):** Physical product orders are marked `Processing` to `Delivered` by **Sales**; refilling and installation orders are marked `Completed` (syncing to `Delivered` in `/customer`) by **After-Sales**; **Admin** holds override authority for both.
+- **BR-04 (Order Delivery Ownership):** Physical-only product orders are marked `Processing` to `Delivered` by **Sales**; refilling and installation orders are marked `Completed` (auto-syncing `/customer` and Sales to `Delivered` / `Completed`) by **After-Sales**. For mixed orders (physical items + refill/installation), Sales remains read-only on fulfillment once handed off to After-Sales until the final service ticket is `Completed`; **Admin** holds override authority for all cases. (Production/field staff do not log into the system; office staff update delivery/completion statuses upon receipt of signed DRs.)
 - **BR-05 (Approval, Void & Audit Trail Authority):** Under the 6-role RBAC model, `sales` and `admin` may mark quotations `Approved` (with mandatory PO Payment Terms); `accounting` and `admin` may mark AR invoices `Reconciled` or `Void` (requiring a mandatory reason). Hard deletion of approved/financial records is prohibited to preserve audit trails.
 - **BR-06 (Single Source of Truth for Payments):** Accounting AR owns the authoritative `Paid / Reconciled` and `Void` invoice states. AR updates automatically sync to `/customer` and Credit & Collection, and payments logged in Credit & Collection write back to the linked AR invoice without creating duplicate records.
 - **BR-07 (Post-Approval Cancellation Cascade):** Cancelling an `Approved` quotation (with mandatory reason) automatically voids unpaid AR invoices (warning Accounting if already `Paid / Reconciled` for manual credit memo handling), cancels/closes open After-Sales tickets, marks linked Credit & Collection entries read-only `Void`, and cancels non-delivered Customer orders.
@@ -306,7 +314,7 @@ flowchart TD
 | Sprint | Focus | Status |
 | :--- | :--- | :--- |
 | **Sprint 1** | Foundation, Auth, Admin & Specialized Accounting | Completed |
-| **Sprint 2** | Parallel Department Portal Build & Cross-Portal Sync (`PR #13`–`#22`) | Completed |
+| **Sprint 2** | Parallel Department Portal Build & Cross-Portal Sync (`PR #13`–`#24`) | Completed |
 | **Sprint 3** | PHP/Laravel Backend, MySQL 8.0, Sanctum + Email MFA, Atomic Handoffs & Live API Switchover | In Progress |
 | **Sprint 4** | End-to-End QA, 6-Role RBAC/Security Audit, Mobile/Dark-Mode Audit & Production Release (`dev` to `main`) | Planned |
 
