@@ -42,22 +42,40 @@ export function renderSalesRoutes() {
       />
       <Route path="profile" element={<ProfileView roleLabel="Sales Staff" />} />
 
-      {portal.divisions.flatMap((group) =>
-        group.items.map((item) => (
-          <Route
-            key={item.path}
-            path={item.path.slice(prefix.length)}
-            element={
-              <SalesDivisionPage
-                divisionTitle="Quotations & Sales Orders"
-                viewMode={
-                  item.path.endsWith('/store-sales') ? 'store' : 'quotations'
-                }
-              />
-            }
-          />
-        ))
-      )}
+      {portal.divisions.flatMap((group) => {
+        const routes = [];
+        if (group.path) {
+          routes.push(
+            <Route
+              key={group.path}
+              path={group.path.slice(prefix.length)}
+              element={
+                <SalesDivisionPage
+                  divisionTitle="Quotations & Sales Orders"
+                  viewMode="all"
+                />
+              }
+            />
+          );
+        }
+        group.items.forEach((item) => {
+          routes.push(
+            <Route
+              key={item.path}
+              path={item.path.slice(prefix.length)}
+              element={
+                <SalesDivisionPage
+                  divisionTitle="Quotations & Sales Orders"
+                  viewMode={
+                    item.path.endsWith('/store-sales') ? 'store' : 'quotations'
+                  }
+                />
+              }
+            />
+          );
+        });
+        return routes;
+      })}
 
       {/* Legacy division routes resolve to the unified Quotations & Sales Orders view */}
       <Route

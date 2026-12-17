@@ -187,15 +187,16 @@ export const PORTALS = {
     divisionLabel: 'Sales Department',
     divisions: [
       {
-        title: 'Sales Operations',
+        title: 'All Transactions',
+        path: '/sales/all',
         icon: 'fa-solid fa-file-invoice-dollar',
         items: [
           {
-            label: 'Quotations',
+            label: 'Quotations & Direct Sales',
             path: '/sales/quotations',
           },
           {
-            label: 'Store Sales',
+            label: 'Online & Portal Orders',
             path: '/sales/store-sales',
           },
         ],
