@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
+  ActivityHistoryView,
   AttendanceView,
   CalendarView,
   DivisionDashboardView,
@@ -51,6 +52,15 @@ export function renderAccountingRoutes() {
       <Route
         path="calendar"
         element={<CalendarView portalName="Accounting Department" />}
+      />
+      <Route
+        path="activity-history"
+        element={
+          <ActivityHistoryView
+            portalName="Accounting Department"
+            department="accounting"
+          />
+        }
       />
       <Route
         path="profile"

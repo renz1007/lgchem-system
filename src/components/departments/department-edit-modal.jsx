@@ -87,7 +87,7 @@ export function DepartmentEditModal({
             onClick={() => {
               if (!saving) onClose();
             }}
-            aria-label="Close edit modal"
+            aria-label="Close modal"
             disabled={saving}
           >
             <X size={16} aria-hidden="true" />

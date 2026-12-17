@@ -32,6 +32,7 @@ export const STORAGE_KEYS = Object.freeze({
   ADMIN_PROFILE: 'lgchem_admin_profile',
   ADMIN_PRODUCTS: 'lgchem_admin_products',
   DEPARTMENT_RECORDS: 'lgchem_department_records_v1',
+  ACTIVITY_LOGS: 'lgchem_activity_logs_v1',
 });
 
 export const INDEXED_DB = Object.freeze({
