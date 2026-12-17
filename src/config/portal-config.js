@@ -318,14 +318,6 @@ export const PORTALS = {
             path: '/credit-collection/business-credit/revolving-open-credit',
           },
           {
-            label: 'Secured vs. Unsecured Credit',
-            path: '/credit-collection/business-credit/secured-vs-unsecured-credit',
-          },
-          {
-            label: 'Short-, Intermediate-, and Long-Term Credit',
-            path: '/credit-collection/business-credit/term-duration-credit',
-          },
-          {
             label: 'Trade & Commercial Credit',
             path: '/credit-collection/business-credit/trade-commercial-credit',
           },
