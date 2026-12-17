@@ -219,51 +219,6 @@ export const SALES_DIVISIONS_CONFIG = {
     seedRecords: [],
   }),
 
-  'Account Management & Customer Success': createSalesDivisionConfig({
-    slug: 'account-management',
-    title: 'Account Management & Customer Success',
-    subtitle: 'Existing client renewals, refilling contracts, and repeat upsells',
-    entityLabel: 'Renewal / Upsell',
-    titleLabel: 'Renewal / Upsell Title',
-    titlePlaceholder: 'e.g. Annual Fire Extinguisher Refilling Contract',
-    accountLabel: 'Existing Client Name',
-    referencePrefix: 'AM',
-    defaultChannel: 'Direct / Enterprise',
-    categories: ['Renewal', 'Upsell / Add-On', 'Maintenance Contract', 'Corporate Account'],
-    seedRecords: [
-      {
-        title: 'Annual Fire Extinguisher Refilling Contract',
-        category: 'Renewal',
-        referenceNo: 'AM-2026-001',
-        amount: 245000,
-        status: 'Approved',
-        notes: 'Multi-site annual refilling & inspection renewal',
-        metadata: {
-          accountName: 'Northport Logistics Inc.',
-          dealStage: 'Negotiation',
-          expectedCloseDate: '2026-12-22',
-          winProbability: 80,
-          channel: 'Direct / Enterprise',
-        },
-      },
-      {
-        title: 'Safety & PPE Quarterly Replenishment',
-        category: 'Upsell / Add-On',
-        referenceNo: 'AM-2026-002',
-        amount: 118000,
-        status: 'Approved',
-        notes: 'Helmets, fire blankets, and chemical gloves',
-        metadata: {
-          accountName: 'Pacific Cold Storage',
-          dealStage: 'Closed Won',
-          expectedCloseDate: '2026-12-05',
-          winProbability: 100,
-          channel: 'Direct / Enterprise',
-        },
-      },
-    ],
-  }),
-
   'Closing & Opportunity Management (Account Executives)': createSalesDivisionConfig({
     slug: 'closing-opportunities',
     title: 'Closing & Opportunity Management (Account Executives)',
@@ -275,38 +230,7 @@ export const SALES_DIVISIONS_CONFIG = {
     referencePrefix: 'AE',
     defaultChannel: 'Direct / Enterprise',
     categories: ['Quotation', 'Purchase Order', 'Contract Negotiation', 'Corporate Account'],
-    seedRecords: [
-      {
-        title: 'FM-200 Clean Agent Server Room Package',
-        category: 'Quotation',
-        referenceNo: 'AE-2026-101',
-        amount: 480000,
-        status: 'Quoted',
-        notes: 'Technical proposal submitted; awaiting PO sign-off',
-        metadata: {
-          accountName: 'Alabang Data Systems',
-          dealStage: 'Proposal / Quote',
-          expectedCloseDate: '2026-12-28',
-          winProbability: 50,
-          channel: 'Direct / Enterprise',
-        },
-      },
-      {
-        title: 'Warehouse FDAS & Alarm System Rollout',
-        category: 'Purchase Order',
-        referenceNo: 'AE-2026-102',
-        amount: 360000,
-        status: 'Approved',
-        notes: 'Final legal review completed',
-        metadata: {
-          accountName: 'Harbor Industrial Park',
-          dealStage: 'Negotiation',
-          expectedCloseDate: '2026-12-18',
-          winProbability: 80,
-          channel: 'Direct / Enterprise',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Lead Generation & Prospecting (SDRs & BDRs)': createSalesDivisionConfig({
@@ -322,38 +246,7 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Inside Sales',
     categories: ['Cold Outreach', 'Inbound Inquiry', 'Site Discovery', 'Referral Lead'],
     computeKpis: computeLeadGenKpis,
-    seedRecords: [
-      {
-        title: 'New Manufacturing Plant Safety Audit Lead',
-        category: 'Cold Outreach',
-        referenceNo: 'SDR-2026-201',
-        amount: 195000,
-        status: 'Quoted',
-        notes: 'Initial discovery call scheduled with plant manager',
-        metadata: {
-          accountName: 'Laguna ChemWorks Corp.',
-          dealStage: 'Discovery',
-          expectedCloseDate: '2027-01-15',
-          winProbability: 25,
-          channel: 'Inside Sales',
-        },
-      },
-      {
-        title: 'Commercial Tower Fire Hose Cabinet Inquiry',
-        category: 'Inbound Inquiry',
-        referenceNo: 'SDR-2026-202',
-        amount: 142000,
-        status: 'Quoted',
-        notes: 'Qualified need; handed off to Account Executive for formal quote',
-        metadata: {
-          accountName: 'Makati Skyline Realty',
-          dealStage: 'Qualification',
-          expectedCloseDate: '2027-01-10',
-          winProbability: 50,
-          channel: 'Inside Sales',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Sales Enablement & Training': createSalesDivisionConfig({
@@ -373,23 +266,7 @@ export const SALES_DIVISIONS_CONFIG = {
       'Total Kit / Training Budget',
       'Approved / Completed'
     ),
-    seedRecords: [
-      {
-        title: 'Fire Safety Demo Kit — Regional Training',
-        category: 'Demo Kit',
-        referenceNo: 'SE-2026-301',
-        amount: 85000,
-        status: 'Approved',
-        notes: 'Demo cylinders & PPE training sets for Q1 sales cohort',
-        metadata: {
-          accountName: 'LGChem Regional Sales Team',
-          dealStage: 'Proposal / Quote',
-          expectedCloseDate: '2026-12-20',
-          winProbability: 80,
-          channel: 'Inside Sales',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Sales Engineering & Solutions Engineering': createSalesDivisionConfig({
@@ -409,23 +286,7 @@ export const SALES_DIVISIONS_CONFIG = {
       'Quoted Solution Value',
       'Approved Designs'
     ),
-    seedRecords: [
-      {
-        title: 'Custom Kitchen Hood Suppression Design',
-        category: 'Custom Design',
-        referenceNo: 'ENG-2026-401',
-        amount: 275000,
-        status: 'Quoted',
-        notes: 'Site blueprint & nozzle layout approved by client engineer',
-        metadata: {
-          accountName: 'Metro Hospitality Group',
-          dealStage: 'Proposal / Quote',
-          expectedCloseDate: '2026-12-29',
-          winProbability: 50,
-          channel: 'Direct / Enterprise',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Sales Operations (RevOps)': createSalesDivisionConfig({
@@ -441,23 +302,7 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Direct / Enterprise',
     categories: ['Quota Review', 'Forecast Audit', 'Territory Plan', 'Pipeline Cleanup'],
     computeKpis: computeRevOpsKpis,
-    seedRecords: [
-      {
-        title: 'Q4 Enterprise Pipeline Consolidation',
-        category: 'Forecast Audit',
-        referenceNo: 'REV-2026-501',
-        amount: 520000,
-        status: 'Approved',
-        notes: 'Consolidated Q4 enterprise renewal forecast',
-        metadata: {
-          accountName: 'NCR & South Luzon Territories',
-          dealStage: 'Negotiation',
-          expectedCloseDate: '2026-12-30',
-          winProbability: 80,
-          channel: 'Direct / Enterprise',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Channel & Partner Sales': createSalesDivisionConfig({
@@ -472,23 +317,7 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Channel Partner',
     categories: ['Distributor Bulk', 'Reseller Tier', 'Contractor Supply', 'Partner Renewal'],
     computeKpis: computeChannelKpis('Partner Won Revenue'),
-    seedRecords: [
-      {
-        title: 'Visayas Authorized Reseller Bulk Stock',
-        category: 'Distributor Bulk',
-        referenceNo: 'CHN-2026-601',
-        amount: 310000,
-        status: 'Approved',
-        notes: '50 units 10lbs ABC + 30 units CO2 extinguishers',
-        metadata: {
-          accountName: 'Cebu Fire & Safety Distributors',
-          dealStage: 'Closed Won',
-          expectedCloseDate: '2026-12-08',
-          winProbability: 100,
-          channel: 'Channel Partner',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Enterprise & Key Accounts': createSalesDivisionConfig({
@@ -503,23 +332,7 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Direct / Enterprise',
     categories: ['Government Bid', 'National Framework', 'Multi-Site Contract', 'Corporate Account'],
     computeKpis: computeChannelKpis('Enterprise Won Revenue'),
-    seedRecords: [
-      {
-        title: 'National Warehouse Fire Protection Bid',
-        category: 'Government Bid',
-        referenceNo: 'ENT-2026-701',
-        amount: 890000,
-        status: 'Quoted',
-        notes: 'Public bidding documents & technical specs submitted',
-        metadata: {
-          accountName: 'Philippine Port Authority — South',
-          dealStage: 'Negotiation',
-          expectedCloseDate: '2027-01-20',
-          winProbability: 50,
-          channel: 'Government Bid',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Inside Sales': createSalesDivisionConfig({
@@ -534,23 +347,7 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Inside Sales',
     categories: ['Phone Quote', 'Email Inquiry', 'Storefront Follow-Up', 'Fast Reorder'],
     computeKpis: computeChannelKpis('Inside Sales Revenue'),
-    seedRecords: [
-      {
-        title: 'SME Office Extinguisher & Signage Bundle',
-        category: 'Phone Quote',
-        referenceNo: 'INS-2026-801',
-        amount: 48500,
-        status: 'Approved',
-        notes: 'Closed via phone & email quote within 48 hours',
-        metadata: {
-          accountName: 'BGC Tech Solutions',
-          dealStage: 'Closed Won',
-          expectedCloseDate: '2026-12-07',
-          winProbability: 100,
-          channel: 'Inside Sales',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 
   'Outside & Field Sales': createSalesDivisionConfig({
@@ -565,22 +362,6 @@ export const SALES_DIVISIONS_CONFIG = {
     defaultChannel: 'Outside / Field',
     categories: ['On-Site Visit', 'Plant Walkthrough', 'Field Demo', 'Purchase Order'],
     computeKpis: computeChannelKpis('Field Sales Revenue'),
-    seedRecords: [
-      {
-        title: 'Cavite Industrial Zone On-Site Safety Package',
-        category: 'On-Site Visit',
-        referenceNo: 'FLD-2026-901',
-        amount: 215000,
-        status: 'Approved',
-        notes: 'On-site walkthrough completed; delivery scheduled',
-        metadata: {
-          accountName: 'Cavite Precision Manufacturing',
-          dealStage: 'Negotiation',
-          expectedCloseDate: '2026-12-21',
-          winProbability: 80,
-          channel: 'Outside / Field',
-        },
-      },
-    ],
+    seedRecords: [],
   }),
 };
