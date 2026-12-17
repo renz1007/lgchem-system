@@ -156,8 +156,18 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
   const config =
     SALES_DIVISIONS_CONFIG[divisionTitle] ||
     SALES_DIVISIONS_CONFIG['Quotations & Sales Orders'];
-  const workspaceTab = viewMode === 'store' ? 'store' : 'quotations';
-  const pageTitle = workspaceTab === 'store' ? 'Store Sales' : 'Quotations';
+  const workspaceTab =
+    viewMode === 'store'
+      ? 'store'
+      : viewMode === 'all'
+        ? 'all'
+        : 'quotations';
+  const pageTitle =
+    workspaceTab === 'store'
+      ? 'Online & Portal Orders'
+      : workspaceTab === 'all'
+        ? 'All Transactions'
+        : 'Quotations & Direct Sales';
 
   const [records, setRecords] = useState([]);
   const [customerOrders, setCustomerOrders] = useState(() =>
@@ -404,7 +414,11 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
   );
 
   const activeWorkspaceRecords =
-    workspaceTab === 'store' ? storeRecords : quotationRecords;
+    workspaceTab === 'store'
+      ? storeRecords
+      : workspaceTab === 'all'
+        ? records
+        : quotationRecords;
 
   const kpis = useMemo(() => {
     if (workspaceTab === 'store') {
@@ -415,19 +429,22 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
       );
       return [
         {
-          label: 'Store Approved Revenue',
+          label: 'Online Approved Revenue',
           value: formatAmount(approvedStoreValue),
           tone: 'success',
         },
         {
-          label: 'Storefront Orders',
+          label: 'Online & Portal Orders',
           value: `${approvedStore.length} active`,
           tone: 'info',
         },
       ];
     }
+    if (workspaceTab === 'all') {
+      return config.computeKpis(records);
+    }
     return config.computeKpis(quotationRecords);
-  }, [config, quotationRecords, storeRecords, workspaceTab]);
+  }, [config, quotationRecords, records, storeRecords, workspaceTab]);
 
   const editingRecord = useMemo(
     () => (editingId ? records.find((r) => r.id === editingId) : null),
@@ -1338,7 +1355,7 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                 flexWrap: 'wrap',
               }}
             >
-              {workspaceTab === 'quotations' && (
+              {workspaceTab !== 'store' && (
                 <button
                   type="button"
                   className="dept-btn dept-btn-primary"
@@ -1383,7 +1400,9 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
           >
             {workspaceTab === 'store'
               ? 'Live online orders synced from Storefront and Customer Portal.'
-              : config.subtitle}
+              : workspaceTab === 'all'
+                ? 'Combined view of all offline quotations, direct sales, and online storefront orders.'
+                : config.subtitle}
           </p>
 
           <div className="dept-kpi-grid">
@@ -1399,7 +1418,7 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
             ))}
           </div>
 
-          {workspaceTab === 'quotations' && isFormOpen && !editingId && (
+          {workspaceTab !== 'store' && isFormOpen && !editingId && (
             <form className="sales-form-drawer" onSubmit={handleSubmit}>
               {renderSalesFormContent({ isModal: false })}
             </form>
@@ -1496,7 +1515,9 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                     <td colSpan={6} className="dept-empty">
                       {workspaceTab === 'store'
                         ? 'No matching online orders found.'
-                        : `No matching ${config.entityLabel.toLowerCase()}s found.`}
+                        : workspaceTab === 'all'
+                          ? 'No matching transactions found.'
+                          : `No matching ${config.entityLabel.toLowerCase()}s found.`}
                     </td>
                   </tr>
                 ) : (

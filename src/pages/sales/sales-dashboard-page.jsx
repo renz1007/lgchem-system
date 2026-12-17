@@ -90,11 +90,23 @@ export function SalesDashboardPage() {
       const isStore =
         r?.metadata?.channel === 'Online Storefront' ||
         Boolean(r?.metadata?.orderId);
-      const key = isStore ? 'Store Sales' : 'Quotations';
-      const cur = byDivision.get(key) || { count: 0, total: 0 };
+      const amt = Number(r.amount || 0);
+
+      const allStats = byDivision.get('All Transactions') || {
+        count: 0,
+        total: 0,
+      };
+      allStats.count += 1;
+      allStats.total += amt;
+      byDivision.set('All Transactions', allStats);
+
+      const bucketKey = isStore
+        ? 'Online & Portal Orders'
+        : 'Quotations & Direct Sales';
+      const cur = byDivision.get(bucketKey) || { count: 0, total: 0 };
       cur.count += 1;
-      cur.total += Number(r.amount || 0);
-      byDivision.set(key, cur);
+      cur.total += amt;
+      byDivision.set(bucketKey, cur);
     });
 
     return {

@@ -51,7 +51,11 @@ export function renderSalesRoutes() {
               <SalesDivisionPage
                 divisionTitle="Quotations & Sales Orders"
                 viewMode={
-                  item.path.endsWith('/store-sales') ? 'store' : 'quotations'
+                  item.path.endsWith('/store-sales')
+                    ? 'store'
+                    : item.path.endsWith('/all')
+                      ? 'all'
+                      : 'quotations'
                 }
               />
             }

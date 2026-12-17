@@ -191,11 +191,15 @@ export const PORTALS = {
         icon: 'fa-solid fa-file-invoice-dollar',
         items: [
           {
-            label: 'Quotations',
+            label: 'All Transactions',
+            path: '/sales/all',
+          },
+          {
+            label: 'Quotations & Direct Sales',
             path: '/sales/quotations',
           },
           {
-            label: 'Store Sales',
+            label: 'Online & Portal Orders',
             path: '/sales/store-sales',
           },
         ],
