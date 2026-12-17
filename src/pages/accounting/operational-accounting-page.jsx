@@ -24,6 +24,7 @@ import {
   formatPdfPhp,
   formatPhp,
   generateNextReferenceNo,
+  getArBillingDetails,
   getCurrentMonthPeriod,
   getManilaToday,
   getManilaYear,
@@ -63,6 +64,10 @@ function buildInitialMeta(extraFields) {
 function exportOperationalCsv(config, records) {
   const fieldsToExport = config.exportFields || config.extraFields;
   const extraHeaders = fieldsToExport.map((f) => f.label.replace(' (PHP)', ''));
+  const isAr = config.slug === 'accounts-receivable';
+  const arContactHeaders = isAr
+    ? ['Attention', 'Mobile', 'Email', 'Payment Terms', 'Payment Ref', 'Order / Quote Ref']
+    : [];
   const hasSettlement = Boolean(config.computeExportSummary);
   const headers = [
     'ID',
@@ -72,6 +77,7 @@ function exportOperationalCsv(config, records) {
     'Division',
     config.amountLabel,
     ...extraHeaders,
+    ...arContactHeaders,
     ...(hasSettlement ? ['Balance Due (PHP)', 'Standing'] : []),
     'Status',
     'Date',
@@ -90,6 +96,20 @@ function exportOperationalCsv(config, records) {
         : String(val);
     });
 
+    const arContactMap = isAr
+      ? Object.fromEntries(getArBillingDetails(rec).map((d) => [d.key, d.value]))
+      : null;
+    const arContactCells = isAr
+      ? [
+          arContactMap.attnPerson || '',
+          arContactMap.clientMobile || '',
+          arContactMap.clientEmail || '',
+          arContactMap.paymentTerms || '',
+          arContactMap.paymentReference || '',
+          arContactMap.sourceRef || '',
+        ]
+      : [];
+
     const summary = hasSettlement ? config.computeExportSummary(rec) : null;
 
     return [
@@ -100,6 +120,7 @@ function exportOperationalCsv(config, records) {
       rec.division || config.title,
       Number(rec.amount || 0).toFixed(2),
       ...metaCells,
+      ...arContactCells,
       ...(summary
         ? [Number(summary.balanceDue || 0).toFixed(2), summary.overdueLabel]
         : []),
@@ -1530,6 +1551,12 @@ export function OperationalAccountingPage({ divisionTitle }) {
         })
         .filter(Boolean);
 
+      if (divisionTitle === 'Accounts Receivable (AR)') {
+        getArBillingDetails(rec).forEach((d) => {
+          details.push(`${d.label}: ${d.value}`);
+        });
+      }
+
       if (config.computeExportSummary) {
         const summary = config.computeExportSummary(rec);
         details.push(`Balance Due: ${formatPdfPhp(summary.balanceDue)}`);
@@ -2529,6 +2556,26 @@ export function OperationalAccountingPage({ divisionTitle }) {
                                 </div>
                               );
                             })}
+                            {divisionTitle === 'Accounts Receivable (AR)' &&
+                              getArBillingDetails(rec).map((d) => {
+                                const isWide =
+                                  Boolean(d.wide) ||
+                                  d.value.length > 26 ||
+                                  d.label.length + d.value.length > 36;
+                                return (
+                                  <div
+                                    key={d.key}
+                                    className={`op-detail-item${isWide ? ' op-detail-item--wide' : ''}`}
+                                  >
+                                    <span className="op-detail-label">
+                                      {d.label}:
+                                    </span>
+                                    <span className="op-detail-value">
+                                      {d.value}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                           </div>
                           {rowBadges.length > 0 && (
                             <div className="dept-inline-pills">
