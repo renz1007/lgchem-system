@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { apiRequest, isApiConfigured } from '@/services/api-client';
+import { recordActivityLog } from '@/services/activity-log-service';
 import {
   createDepartmentRecord,
   deleteDepartmentRecord,
@@ -869,6 +870,18 @@ export function createCustomerOrder({
   const all = readOrders();
   writeOrders([entry, ...all]);
 
+  recordActivityLog({
+    department: 'customer',
+    entityType: 'order',
+    entityRef: entry.referenceNo,
+    orderRef: entry.referenceNo,
+    action: 'CREATED',
+    summary: `Placed order ${entry.referenceNo} (₱${Number(entry.total || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}, ${paymentMethod})`,
+    newValue: entry.status,
+    actorName: entry.customerName,
+    actorRole: 'customer',
+  });
+
   const itemsSummary = entry.items
     .map((i) => `${i.qty}× ${i.name}`)
     .join(', ');
@@ -1220,6 +1233,18 @@ export async function createStandaloneRefillTicket({
   const all = readOrders();
   writeOrders([entry, ...all]);
 
+  recordActivityLog({
+    department: 'customer',
+    entityType: 'order',
+    entityRef: entry.referenceNo,
+    orderRef: entry.referenceNo,
+    action: 'CREATED',
+    summary: `Placed order ${entry.referenceNo} (₱${Number(entry.total || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}, ${paymentMethod})`,
+    newValue: entry.status,
+    actorName: entry.customerName,
+    actorRole: 'customer',
+  });
+
   const slaDate = new Date();
   slaDate.setDate(slaDate.getDate() + 3);
   const slaDueDate = slaDate.toISOString().slice(0, 10);
@@ -1370,6 +1395,19 @@ export async function submitOrderPaymentReference({
       : item
   );
   writeOrders(next);
+
+  recordActivityLog({
+    department: 'customer',
+    entityType: 'payment',
+    entityRef: invoiceRef,
+    orderRef: order.referenceNo,
+    action: 'PAYMENT_SUBMITTED',
+    summary: `Submitted payment ref ${cleanRef} (${paymentMethod}, ₱${numericAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })})`,
+    oldValue: order.paymentStatus || 'Unpaid',
+    newValue: 'Pending Verification',
+    actorName: order.customerName || 'LGChem Customer',
+    actorRole: 'customer',
+  });
 
   const noteLine = `Customer submitted payment ref ${cleanRef} (${paymentMethod}, ₱${numericAmount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} on ${cleanDate})${cleanNote ? ` — ${cleanNote}` : ''}.`;
 

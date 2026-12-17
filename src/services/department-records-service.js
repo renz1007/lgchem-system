@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { recordActivityLog } from '@/services/activity-log-service';
 import { apiRequest, isApiConfigured } from './api-client';
 
 export const DEPARTMENT_SCHEMAS = Object.freeze({
@@ -250,6 +251,23 @@ export async function createDepartmentRecord(portalKey, payload) {
 
   const all = readLocalRecords();
   writeLocalRecords([entry, ...all]);
+
+  const entityTypeMap = {
+    sales: 'quotation',
+    accounting: 'invoice',
+    'after-sales': 'ticket',
+    'credit-collection': 'collection',
+  };
+  recordActivityLog({
+    department: portalKey,
+    entityType: entityTypeMap[portalKey] || 'record',
+    entityRef: entry.referenceNo || entry.id,
+    orderRef: entry.metadata?.orderRef || entry.metadata?.sourceRef || null,
+    action: 'CREATED',
+    summary: `Created ${entry.title || entry.referenceNo} (${entry.status})`,
+    newValue: entry.status,
+  });
+
   return entry;
 }
 
@@ -268,9 +286,11 @@ export async function updateDepartmentRecord(portalKey, id, updates) {
   }
 
   const all = readLocalRecords();
+  let previousRecord = null;
   let updatedRecord = null;
   const next = all.map((item) => {
     if (item.id !== id) return item;
+    previousRecord = item;
     updatedRecord = {
       ...item,
       ...updates,
@@ -282,6 +302,48 @@ export async function updateDepartmentRecord(portalKey, id, updates) {
   });
 
   writeLocalRecords(next);
+
+  if (updatedRecord && previousRecord) {
+    const statusChanged =
+      updates.status !== undefined && updates.status !== previousRecord.status;
+    const nextStatus = String(updatedRecord.status || '');
+    const action = !statusChanged
+      ? 'UPDATED'
+      : nextStatus === 'Cancelled'
+        ? 'CANCELLED'
+        : nextStatus === 'Void'
+          ? 'VOIDED'
+          : nextStatus === 'Approved'
+            ? 'APPROVED'
+            : nextStatus === 'Emailed'
+              ? 'EMAILED'
+              : nextStatus === 'Reconciled' || nextStatus === 'Paid'
+                ? 'RECONCILED'
+                : 'STATUS_CHANGED';
+
+    const entityTypeMap = {
+      sales: 'quotation',
+      accounting: 'invoice',
+      'after-sales': 'ticket',
+      'credit-collection': 'collection',
+    };
+    recordActivityLog({
+      department: portalKey,
+      entityType: entityTypeMap[portalKey] || 'record',
+      entityRef: updatedRecord.referenceNo || updatedRecord.id,
+      orderRef:
+        updatedRecord.metadata?.orderRef ||
+        updatedRecord.metadata?.sourceRef ||
+        null,
+      action,
+      summary: statusChanged
+        ? `Marked ${updatedRecord.referenceNo || updatedRecord.title} as ${nextStatus}`
+        : `Updated ${updatedRecord.referenceNo || updatedRecord.title}`,
+      oldValue: statusChanged ? previousRecord.status : null,
+      newValue: statusChanged ? nextStatus : null,
+    });
+  }
+
   return updatedRecord;
 }
 
