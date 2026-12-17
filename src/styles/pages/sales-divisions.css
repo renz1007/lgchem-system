@@ -549,6 +549,27 @@ body.dark .sales-workspace-tabs {
   background: rgba(255, 255, 255, 0.04);
 }
 
+.sales-status-locked-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #86efac;
+  background: #ecfdf5;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+body.dark .sales-status-locked-pill {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
 @media (max-width: 640px) {
   .sales-toast-stack {
     left: 14px;

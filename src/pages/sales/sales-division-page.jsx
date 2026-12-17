@@ -1556,17 +1556,8 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                                 </span>
                               )}
                               {(() => {
-                                const rowBadges = [
-                                  ...(config.computeRowBadges?.(rec) || []),
-                                  ...(isFulfilled
-                                    ? [
-                                        {
-                                          label: linkedOrder.status,
-                                          tone: 'success',
-                                        },
-                                      ]
-                                    : []),
-                                ];
+                                const rowBadges =
+                                  config.computeRowBadges?.(rec) || [];
                                 if (rowBadges.length === 0) return null;
 
   return (
@@ -1590,43 +1581,48 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                           </td>
                           <td className="sales-nowrap">{rec.recordDate}</td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            {(() => {
-                              const rowStatuses =
-                                rec.status === 'Cancelled' || isFulfilled
-                                  ? [rec.status]
-                                  : rec.status === 'Approved'
-                                    ? ['Approved', 'Cancelled']
-                                    : rec.status === 'Emailed'
-                                      ? ['Emailed', 'Approved']
-                                      : ['Quoted', 'Emailed', 'Approved'];
-                              return (
-                                <select
-                                  className="dept-status-select"
-                                  data-tone={
-                                    config.statusTones[rec.status] || 'neutral'
-                                  }
-                                  aria-label={`Status for ${rec.title}`}
-                                  title={
-                                    isFulfilled
-                                      ? `Locked: order is already ${linkedOrder.status}`
-                                      : undefined
-                                  }
-                                  value={rec.status}
-                                  disabled={
-                                    rec.status === 'Cancelled' || isFulfilled
-                                  }
-                                  onChange={(e) =>
-                                    handleStatusSelectChange(rec, e.target.value)
-                                  }
-                                >
-                                  {rowStatuses.map((st) => (
-                                    <option key={st} value={st}>
-                                      {st}
-                                    </option>
-                                  ))}
-                                </select>
-                              );
-                            })()}
+                            {isFulfilled && rec.status !== 'Cancelled' ? (
+                              <span
+                                className="sales-status-locked-pill"
+                                title={`Fulfilled (${linkedOrder.status}) — locked from cancellation`}
+                              >
+                                {linkedOrder.status}
+                              </span>
+                            ) : (
+                              (() => {
+                                const rowStatuses =
+                                  rec.status === 'Cancelled'
+                                    ? ['Cancelled']
+                                    : rec.status === 'Approved'
+                                      ? ['Approved', 'Cancelled']
+                                      : rec.status === 'Emailed'
+                                        ? ['Emailed', 'Approved']
+                                        : ['Quoted', 'Emailed', 'Approved'];
+                                return (
+                                  <select
+                                    className="dept-status-select"
+                                    data-tone={
+                                      config.statusTones[rec.status] || 'neutral'
+                                    }
+                                    aria-label={`Status for ${rec.title}`}
+                                    value={rec.status}
+                                    disabled={rec.status === 'Cancelled'}
+                                    onChange={(e) =>
+                                      handleStatusSelectChange(
+                                        rec,
+                                        e.target.value
+                                      )
+                                    }
+                                  >
+                                    {rowStatuses.map((st) => (
+                                      <option key={st} value={st}>
+                                        {st}
+                                      </option>
+                                    ))}
+                                  </select>
+                                );
+                              })()
+                            )}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <div style={{ display: 'flex', gap: 6 }}>
