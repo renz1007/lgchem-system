@@ -62,8 +62,19 @@ const STATUS_DEFAULTS = {
   Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
-function isOrderFulfilled(order) {
-  return ['Delivered', 'Completed'].includes(order?.status);
+function getFulfilledLabel(order, rec) {
+  const candidates = [
+    order?.status,
+    rec?.metadata?.fulfillmentStatus,
+    rec?.metadata?.deliveryStatus,
+  ];
+  return (
+    candidates.find((st) => ['Delivered', 'Completed'].includes(st)) || null
+  );
+}
+
+function isOrderFulfilled(order, rec) {
+  return Boolean(getFulfilledLabel(order, rec));
 }
 
 function readCustomerOrdersList() {
@@ -800,10 +811,11 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
     if (record.status === 'Cancelled') return;
     if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
     const linkedOrder = getLinkedCustomerOrder(record);
-    if (nextStatus === 'Cancelled' && isOrderFulfilled(linkedOrder)) {
+    const fulfilledLabel = getFulfilledLabel(linkedOrder, record);
+    if (nextStatus === 'Cancelled' && fulfilledLabel) {
       setSyncNotice({
         tone: 'danger',
-        message: `Cannot cancel ${record.referenceNo || record.title} — already ${linkedOrder.status}. Handle post-delivery issues via After-Sales Returns.`,
+        message: `Cannot cancel ${record.referenceNo || record.title} — already ${fulfilledLabel}. Handle post-delivery issues via After-Sales Returns.`,
       });
       return;
     }
@@ -1482,7 +1494,9 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="dept-empty">
-                      No matching {config.entityLabel.toLowerCase()}s found.
+                      {workspaceTab === 'store'
+                        ? 'No matching online orders found.'
+                        : `No matching ${config.entityLabel.toLowerCase()}s found.`}
                     </td>
                   </tr>
                 ) : (
@@ -1490,7 +1504,8 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                     const isExpanded = expandedRecordId === rec.id;
                     const isHighlighted = highlightedRecordId === rec.id;
                     const linkedOrder = getLinkedCustomerOrder(rec);
-                    const isFulfilled = isOrderFulfilled(linkedOrder);
+                    const fulfilledLabel = getFulfilledLabel(linkedOrder, rec);
+                    const isFulfilled = Boolean(fulfilledLabel);
                     const items = Array.isArray(rec.metadata?.lineItems)
                       ? rec.metadata.lineItems
                       : [];
@@ -1584,9 +1599,9 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                             {isFulfilled && rec.status !== 'Cancelled' ? (
                               <span
                                 className="sales-status-locked-pill"
-                                title={`Fulfilled (${linkedOrder.status}) — locked from cancellation`}
+                                title={`Fulfilled (${fulfilledLabel}) — locked from cancellation`}
                               >
-                                {linkedOrder.status}
+                                {fulfilledLabel}
                               </span>
                             ) : (
                               (() => {
