@@ -62,6 +62,27 @@ const STATUS_DEFAULTS = {
   Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
+function isOrderFulfilled(order) {
+  return ['Delivered', 'Completed'].includes(order?.status);
+}
+
+function readCustomerOrdersList() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ORDERS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function isStorefrontOrder(rec) {
+  return (
+    rec?.metadata?.channel === 'Online Storefront' ||
+    Boolean(rec?.metadata?.orderId)
+  );
+}
+
 function normalizeSalesStatus(rawStatus, metadata) {
   if (
     rawStatus === 'Cancelled' ||
@@ -119,13 +140,18 @@ function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
   return initial;
 }
 
-export function SalesDivisionPage({ divisionTitle }) {
+export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
   const isUnifiedView = divisionTitle === 'Quotations & Sales Orders';
   const config =
     SALES_DIVISIONS_CONFIG[divisionTitle] ||
     SALES_DIVISIONS_CONFIG['Quotations & Sales Orders'];
+  const workspaceTab = viewMode === 'store' ? 'store' : 'quotations';
+  const pageTitle = workspaceTab === 'store' ? 'Store Sales' : 'Quotations';
 
   const [records, setRecords] = useState([]);
+  const [customerOrders, setCustomerOrders] = useState(() =>
+    readCustomerOrdersList()
+  );
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -141,6 +167,16 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [servedVia, setServedVia] = useState('');
   const [approvalPaymentTerms, setApprovalPaymentTerms] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
+  const [highlightedRecordId, setHighlightedRecordId] = useState(null);
+  const highlightTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (!syncNotice) return undefined;
+    const timer = setTimeout(() => {
+      setSyncNotice(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [syncNotice]);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(config.categories[0]);
@@ -255,53 +291,132 @@ export function SalesDivisionPage({ divisionTitle }) {
     setDiscount('');
     setItemQty('1');
     setMeta(buildInitialMeta(config.extraFields, config.statuses[0]));
-  }, [divisionTitle, config]);
+  }, [divisionTitle, config, workspaceTab]);
 
   useEffect(() => {
     let active = true;
-    (isUnifiedView
-      ? listDepartmentRecords('sales')
-      : listDepartmentRecords('sales', divisionTitle)
-    )
-      .then(async (data) => {
-        if (!active) return;
-        const list = (Array.isArray(data) ? data : []).map((rec) => ({
-          ...rec,
-          status: normalizeSalesStatus(rec.status, rec.metadata),
-        }));
-        if (
-          list.length === 0 &&
-          !isApiConfigured() &&
-          config.seedRecords?.length &&
-          !seededDivisionsRef.current.has(divisionTitle)
-        ) {
-          seededDivisionsRef.current.add(divisionTitle);
-          const today = new Date().toISOString().slice(0, 10);
-          const created = [];
-          for (const seed of config.seedRecords) {
-            const entry = await createDepartmentRecord('sales', {
-              ...seed,
-              division: divisionTitle,
-              recordDate: seed.recordDate || today,
-            });
-            created.push(entry);
+
+    const refreshRecords = () => {
+      (isUnifiedView
+        ? listDepartmentRecords('sales')
+        : listDepartmentRecords('sales', divisionTitle)
+      )
+        .then(async (data) => {
+          if (!active) return;
+          const list = (Array.isArray(data) ? data : []).map((rec) => ({
+            ...rec,
+            status: normalizeSalesStatus(rec.status, rec.metadata),
+          }));
+          if (
+            list.length === 0 &&
+            !isApiConfigured() &&
+            config.seedRecords?.length &&
+            !seededDivisionsRef.current.has(divisionTitle)
+          ) {
+            seededDivisionsRef.current.add(divisionTitle);
+            const today = new Date().toISOString().slice(0, 10);
+            const created = [];
+            for (const seed of config.seedRecords) {
+              const entry = await createDepartmentRecord('sales', {
+                ...seed,
+                division: divisionTitle,
+                recordDate: seed.recordDate || today,
+              });
+              created.push(entry);
+            }
+            if (active) setRecords(created);
+            return;
           }
-          if (active) setRecords(created);
-          return;
-        }
-        setRecords(list);
-      })
-      .catch(() => {
-        if (active) setRecords([]);
-      });
-
-
-  return () => {
-      active = false;
+          setRecords(list);
+        })
+        .catch(() => {
+          if (active) setRecords([]);
+        });
     };
-  }, [divisionTitle, config]);
 
-  const kpis = useMemo(() => config.computeKpis(records), [config, records]);
+    const refreshOrders = () => {
+      setCustomerOrders(readCustomerOrdersList());
+    };
+
+    const handleStorage = (event) => {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshRecords();
+      }
+      if (event.key === STORAGE_KEYS.CUSTOMER_ORDERS) {
+        refreshOrders();
+      }
+    };
+
+    const handleFocus = () => {
+      refreshRecords();
+      refreshOrders();
+    };
+
+    refreshRecords();
+    refreshOrders();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [divisionTitle, config, isUnifiedView]);
+
+  const customerOrdersMap = useMemo(() => {
+    const map = new Map();
+    for (const order of customerOrders) {
+      if (order?.referenceNo) map.set(order.referenceNo, order);
+      if (order?.id) map.set(order.id, order);
+    }
+    return map;
+  }, [customerOrders]);
+
+  function getLinkedCustomerOrder(rec) {
+    if (!rec) return null;
+    return (
+      (rec.referenceNo && customerOrdersMap.get(rec.referenceNo)) ||
+      (rec.metadata?.orderId && customerOrdersMap.get(rec.metadata.orderId)) ||
+      null
+    );
+  }
+
+  const quotationRecords = useMemo(
+    () => records.filter((r) => !isStorefrontOrder(r)),
+    [records]
+  );
+
+  const storeRecords = useMemo(
+    () => records.filter((r) => isStorefrontOrder(r)),
+    [records]
+  );
+
+  const activeWorkspaceRecords =
+    workspaceTab === 'store' ? storeRecords : quotationRecords;
+
+  const kpis = useMemo(() => {
+    if (workspaceTab === 'store') {
+      const approvedStore = storeRecords.filter((r) => r.status === 'Approved');
+      const approvedStoreValue = approvedStore.reduce(
+        (sum, r) => sum + Number(r.amount || 0),
+        0
+      );
+      return [
+        {
+          label: 'Store Approved Revenue',
+          value: formatAmount(approvedStoreValue),
+          tone: 'success',
+        },
+        {
+          label: 'Storefront Orders',
+          value: `${approvedStore.length} active`,
+          tone: 'info',
+        },
+      ];
+    }
+    return config.computeKpis(quotationRecords);
+  }, [config, quotationRecords, storeRecords, workspaceTab]);
 
   const editingRecord = useMemo(
     () => (editingId ? records.find((r) => r.id === editingId) : null),
@@ -315,19 +430,25 @@ export function SalesDivisionPage({ divisionTitle }) {
         ['Quoted', 'Approved'].includes(editingRecord.status))
   );
 
+  const visibleStatuses = useMemo(
+    () =>
+      workspaceTab === 'store' ? ['Approved', 'Cancelled'] : config.statuses,
+    [workspaceTab, config.statuses]
+  );
+
   const statusCounts = useMemo(() => {
     const counts = {
-      all: records.length,
+      all: activeWorkspaceRecords.length,
       Quoted: 0,
       Emailed: 0,
       Approved: 0,
       Cancelled: 0,
     };
-    for (const rec of records) {
+    for (const rec of activeWorkspaceRecords) {
       if (counts[rec.status] !== undefined) counts[rec.status] += 1;
     }
     return counts;
-  }, [records]);
+  }, [activeWorkspaceRecords]);
 
   const itemsSubtotal = useMemo(
     () => lineItems.reduce((sum, row) => sum + Number(row.lineTotal || 0), 0),
@@ -336,7 +457,7 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return records.filter((rec) => {
+    return activeWorkspaceRecords.filter((rec) => {
       const metaValues = rec.metadata
         ? Object.values(rec.metadata).join(' ').toLowerCase()
         : '';
@@ -354,7 +475,7 @@ export function SalesDivisionPage({ divisionTitle }) {
       const matchesDateTo = !dateTo || (recDate && recDate <= dateTo);
       return matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo;
     });
-  }, [records, search, statusFilter, dateFrom, dateTo]);
+  }, [activeWorkspaceRecords, search, statusFilter, dateFrom, dateTo]);
 
   function resetForm() {
     setEditingId(null);
@@ -485,6 +606,24 @@ export function SalesDivisionPage({ divisionTitle }) {
     setMeta(nextMeta);
   }
 
+  function focusUpdatedTabAndRow(targetStatus, recordId) {
+    if (targetStatus && statusFilter !== 'all') {
+      setStatusFilter(targetStatus);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    if (recordId) {
+      setHighlightedRecordId(recordId);
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedRecordId(null);
+      }, 2600);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     const accountText = String(meta.accountName || '').trim();
@@ -564,6 +703,11 @@ export function SalesDivisionPage({ divisionTitle }) {
       } else {
         const created = await createDepartmentRecord('sales', payload);
         setRecords((prev) => [created, ...prev]);
+        focusUpdatedTabAndRow('Quoted', created?.id);
+        setSyncNotice({
+          tone: 'success',
+          message: `Added ${created?.referenceNo || created?.title || 'quotation'} under Quoted.`,
+        });
         if (normalizeSalesStatus(created.status, created.metadata) === 'Approved') {
           const handoff = await handoffApprovedSalesDeal({
             ...created,
@@ -624,15 +768,18 @@ export function SalesDivisionPage({ divisionTitle }) {
         prev.map((item) => (item.id === id ? normalizedRecord : item))
       );
       if (normalizedRecord.status === 'Emailed') {
+        focusUpdatedTabAndRow('Emailed', normalizedRecord.id);
         setSyncNotice({
           tone: 'info',
           message: `${normalizedRecord.referenceNo || normalizedRecord.title} marked as Emailed via ${normalizedRecord.metadata?.servedVia || 'Email'}.`,
         });
       } else if (normalizedRecord.status === 'Approved') {
+        focusUpdatedTabAndRow('Approved', normalizedRecord.id);
         const handoff = await handoffApprovedSalesDeal(normalizedRecord);
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
       } else if (normalizedRecord.status === 'Cancelled') {
+        focusUpdatedTabAndRow('Cancelled', normalizedRecord.id);
         const cancelResult = await cancelApprovedSalesDeal(
           normalizedRecord,
           detail
@@ -652,6 +799,14 @@ export function SalesDivisionPage({ divisionTitle }) {
     if (nextStatus === record.status) return;
     if (record.status === 'Cancelled') return;
     if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
+    const linkedOrder = getLinkedCustomerOrder(record);
+    if (nextStatus === 'Cancelled' && isOrderFulfilled(linkedOrder)) {
+      setSyncNotice({
+        tone: 'danger',
+        message: `Cannot cancel ${record.referenceNo || record.title} — already ${linkedOrder.status}. Handle post-delivery issues via After-Sales Returns.`,
+      });
+      return;
+    }
     if (
       nextStatus === 'Emailed' ||
       nextStatus === 'Approved' ||
@@ -1158,10 +1313,10 @@ export function SalesDivisionPage({ divisionTitle }) {
       showAnnouncements={false}
     >
       <div className="dept-module sales-division-scope">
-        <section className="dept-card" aria-label={`${config.title} Overview`}>
+        <section className="dept-card" aria-label={`${pageTitle} Overview`}>
           <div className="dept-header">
             <h3>
-              <TrendingUp size={18} aria-hidden="true" /> {config.title}
+              <TrendingUp size={18} aria-hidden="true" /> {pageTitle}
             </h3>
             <div
               style={{
@@ -1171,28 +1326,30 @@ export function SalesDivisionPage({ divisionTitle }) {
                 flexWrap: 'wrap',
               }}
             >
-              <button
-                type="button"
-                className="dept-btn dept-btn-primary"
-                onClick={() => {
-                  if (isFormOpen && !editingId) {
-                    resetForm();
-                  } else {
-                    setEditingId(null);
-                    setIsFormOpen(true);
-                  }
-                }}
-              >
-                {isFormOpen && !editingId ? (
-                  <>
-                    <X size={14} aria-hidden="true" /> Close Form
-                  </>
-                ) : (
-                  <>
-                    <Plus size={14} aria-hidden="true" /> New {config.entityLabel}
-                  </>
-                )}
-              </button>
+              {workspaceTab === 'quotations' && (
+                <button
+                  type="button"
+                  className="dept-btn dept-btn-primary"
+                  onClick={() => {
+                    if (isFormOpen && !editingId) {
+                      resetForm();
+                    } else {
+                      setEditingId(null);
+                      setIsFormOpen(true);
+                    }
+                  }}
+                >
+                  {isFormOpen && !editingId ? (
+                    <>
+                      <X size={14} aria-hidden="true" /> Close Form
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={14} aria-hidden="true" /> New {config.entityLabel}
+                    </>
+                  )}
+                </button>
+              )}
               <span
                 className="dept-mode-badge"
                 data-connected={isApiConfigured() ? 'true' : 'false'}
@@ -1205,25 +1362,6 @@ export function SalesDivisionPage({ divisionTitle }) {
             </div>
           </div>
 
-          {syncNotice && (
-            <div
-              className="dept-sync-notice"
-              data-tone={syncNotice.tone}
-              role="status"
-              aria-live="polite"
-            >
-              <span>{syncNotice.message}</span>
-              <button
-                type="button"
-                className="dept-sync-dismiss"
-                onClick={() => setSyncNotice(null)}
-                aria-label="Dismiss sync notice"
-              >
-                <X size={13} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
           <p
             style={{
               fontSize: 13,
@@ -1231,7 +1369,9 @@ export function SalesDivisionPage({ divisionTitle }) {
               margin: '0 0 14px',
             }}
           >
-            {config.subtitle}
+            {workspaceTab === 'store'
+              ? 'Live online orders synced from Storefront and Customer Portal.'
+              : config.subtitle}
           </p>
 
           <div className="dept-kpi-grid">
@@ -1247,14 +1387,14 @@ export function SalesDivisionPage({ divisionTitle }) {
             ))}
           </div>
 
-          {isFormOpen && !editingId && (
+          {workspaceTab === 'quotations' && isFormOpen && !editingId && (
             <form className="sales-form-drawer" onSubmit={handleSubmit}>
               {renderSalesFormContent({ isModal: false })}
             </form>
           )}
 
           <div className="sales-status-tabs" role="tablist" aria-label="Filter deals by status">
-            {['all', ...config.statuses].map((tabKey) => {
+            {['all', ...visibleStatuses].map((tabKey) => {
               const label = tabKey === 'all' ? 'All' : tabKey;
               const count = statusCounts[tabKey] ?? 0;
 
@@ -1348,6 +1488,9 @@ export function SalesDivisionPage({ divisionTitle }) {
                 ) : (
                   filtered.map((rec) => {
                     const isExpanded = expandedRecordId === rec.id;
+                    const isHighlighted = highlightedRecordId === rec.id;
+                    const linkedOrder = getLinkedCustomerOrder(rec);
+                    const isFulfilled = isOrderFulfilled(linkedOrder);
                     const items = Array.isArray(rec.metadata?.lineItems)
                       ? rec.metadata.lineItems
                       : [];
@@ -1355,7 +1498,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   return (
                       <Fragment key={rec.id}>
                         <tr
-                          className={`sales-row-clickable${isExpanded ? ' is-expanded' : ''}`}
+                          className={`sales-row-clickable${isExpanded ? ' is-expanded' : ''}${isHighlighted ? ' is-highlighted' : ''}`}
                           onClick={() =>
                             setExpandedRecordId((prev) =>
                               prev === rec.id ? null : rec.id
@@ -1438,36 +1581,48 @@ export function SalesDivisionPage({ divisionTitle }) {
                           </td>
                           <td className="sales-nowrap">{rec.recordDate}</td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            {(() => {
-                              const rowStatuses =
-                                rec.status === 'Cancelled'
-                                  ? ['Cancelled']
-                                  : rec.status === 'Approved'
-                                    ? ['Approved', 'Cancelled']
-                                    : rec.status === 'Emailed'
-                                      ? ['Emailed', 'Approved']
-                                      : ['Quoted', 'Emailed', 'Approved'];
-                              return (
-                                <select
-                                  className="dept-status-select"
-                                  data-tone={
-                                    config.statusTones[rec.status] || 'neutral'
-                                  }
-                                  aria-label={`Status for ${rec.title}`}
-                                  value={rec.status}
-                                  disabled={rec.status === 'Cancelled'}
-                                  onChange={(e) =>
-                                    handleStatusSelectChange(rec, e.target.value)
-                                  }
-                                >
-                                  {rowStatuses.map((st) => (
-                                    <option key={st} value={st}>
-                                      {st}
-                                    </option>
-                                  ))}
-                                </select>
-                              );
-                            })()}
+                            {isFulfilled && rec.status !== 'Cancelled' ? (
+                              <span
+                                className="sales-status-locked-pill"
+                                title={`Fulfilled (${linkedOrder.status}) — locked from cancellation`}
+                              >
+                                {linkedOrder.status}
+                              </span>
+                            ) : (
+                              (() => {
+                                const rowStatuses =
+                                  rec.status === 'Cancelled'
+                                    ? ['Cancelled']
+                                    : rec.status === 'Approved'
+                                      ? ['Approved', 'Cancelled']
+                                      : rec.status === 'Emailed'
+                                        ? ['Emailed', 'Approved']
+                                        : ['Quoted', 'Emailed', 'Approved'];
+                                return (
+                                  <select
+                                    className="dept-status-select"
+                                    data-tone={
+                                      config.statusTones[rec.status] || 'neutral'
+                                    }
+                                    aria-label={`Status for ${rec.title}`}
+                                    value={rec.status}
+                                    disabled={rec.status === 'Cancelled'}
+                                    onChange={(e) =>
+                                      handleStatusSelectChange(
+                                        rec,
+                                        e.target.value
+                                      )
+                                    }
+                                  >
+                                    {rowStatuses.map((st) => (
+                                      <option key={st} value={st}>
+                                        {st}
+                                      </option>
+                                    ))}
+                                  </select>
+                                );
+                              })()
+                            )}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <div style={{ display: 'flex', gap: 6 }}>
@@ -1803,6 +1958,28 @@ export function SalesDivisionPage({ divisionTitle }) {
       >
         {renderSalesFormContent({ isModal: true })}
       </DepartmentEditModal>
+
+      {syncNotice &&
+        createPortal(
+          <div className="sales-toast-stack" aria-live="polite">
+            <div
+              className="sales-toast"
+              data-tone={syncNotice.tone || 'info'}
+              role="status"
+            >
+              <span className="sales-toast-message">{syncNotice.message}</span>
+              <button
+                type="button"
+                className="sales-toast-close"
+                onClick={() => setSyncNotice(null)}
+                aria-label="Dismiss notification"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </DashboardView>
   );
 }

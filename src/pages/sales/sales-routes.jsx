@@ -47,7 +47,14 @@ export function renderSalesRoutes() {
           <Route
             key={item.path}
             path={item.path.slice(prefix.length)}
-            element={<SalesDivisionPage divisionTitle={item.label} />}
+            element={
+              <SalesDivisionPage
+                divisionTitle="Quotations & Sales Orders"
+                viewMode={
+                  item.path.endsWith('/store-sales') ? 'store' : 'quotations'
+                }
+              />
+            }
           />
         ))
       )}
