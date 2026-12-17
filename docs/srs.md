@@ -1,11 +1,17 @@
-# Software Requirements Specification (SRS)
+# SOFTWARE REQUIREMENTS SPECIFICATION
 
-**Project:** LGChem Trading & Manufacturing — Management System
-**Authors:** Bryan T. Cuellar, John Wayne S. Landong, Terrence John B. Manlapaz, Raymark L. Oronan
-**Affiliation:** LGChem Trading & Manufacturing
-**Address:** Alabang Corporate Center, Muntinlupa City
-**Date:** December 2026
-**Document Version:** 1.0 (Aligned to `dev` @ `f5a3cac`)
+## LGChem Trading & Manufacturing — Management System
+
+| Field | Details |
+| :--- | :--- |
+| **Authors:** | Bryan T. Cuellar |
+| | John Wayne S. Landong |
+| | Terrence John B. Manlapaz |
+| | Raymark L. Oronan |
+| **Affiliation:** | LGChem Trading & Manufacturing |
+| **Address:** | Alabang Corporate Center, Muntinlupa City |
+| **Date:** | December 2026 |
+| **Document Version:** | 1.0 (Aligned to `dev` @ `f5a3cac`) |
 
 ---
 
