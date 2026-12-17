@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
+  ActivityHistoryView,
   AttendanceView,
   CalendarView,
   DocumentsView,
@@ -52,6 +53,16 @@ export function renderAdminRoutes() {
         element={<CalendarView portalName="Administration" />}
       />
       <Route path="login-history" element={<LoginHistoryPage />} />
+      <Route
+        path="activity-history"
+        element={
+          <ActivityHistoryView
+            portalName="Administration"
+            department="all"
+            allowDepartmentFilter
+          />
+        }
+      />
       <Route path="profile" element={<ProfileView roleLabel="Administrator" />} />
     </Route>
   );
