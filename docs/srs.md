@@ -1,0 +1,348 @@
+# Software Requirements Specification (SRS)
+
+**Project:** LGChem Trading & Manufacturing — Management System
+**Authors:** Bryan T. Cuellar, John Wayne S. Landong, Terrence John B. Manlapaz, Raymark L. Oronan
+**Affiliation:** LGChem Trading & Manufacturing
+**Address:** Alabang Corporate Center, Muntinlupa City
+**Date:** December 2026
+**Document Version:** 1.0 (Aligned to `dev` @ `f5a3cac`)
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This Software Requirements Specification (SRS) defines the confirmed functional, interface, performance, design, and non-functional requirements for the **LGChem Trading & Manufacturing — Management System** prior to Sprint 3 backend completion and stakeholder sign-off.
+
+It serves as a shared contract and reference for:
+
+- **Developers** building the React + Vite frontend and PHP/Laravel + MySQL backend.
+- **QA/Testers** deriving test plans and acceptance criteria.
+- **Project Managers & Stakeholders** tracking scope, schedule, and release readiness.
+- **Maintenance & Support Staff** understanding expected system behavior.
+
+### 1.2 Scope
+
+#### In Scope
+
+- Public Company Website (`/`) and Fire Safety Storefront (`/store`)
+- Customer Self-Service Portal (`/customer`) and separated Customer Auth (`/customer/login`, `/customer/register`)
+- Five Internal Department Portals: Admin (`/admin`), Accounting (`/accounting`), Sales (`/sales`), After-Sales (`/after-sales`), and Credit & Collection (`/credit-collection`)
+- Shared Workspace Tools (Announcements, Attendance, Documents, Calendar, Profile)
+- PHP 8.2+ / Laravel REST API & MySQL 8.0 Backend (`backend/`, `database/schemas/`)
+
+#### Explicitly Out of Scope (Current Release)
+
+- Online payment gateway integration (e.g., PayMongo/Stripe) — manual payment reference verification only.
+- Online self-service quotation generation in the Customer Portal — quotations are strictly Sales-driven for offline, bulk, or negotiated inquiries (customers only view matched Sales quotes read-only).
+- Consolidated legacy divisions already retired in `dev`: 10 SaaS-style Sales sub-divisions (unified into `Quotations & Sales Orders`), 8 After-Sales divisions (consolidated into 4), and Storefront Flash Deals & Promotions.
+
+#### Value Provided
+
+Replaces fragmented manual spreadsheets, Word/Viber quotation tracking, and verbal endorsements with a unified, role-based web platform that automates cross-department handoffs from customer checkout or Sales quotation approval through invoicing, credit collection, and after-sales servicing.
+
+### 1.3 Overview
+
+The LGChem Management System is a unified web application consisting of a **React 19 + Vite 6 Single-Page Application (SPA)** connected to a **PHP 8.2+ / Laravel REST API** and **MySQL 8.0** database. It connects external customers (browsing, ordering, submitting payment references, and tracking warranties/service requests) with internal departments (Sales, Accounting, After-Sales, Credit & Collection, and Admin) under a single 6-role RBAC model.
+
+---
+
+## 2. General Description
+
+### 2.1 Product Functions & Benefits
+
+- **Public & Storefront (`/`, `/store`):** Showcases 2026 company info, hotlines, and active fire-safety products/services with search, category filters, wishlist, and guided checkout (`COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`).
+- **Customer Self-Service (`/customer`):** Enables customers to track active/past orders, warranties, and After-Sales progress; place Quick Orders/Refills; submit payment references; request service or cancellations; view read-only matched Sales quotations (`My Quotations`); and export CSV/PDF receipts.
+- **Internal Department Portals:** Provides tailored division workspaces with KPIs, aging/SLA/revision tracking, automated cross-portal handoffs, live cross-tab auto-refresh (`storage` + `focus`), and CSV/PDF reporting.
+- **Shared Workspace & Admin:** Centralizes user accounts & RBAC, product catalog, employee ID register, announcements, login/logout audit history, attendance, calendar, documents, and profile management.
+
+### 2.2 User Community, Characteristics & Access Matrix
+
+Users range from first-time public visitors and returning retail/corporate buyers to specialized internal staff (Sales, Accounting, After-Sales, Credit & Collection) and System Administrators.
+
+| Role | Portal Access | Core Responsibilities | Restrictions |
+| :--- | :--- | :--- | :--- |
+| **Visitor (Unauthenticated)** | `/`, `/store` (browse), `/login`, `/customer/login`, `/customer/register` | View company info & product catalog | Cannot checkout or access portals |
+| **Customer (`customer`)** | `/store` (checkout), `/customer` | Place orders/refills, submit payment refs, request service/cancellations, view matched Sales quotes, download receipts | Own records only; cannot change internal statuses or mark invoices Paid |
+| **Sales (`sales`)** | `/sales/*` | Manage unified `Quotations & Sales Orders` (`Quoted` to `Emailed` to `Approved` to `Cancelled`), PO payment terms, official/stamped Quote PDFs, physical order delivery | Sales portal only |
+| **Accounting (`accounting`)** | `/accounting/*` | Manage 5 Operational Divisions (AR, AP, GL, Payroll, FP&A) and 5 Specialized Functions; verify payments; reconcile/void AR invoices | Accounting portal only; `Void` requires mandatory reason |
+| **After-Sales (`aftersales`)** | `/after-sales/*` | Manage 4 consolidated divisions (`Help Desk & Inquiries`, `Refilling, Repairs & Maintenance`, `Installation & Training`, `Warranties, Returns & Replacements`), SLAs, completions | After-Sales portal only |
+| **Credit & Collection (`credit`)** | `/credit-collection/*` | Manage 5 Business Credit views and 4 Collection Stages (`Pre-Due`, `Soft`, `Hard`, `Third-Party/Legal`), payment plans, DPD aging, payment write-backs | Credit & Collection portal only; `Void` entries are read-only |
+| **Administrator (`admin`)** | All 5 internal portals | User accounts/RBAC, product catalog, ID register, announcements, audit logs, delivery/status overrides | Full internal access |
+
+---
+
+## 3. Functional Requirements
+
+**Priority Legend:** `Must-Have` (Required for Launch) | `Should-Have` (Important, Phase 1B) | `Defer` (Post-Release)
+
+### 3.1 Authentication & Access Control (`FR-AUTH`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-AUTH-01` | Users shall log in via separated Customer (`/customer/login`, `/customer/register`) and Internal Staff (`/login`) portals and route to their assigned destination. | All | Must-Have | Partially Wired (Sanctum `register`/`login`/`logout` live in backend; SPA wiring in Sprint 3) |
+| `FR-AUTH-02` | System shall enforce 6-role RBAC route and API protection (`auth:sanctum` + role middleware) across all internal portals and `/api/*` endpoints. | All | Must-Have | Partially Wired (Frontend `RequireRole` active; backend middleware pending Sprint 3) |
+| `FR-AUTH-03` | Internal staff and Admin roles shall complete Email OTP MFA (`POST /api/auth/verify-otp` via Laravel Mail) on login; Customer accounts bypass MFA. | Staff, Admin | Must-Have | Planned (Sprint 3) |
+| `FR-AUTH-04` | System shall log login/logout audit events (`login_logout_history`) viewable by Admin. | Admin | Must-Have | Partially Wired |
+
+### 3.2 Public Website & Storefront (`FR-STORE`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-STORE-01` | Visitors shall browse LGChem company profile (`/`) and active fire-safety products/services (`/store`) with search, category grid, and product details/qty popup. | Visitor, Customer | Must-Have | Partially Wired (`store-catalog.js` adapter ready for `/api/products`) |
+| `FR-STORE-02` | Customers shall manage a cart, save wishlist items, and complete guided checkout (Fulfillment + `COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`). | Customer | Must-Have | Partially Wired (B2B restriction for `Net 30` / `50/50 2-Gives` in Sprint 3) |
+| `FR-STORE-03` | System shall display a branded 404 recovery screen and cached offline contact fallback (Service Worker + offline banner) when routes fail or network drops. | All | Must-Have | UI Done |
+
+### 3.3 Customer Portal (`FR-CUST`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-CUST-01` | Customers shall track active/past orders, live After-Sales ticket progress, 1–5y warranties, and download CSV/PDF receipts and statements. | Customer | Must-Have | Partially Wired |
+| `FR-CUST-02` | Customers shall place Quick Orders/Refills, submit payment references on unpaid non-COD orders, and submit service/cancel requests (with stacked lower-left notices). | Customer | Must-Have | Partially Wired |
+| `FR-CUST-03` | Registered B2B customers matched by `customerEmail` / `customerKey` shall view their Sales quotations read-only under `My Quotations` and download Official Quotation PDFs. | Customer | Must-Have | Partially Wired |
+
+### 3.4 Sales Portal (`FR-SALES`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-SALES-01` | Sales staff shall manage unified `Quotations & Sales Orders` (`/sales/quotations`) using the 2026 Brand New & Refilling Pricelist + `/api/products`, sequential `Q-YYYY-###` IDs, upfront PHP discounts, price locking, and `rev.N` revisions. | Sales, Admin | Must-Have | Partially Wired |
+| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory PO Payment Terms modal) to `Cancelled` (mandatory reason, excluding from active revenue/KPIs), and mark physical product orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired |
+| `FR-SALES-03` | Sales shall export filtered CSVs, Landscape Summary PDFs, Official LGChem Quotation PDFs (with dynamic Brand New/Refilling headings & Warranty Matrix), blue `EMAILED` PDFs, and dual `EMAILED + SERVED` stamped PDFs. | Sales, Admin | Must-Have | UI Done |
+| `FR-SALES-04` | Approving or cancelling a quotation shall trigger `handoffApprovedSalesDeal` / `cancelApprovedSalesDeal` across Accounting AR, After-Sales, Credit & Collection, and Customer Portal. | Sales, Admin | Must-Have | Partially Wired (Client-side; atomic Laravel transaction in Sprint 3) |
+
+### 3.5 Accounting Portal (`FR-ACC`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-ACC-01` | Accounting shall manage all 5 Common Operational Divisions: Accounts Receivable (`INV-YYYY-XXXX` with auto-aging `Current`/`30d`/`60d`/`90d+`), Accounts Payable (`APV-YYYY-XXXX`), General Ledger (DR/CR + Trial Balance), Payroll (Gross/Deductions/Net), and FP&A (Forecast vs. Actual variance). | Accounting, Admin | Must-Have | Partially Wired (AR sync live; other 4 UIs mocked) |
+| `FR-ACC-02` | Accounting shall manage all 5 Specialized Accounting Functions (Cost, Financial, Internal Audit & Controls, Managerial, Tax Accounting) with auto-sync to the Accounting dashboard. | Accounting, Admin | Must-Have | UI Done (Mocked) |
+| `FR-ACC-03` | Accounting AR shall reconcile or void invoices (with mandatory `Void` reason) via `ar-reconciliation-sync.js`, syncing `Paid`/`Partial Paid`/`Void` to `/customer` and Credit & Collection, and accepting payment write-backs from Credit. | Accounting, Admin | Must-Have | Partially Wired |
+| `FR-ACC-04` | Accounting shall export bulk filtered CSVs (UTF-8 BOM), bulk Landscape PDFs, and single-row 1-page CSV/PDF vouchers. | Accounting, Admin | Must-Have | UI Done |
+
+### 3.6 After-Sales Portal (`FR-AS`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-AS-01` | After-Sales shall manage 4 consolidated divisions across 2 groups: `Help Desk & Inquiries`, `Refilling, Repairs & Maintenance`, `Installation & Training`, and `Warranties, Returns & Replacements` (with backward-compatible legacy route/division aliases). | After-Sales, Admin | Must-Have | Partially Wired |
+| `FR-AS-02` | After-Sales shall track SLA due dates, priority (`Low`/`Medium`/`High`/`Urgent`), technician assignment, ticket lifecycles (`Open` to `Scheduled` to `In Progress` to `Completed`/`Cancelled`/`Closed`), and auto-complete linked `/customer` refill/install orders to `Delivered` upon `Completed`. | After-Sales, Admin | Must-Have | Partially Wired |
+| `FR-AS-03` | After-Sales shall export division CSV and PDF reports. | After-Sales, Admin | Must-Have | UI Done |
+
+### 3.7 Credit & Collection Portal (`FR-CC`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-CC-01` | Credit & Collection shall manage 5 Business Credit views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Secured vs. Unsecured`, `Term Lengths`, `Trade & Commercial`) with credit limits, utilization %, and risk ratings. | Credit, Admin | Must-Have | UI Done (Mocked) |
+| `FR-CC-02` | Credit & Collection shall manage 4 Collection Stages (`Preventive & Pre-Due` DPD <= 0, `Soft & Early` 1–30 DPD, `Hard & Late` 31–90 DPD, `Third-Party & Legal` 90+ DPD) with 7 payment plans, auto-aging, manual stage lock/reset, and read-only `Void` status. | Credit, Admin | Must-Have | Partially Wired |
+| `FR-CC-03` | Credit & Collection shall run duplicate-safe two-way sync with Accounting AR (`SYNC-AR-*`), writing back `Partial Paid` / `Collected` payments to AR and reflecting AR `Void` / `Reconciled` updates, plus exporting CSV/PDF reports. | Credit, Admin | Must-Have | Partially Wired (Scheduled `credit:sync-aging` job in Sprint 3) |
+
+### 3.8 Admin & Shared Workspace (`FR-ADMIN`)
+
+| ID | Requirement | Role(s) | Priority | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `FR-ADMIN-01` | Admin shall manage user accounts, registration approvals (`Pending` to `Active` to `Deactivated`/`Suspended`), role assignments, and login/logout audit history (`/admin/access-accounts`, `/admin/login-history`). | Admin | Must-Have | Partially Wired |
+| `FR-ADMIN-02` | Admin shall manage the central Fire-Safety Product Catalog (`/admin/products`, `/api/products`), Employee ID Register (`/admin/id-register`), and company announcements. | Admin | Must-Have | Partially Wired |
+| `FR-ADMIN-03` | Internal staff across all 5 portals shall access Shared Workspace modules: Attendance (time-in/out), Documents (uploads up to 25 MB), Calendar, and Profile. | All Internal Staff | Must-Have | UI Done (Mocked; Laravel `Storage` & CRUD in Sprint 3) |
+
+### 3.9 Cross-Department Workflows & Status Lifecycles
+
+#### Entity Status Lifecycles & Ownership
+
+| Entity | Lifecycle States | Status Owner(s) |
+| :--- | :--- | :--- |
+| **Customer Order (`ORD-...`)** | `Order Placed` → `Processing` → `Delivered` / `Cancelled` | Customer (create/cancel pre-processing), Sales (deliver physical goods), After-Sales (auto-deliver on refill/install completion), Admin (override) |
+| **Refill Order (`RFL-...`)** | `Service Requested` → `In Progress` → `Completed` / `Cancelled` | Customer (create/cancel), After-Sales (progress/complete) |
+| **Quotation (`Q-YYYY-###`)** | `Quoted` → `Emailed` → `Approved` → `Cancelled` | Sales / Admin (`Quoted` to `Approved`/`Cancelled`; hard delete disabled) |
+| **Invoice / AR (`INV-...`)** | `Posted` / `Pending Review` → `Partial Paid` / `Overdue` → `Reconciled` (`Paid`) / `Void` | Customer (submit ref), Accounting / Admin (reconcile or void with reason) |
+| **Service Ticket (`HD`/`RPL`/`INS`/`AS`)** | `Open` → `Scheduled` → `In Progress` → `Completed` / `Cancelled` / `Closed` | After-Sales / Admin |
+| **Collection Account (`SYNC-AR-...`)** | `Pending` → `Follow-Up Sent` / `Overdue` / `Partial Paid` → `Collected` / `Void` | Credit & Collection / Admin (`Void` is read-only from AR/Sales) |
+
+#### Unified Online & Offline Transaction Flow
+
+Online checkouts (`/store`, `/customer`) and Offline Sales approvals (`/sales/quotations`) differ only at entry and converge into one unified downstream pipeline:
+
+```mermaid
+flowchart TD
+    CAT[("Single Product Catalog (/api/products + 2026 Pricelists)")]
+
+    subgraph Online["Track A: Online Self-Service"]
+        O1["Storefront (/store) or Quick Order (/customer)"]
+        O2["Checkout: Fixed Price + Payment Method (COD, Bank, GCash, Check, Net 30, 50/50)"]
+        O1 --> O2
+    end
+
+    subgraph Offline["Track B: Offline / B2B Sales (/sales/quotations)"]
+        F1["Walk-in, Phone, Viber, Email, or B2B Inquiry"]
+        F2["Draft Quote (Quoted): Q-YYYY-### + customerEmail"]
+        F3["Emailed (Viber/Email): Official or Blue EMAILED PDF"]
+        F4["Approved Modal: Select PO Payment Terms"]
+        F5["Approved: Dual EMAILED + SERVED Stamped PDF"]
+        F1 --> F2 --> F3 --> F4 --> F5
+    end
+
+    CAT -.->|"Live Prices"| O1
+    CAT -.->|"Live Prices"| F2
+
+    CONV["CONVERGENCE POINT: handoffApprovedSalesDeal / Atomic Laravel Handoff"]
+    O2 -->|"ORD / RFL"| CONV
+    F5 -->|"Q-YYYY-###"| CONV
+
+    subgraph Downstream["Unified Downstream Portals"]
+        SALES["Sales: Approved Order / Revenue"]
+        AR["Accounting AR: INV-YYYY-#### (+30d for Net 30 / 50-50)"]
+        AS["After-Sales: RPL / INS Ticket (3-day SLA)"]
+        CC["Credit & Collection: Pre-Due -> Soft -> Hard -> Legal"]
+        CUST["Customer Portal: Tracking, Billing, Receipts & My Quotations"]
+    end
+
+    CONV --> SALES
+    CONV --> AR
+    CONV -->|"If Refill / Install"| AS
+    CONV -->|"If Net 30 / 50-50"| CC
+    CONV -->|"Online or Matched Email"| CUST
+
+    CUST -->|"Submit Payment Ref"| AR
+    AR -->|"Daily Aging (DPD > 0)"| CC
+    CC -->|"Partial Paid / Collected Write-Back"| AR
+    AR -->|"Paid / Reconciled / Void Sync"| CUST
+    AR -->|"Auto-Close Collected / Void"| CC
+    AS -->|"Completed -> Delivered + 1-5y Warranty"| CUST
+```
+
+---
+
+## 4. Interface Requirements
+
+### 4.1 User Interfaces
+
+- **Frontend Stack:** React 19 + Vite 6 SPA using Vanilla CSS (`src/styles/`).
+- **Unified Shell:** All 5 internal portals render inside `<DashboardLayout />` (`<Topbar />`, `<Sidebar />`, `<Outlet />`, `<Footer />`), driven by `src/config/portal-config.js`.
+- **Cross-Tab Live Sync (Must-Have):** Portal and Customer views listen to `window` `storage` (`STORAGE_KEYS.DEPARTMENT_RECORDS`, `CUSTOMER_ORDERS`, `STORE_CART`, `ACTIVE_SESSION`) and `focus` events so open tabs auto-refresh without manual page reloads. *(Note: Sales, Accounting Dashboard/Specialized, and Business Credit views will complete this listener alongside Sprint 3 API wiring.)*
+- **Theming & Responsiveness:** Light/Dark mode (`body.dark` persisted in `lgchem_theme`), LGChem cherry red tokens (`#D20A2E`), and responsive desktop/mobile layouts (`<= 900px`) with zero horizontal overflow.
+
+### 4.2 Software & API Interfaces
+
+- **REST API (`docs/api-contract.md`):** JSON over HTTP/HTTPS (`GET`, `POST`, `PATCH`, `DELETE` under `/api/*`), configured via `VITE_API_BASE_URL` with CORS for the SPA origin.
+- **Authentication & MFA:** Laravel Sanctum Bearer token / session auth (`Authorization: Bearer <token>` / `X-Session-Id`) + Email OTP MFA via Laravel Mail (`/api/auth/register`, `/api/auth/login`, `/api/auth/verify-otp`, `/api/auth/logout`).
+- **File Storage & Exports:**
+  - Document uploads, announcement attachments, product images, and ID photos via `multipart/form-data` using Laravel `Storage` (max **25 MB** per upload).
+  - Client-side generation of Official/Stamped Quotation PDFs, Order Receipt PDFs, Division CSV/PDF reports, and barcodes via `jspdf`, `jspdf-autotable`, and `jsbarcode`.
+- **Transitional Client Storage:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`) preserve data during frontend phases and sync across same-origin tabs.
+
+### 4.3 Data & Database Interfaces
+
+- **Database:** MySQL 8.0+ (`lgchem_management`, `utf8mb4_unicode_ci`).
+- **Core Schemas (`database/schemas/01_*.sql` – `10_*.sql`):** `user_accounts`, `users`, `login_logout_history`, `announcements`, `attendance_records`, `calendar_records`, `documents`, `id_register`, `products`, `department_records` (with `metadata` JSON cast as `array` in Laravel), and `customer_orders`.
+
+---
+
+## 5. Performance Requirements
+
+### 5.1 Static Performance Requirements
+
+- **Concurrent Roles:** System shall support simultaneous authenticated sessions across all 6 user roles without cross-role data leakage.
+- **Upload Capacity:** File uploads via Laravel `Storage` shall support attachments up to **25 MB**.
+- **Build Integrity:** Production builds (`npm run build`) shall complete with **0 errors and 0 warnings**.
+- **Viewport Support:** UI shall render cleanly across desktop and mobile viewports (`<= 900px`) with zero horizontal overflow.
+
+### 5.2 Dynamic Performance Requirements
+
+- **Lazy Loading:** Portal routes shall be lazy-loaded via React Router to minimize initial bundle size.
+- **Responsiveness & Batching:** Cross-tab `storage`/`focus` refreshes and API pagination/filtering shall keep UI interactions responsive, targeting sub-second standard CRUD responses on local/production Laravel + MySQL deployments.
+
+---
+
+## 6. Design Constraints
+
+### 6.1 Standards
+
+- **Codebase Conventions:** Standard JavaScript (`.jsx`/`.js`) and Vanilla CSS only (no TypeScript, CSS frameworks, or extra UI libraries); strict `kebab-case` file/folder naming; `@/` path alias.
+- **API & Git Standards:** Endpoints must match `docs/api-contract.md`; commits follow Conventional Commits on feature branches merged into `dev` via Pull Request (never pushing directly to `dev` or `main`).
+
+### 6.2 Resource Limits
+
+- **Team & Cadence:** 4-person development team operating in 1-week sprints (8 hrs/day) with zero-overlap portal folder ownership.
+- **Payment Processing Constraint:** No third-party payment gateway integration in the current release; payments rely on manual reference verification and Accounting AR reconciliation.
+
+### 6.3 Operating Environment
+
+- **Frontend:** Modern evergreen desktop and mobile web browsers (with Service Worker support for offline contact fallback).
+- **Backend:** PHP 8.2+ / Laravel REST API with Laravel Sanctum, Laravel Mail, and Laravel Storage.
+- **Database:** MySQL 8.0+.
+
+### 6.4 Policies & Business Rules
+
+- **BR-01 (Online vs. Offline Ordering):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer`; formal quotations (`Q-YYYY-###`) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (`/sales/quotations`). Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
+- **BR-02 (Credit Terms & Eligibility):** `Company Terms (Net 30)` and `50/50 2-Gives` (max 30-day maturity) apply a 30-day due date and log to both Accounting AR and Credit & Collection. In Sprint 3, storefront checkout visibility for `Net 30` and `50/50 2-Gives` shall be restricted to credit-approved Corporate/B2B accounts (currently visible to all signed-in customers in `dev` for demo/testing).
+- **BR-03 (2026 LGChem Warranty Matrix):** Warranty duration follows the official 2026 LGChem policy starting on `Delivered` / `Completed` date: Dry Chemical & AFFF (`2 yrs` Brand New / `1 yr` Refill); HCFC-123, HFC-236fa & FM-200 (`5 yrs` Brand New / `2 yrs` Refill); CO2, PPE & Other Equipment (`1 yr`).
+- **BR-04 (Order Delivery Ownership):** Physical product orders are marked `Processing` to `Delivered` by **Sales**; refilling and installation orders are marked `Completed` (syncing to `Delivered` in `/customer`) by **After-Sales**; **Admin** holds override authority for both.
+- **BR-05 (Approval, Void & Audit Trail Authority):** Under the 6-role RBAC model, `sales` and `admin` may mark quotations `Approved` (with mandatory PO Payment Terms); `accounting` and `admin` may mark AR invoices `Reconciled` or `Void` (requiring a mandatory reason). Hard deletion of approved/financial records is prohibited to preserve audit trails.
+- **BR-06 (Single Source of Truth for Payments):** Accounting AR owns the authoritative `Paid / Reconciled` and `Void` invoice states. AR updates automatically sync to `/customer` and Credit & Collection, and payments logged in Credit & Collection write back to the linked AR invoice without creating duplicate records.
+- **BR-07 (Post-Approval Cancellation Cascade):** Cancelling an `Approved` quotation (with mandatory reason) automatically voids unpaid AR invoices (warning Accounting if already `Paid / Reconciled` for manual credit memo handling), cancels/closes open After-Sales tickets, marks linked Credit & Collection entries read-only `Void`, and cancels non-delivered Customer orders.
+- **BR-08 (Authentication & Email MFA Policy):** Customer auth (`/customer/login`, `/customer/register`) is separated from internal staff auth (`/login`). In Sprint 3, Email OTP MFA via Laravel Mail shall be required for all internal staff and Admin roles (`admin`, `accounting`, `sales`, `aftersales`, `credit`); `customer` accounts bypass MFA for frictionless checkout.
+- **Security Policy:** Demo login fixtures are strictly for local development; production credentials, API keys, and binary installers (`*.msi`, `*.exe`) must never be committed to Git.
+
+---
+
+## 7. Non-Functional Requirements
+
+- **Security:** Bcrypt/Argon2 password hashing, Laravel Sanctum token/session auth + Email OTP MFA for staff/Admin, server-side RBAC middleware, `FormRequest` input validation, and no hardcoded production credentials.
+- **Usability & Accessibility:** Consistent LGChem brand tokens (`#D20A2E`), semantic feedback colors (`success`, `warning`, `info`, `danger`), Light/Dark mode (`body.dark`), and responsive desktop/mobile (`<= 900px`) with zero horizontal overflow.
+- **Reliability:** Clean production builds (`npm run build`), branded 404 recovery screen, cached offline contact fallback, and atomic server-side transactions for cross-portal handoffs in Sprint 3.
+- **Portability & Maintainability:** Modular portal-owned directories (`src/pages/<portal>/`), schema-driven division pages, and standard REST/JSON + MySQL 8.0 architecture.
+
+---
+
+## 8. Preliminary Schedule and Budget
+
+### 8.1 Preliminary Schedule (4-Sprint Roadmap)
+
+| Sprint | Focus | Status |
+| :--- | :--- | :--- |
+| **Sprint 1** | Foundation, Auth, Admin & Specialized Accounting | Completed |
+| **Sprint 2** | Parallel Department Portal Build & Cross-Portal Sync (`PR #13`–`#22`) | Completed |
+| **Sprint 3** | PHP/Laravel Backend, MySQL 8.0, Sanctum + Email MFA, Atomic Handoffs & Live API Switchover | In Progress |
+| **Sprint 4** | End-to-End QA, 6-Role RBAC/Security Audit, Mobile/Dark-Mode Audit & Production Release (`dev` to `main`) | Planned |
+
+### 8.2 Preliminary Budget
+
+- **Development Team:** 4 internal project developers (Bryan T. Cuellar, John Wayne S. Landong, Terrence John B. Manlapaz, Raymark L. Oronan).
+- **Infrastructure & Deployment:** Local development/capstone environment; production hosting, domain (`lgchemt.com.ph`), SSL, and SMTP mail service costs are managed directly by LGChem Trading & Manufacturing.
+
+---
+
+## 9. Appendices
+
+### 9.1 Definitions, Acronyms & Abbreviations
+
+| Term | Definition |
+| :--- | :--- |
+| **SRS** | Software Requirements Specification |
+| **SPA** | Single-Page Application |
+| **RBAC** | Role-Based Access Control |
+| **MFA / OTP** | Multi-Factor Authentication / One-Time Password |
+| **AR / AP** | Accounts Receivable / Accounts Payable |
+| **GL / FP&A** | General Ledger / Financial Planning & Analysis |
+| **PO / COD** | Purchase Order / Cash on Delivery |
+| **DPD / SLA** | Days Past Due / Service Level Agreement |
+| **RMA** | Return Merchandise Authorization |
+
+### 9.2 Scope Trim & Deferral Log (Decisions)
+
+| Item / Division | Decision | Reason / Status |
+| :--- | :--- | :--- |
+| Sales 10 SaaS Sub-Divisions & CRM fields (`dealStage`, `winProbability`) | **Removed / Merged** | Consolidated into unified `Quotations & Sales Orders` (`PR #17`/`#18`) |
+| Sales `Import Sample Catalog Quotes` button | **Removed** | Dev-only helper removed in `7b979f5` to prevent inflated KPIs |
+| After-Sales 8 Divisions → 4 Divisions | **Consolidated** | Merged into 2 groups & 4 pages (`PR #22`) with legacy route/division aliases |
+| Storefront `Flash Deals & Promotions` | **Removed** | Simplified storefront to active LGChem products & services (`PR #13`) |
+| Customer `My Quotations` | **Restored (Read-Only)** | B2B customers matched via `customerEmail` view Sales quotes & download PDFs (`PR #19`) |
+| Credit & Collection Business Credit (5 → 2–3 views) | **Phase 1B / Under Review** | Kept as 5 in `dev` for v1.0; candidate to merge redundant views after Sprint 3 |
+| Accounting `FP&A` vs. Specialized `Financial/Managerial` | **Phase 1B / Under Review** | Kept in `dev` for v1.0; candidate to streamline if staff use one monthly report set |
+| Shared `Attendance` & `Calendar` in every portal | **Keep (v1.0) / Review** | Kept in all 5 internal portals as built in `dev` |
+
+### 9.3 References
+
+- `docs/scrum-plan.md` — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.
+- `docs/api-contract.md` — Backend REST API endpoints and `department_records.metadata` JSON contract.
+- `docs/color-palette.md` — LGChem brand and semantic color tokens.
+- `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `10_*.sql`).
