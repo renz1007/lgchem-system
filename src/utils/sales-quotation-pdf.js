@@ -58,17 +58,27 @@ function formatWarrantyYears(years) {
   return '1 (one) year';
 }
 
+function getLineItemLabel(item) {
+  return (
+    item?.name ||
+    item?.description ||
+    item?.productName ||
+    item?.title ||
+    'Item'
+  );
+}
+
 function deriveDynamicSpecs(rec, items) {
   const haystack = [
     rec.title,
     rec.category,
-    ...items.map((item) => item.name),
+    ...items.map((item) => getLineItemLabel(item)),
   ]
     .join(' ')
     .toLowerCase();
 
   const itemSignals = items.map((item) =>
-    `${item.id || ''} ${item.name || ''}`.toLowerCase()
+    `${item.id || ''} ${getLineItemLabel(item)}`.toLowerCase()
   );
   const hasBrandNew =
     itemSignals.some(
@@ -326,12 +336,18 @@ export async function exportOfficialQuotationPdf(
 
   const tableBody =
     items.length > 0
-      ? items.map((li) => [
-          `${li.qty} Unit`,
-          li.name,
-          formatCurrencyNumber(li.unitPrice),
-          formatCurrencyNumber(li.lineTotal),
-        ])
+      ? items.map((li) => {
+          const unitPrice = Number(li.unitPrice ?? li.price ?? 0);
+          const lineTotal = Number(
+            li.lineTotal ?? Number(li.qty || 1) * unitPrice
+          );
+          return [
+            `${li.qty} Unit`,
+            getLineItemLabel(li),
+            formatCurrencyNumber(unitPrice),
+            formatCurrencyNumber(lineTotal),
+          ];
+        })
       : [
           [
             '1 Unit',
