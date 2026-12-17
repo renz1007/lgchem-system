@@ -62,6 +62,20 @@ const STATUS_DEFAULTS = {
   Cancelled: { winProbability: '0', dealStage: 'Closed Lost' },
 };
 
+function isOrderFulfilled(order) {
+  return ['Delivered', 'Completed'].includes(order?.status);
+}
+
+function readCustomerOrdersList() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ORDERS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function isStorefrontOrder(rec) {
   return (
     rec?.metadata?.channel === 'Online Storefront' ||
@@ -135,6 +149,9 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
   const pageTitle = workspaceTab === 'store' ? 'Store Sales' : 'Quotations';
 
   const [records, setRecords] = useState([]);
+  const [customerOrders, setCustomerOrders] = useState(() =>
+    readCustomerOrdersList()
+  );
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -317,22 +334,53 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
         });
     };
 
+    const refreshOrders = () => {
+      setCustomerOrders(readCustomerOrdersList());
+    };
+
     const handleStorage = (event) => {
       if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
         refreshRecords();
       }
+      if (event.key === STORAGE_KEYS.CUSTOMER_ORDERS) {
+        refreshOrders();
+      }
+    };
+
+    const handleFocus = () => {
+      refreshRecords();
+      refreshOrders();
     };
 
     refreshRecords();
+    refreshOrders();
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('focus', refreshRecords);
+    window.addEventListener('focus', handleFocus);
 
     return () => {
       active = false;
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('focus', refreshRecords);
+      window.removeEventListener('focus', handleFocus);
     };
   }, [divisionTitle, config, isUnifiedView]);
+
+  const customerOrdersMap = useMemo(() => {
+    const map = new Map();
+    for (const order of customerOrders) {
+      if (order?.referenceNo) map.set(order.referenceNo, order);
+      if (order?.id) map.set(order.id, order);
+    }
+    return map;
+  }, [customerOrders]);
+
+  function getLinkedCustomerOrder(rec) {
+    if (!rec) return null;
+    return (
+      (rec.referenceNo && customerOrdersMap.get(rec.referenceNo)) ||
+      (rec.metadata?.orderId && customerOrdersMap.get(rec.metadata.orderId)) ||
+      null
+    );
+  }
 
   const quotationRecords = useMemo(
     () => records.filter((r) => !isStorefrontOrder(r)),
@@ -751,6 +799,14 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
     if (nextStatus === record.status) return;
     if (record.status === 'Cancelled') return;
     if (record.status === 'Quoted' && nextStatus === 'Cancelled') return;
+    const linkedOrder = getLinkedCustomerOrder(record);
+    if (nextStatus === 'Cancelled' && isOrderFulfilled(linkedOrder)) {
+      setSyncNotice({
+        tone: 'danger',
+        message: `Cannot cancel ${record.referenceNo || record.title} — already ${linkedOrder.status}. Handle post-delivery issues via After-Sales Returns.`,
+      });
+      return;
+    }
     if (
       nextStatus === 'Emailed' ||
       nextStatus === 'Approved' ||
@@ -1433,6 +1489,8 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                   filtered.map((rec) => {
                     const isExpanded = expandedRecordId === rec.id;
                     const isHighlighted = highlightedRecordId === rec.id;
+                    const linkedOrder = getLinkedCustomerOrder(rec);
+                    const isFulfilled = isOrderFulfilled(linkedOrder);
                     const items = Array.isArray(rec.metadata?.lineItems)
                       ? rec.metadata.lineItems
                       : [];
@@ -1498,8 +1556,17 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                                 </span>
                               )}
                               {(() => {
-                                const rowBadges =
-                                  config.computeRowBadges?.(rec) || [];
+                                const rowBadges = [
+                                  ...(config.computeRowBadges?.(rec) || []),
+                                  ...(isFulfilled
+                                    ? [
+                                        {
+                                          label: linkedOrder.status,
+                                          tone: 'success',
+                                        },
+                                      ]
+                                    : []),
+                                ];
                                 if (rowBadges.length === 0) return null;
 
   return (
@@ -1525,8 +1592,8 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                           <td onClick={(e) => e.stopPropagation()}>
                             {(() => {
                               const rowStatuses =
-                                rec.status === 'Cancelled'
-                                  ? ['Cancelled']
+                                rec.status === 'Cancelled' || isFulfilled
+                                  ? [rec.status]
                                   : rec.status === 'Approved'
                                     ? ['Approved', 'Cancelled']
                                     : rec.status === 'Emailed'
@@ -1539,8 +1606,15 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                                     config.statusTones[rec.status] || 'neutral'
                                   }
                                   aria-label={`Status for ${rec.title}`}
+                                  title={
+                                    isFulfilled
+                                      ? `Locked: order is already ${linkedOrder.status}`
+                                      : undefined
+                                  }
                                   value={rec.status}
-                                  disabled={rec.status === 'Cancelled'}
+                                  disabled={
+                                    rec.status === 'Cancelled' || isFulfilled
+                                  }
                                   onChange={(e) =>
                                     handleStatusSelectChange(rec, e.target.value)
                                   }
