@@ -144,6 +144,14 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [highlightedRecordId, setHighlightedRecordId] = useState(null);
   const highlightTimerRef = useRef(null);
 
+  useEffect(() => {
+    if (!syncNotice) return undefined;
+    const timer = setTimeout(() => {
+      setSyncNotice(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [syncNotice]);
+
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(config.categories[0]);
   const [referenceNo, setReferenceNo] = useState('');
@@ -1247,25 +1255,6 @@ export function SalesDivisionPage({ divisionTitle }) {
             </div>
           </div>
 
-          {syncNotice && (
-            <div
-              className="dept-sync-notice"
-              data-tone={syncNotice.tone}
-              role="status"
-              aria-live="polite"
-            >
-              <span>{syncNotice.message}</span>
-              <button
-                type="button"
-                className="dept-sync-dismiss"
-                onClick={() => setSyncNotice(null)}
-                aria-label="Dismiss sync notice"
-              >
-                <X size={13} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
           <p
             style={{
               fontSize: 13,
@@ -1846,6 +1835,28 @@ export function SalesDivisionPage({ divisionTitle }) {
       >
         {renderSalesFormContent({ isModal: true })}
       </DepartmentEditModal>
+
+      {syncNotice &&
+        createPortal(
+          <div className="sales-toast-stack" aria-live="polite">
+            <div
+              className="sales-toast"
+              data-tone={syncNotice.tone || 'info'}
+              role="status"
+            >
+              <span className="sales-toast-message">{syncNotice.message}</span>
+              <button
+                type="button"
+                className="sales-toast-close"
+                onClick={() => setSyncNotice(null)}
+                aria-label="Dismiss notification"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </DashboardView>
   );
 }
