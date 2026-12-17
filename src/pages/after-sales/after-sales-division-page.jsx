@@ -2,17 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  Ban,
   Download,
   Edit3,
   FileText,
   Headset,
   Plus,
   Save,
-  Trash2,
   X,
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
+import { ActivityTimeline } from '@/components/common/activity-timeline';
 import {
   AFTER_SALES_CONFIG,
   computeAfterSalesKpis,
@@ -21,7 +22,6 @@ import {
 } from '@/config/after-sales-config';
 import {
   createDepartmentRecord,
-  deleteDepartmentRecord,
   exportDepartmentRecordsCsv,
   listDepartmentRecords,
   updateDepartmentRecord,
@@ -119,6 +119,8 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [editingId, setEditingId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -354,10 +356,31 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
     }
   }
 
-  async function handleDelete(id) {
-    await deleteDepartmentRecord('after-sales', id);
-    if (editingId === id) resetForm();
-    setRecords((prev) => prev.filter((item) => item.id !== id));
+  async function handleConfirmCancel(event) {
+    event.preventDefault();
+    if (!cancelTarget || saving) return;
+    setSaving(true);
+    try {
+      const reasonText = cancelReason.trim();
+      const updatedNotes = reasonText
+        ? `${cancelTarget.notes ? `${cancelTarget.notes} | ` : ''}Cancelled: ${reasonText}`
+        : cancelTarget.notes || '';
+      const updated = await updateDepartmentRecord('after-sales', cancelTarget.id, {
+        status: 'Cancelled',
+        notes: updatedNotes,
+      });
+      if (updated) {
+        setRecords((prev) =>
+          prev.map((item) => (item.id === cancelTarget.id ? updated : item))
+        );
+        syncTicketStatusToCustomerOrder(updated, 'Cancelled');
+      }
+      if (editingId === cancelTarget.id) resetForm();
+      setCancelTarget(null);
+      setCancelReason('');
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleExportPdf() {
@@ -777,25 +800,41 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                         <td>{formatAmount(rec.amount)}</td>
                         <td>{rec.recordDate}</td>
                         <td>
-                          <select
-                            className="dept-status-select"
-                            data-tone={
-                              rec.status === 'Cancelled'
-                                ? 'danger'
-                                : config.statusTones[rec.status] || 'neutral'
-                            }
-                            aria-label={`Status for ${rec.title}`}
-                            value={rec.status}
-                            onChange={(e) =>
-                              handleStatusChange(rec.id, e.target.value)
-                            }
-                          >
-                            {rowStatuses.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                          {rec.status === 'Cancelled' || rec.status === 'Closed' ? (
+                            <span
+                              className="dept-status-select"
+                              data-tone={
+                                rec.status === 'Cancelled'
+                                  ? 'danger'
+                                  : config.statusTones[rec.status] || 'neutral'
+                              }
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                paddingRight: 10,
+                                backgroundImage: 'none',
+                                cursor: 'default',
+                              }}
+                            >
+                              {rec.status}
+                            </span>
+                          ) : (
+                            <select
+                              className="dept-status-select"
+                              data-tone={config.statusTones[rec.status] || 'neutral'}
+                              aria-label={`Status for ${rec.title}`}
+                              value={rec.status}
+                              onChange={(e) =>
+                                handleStatusChange(rec.id, e.target.value)
+                              }
+                            >
+                              {rowStatuses.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </td>
                         <td>
                           <div style={{ display: 'flex', gap: 6 }}>
@@ -804,17 +843,26 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
                               className="dept-btn dept-btn-soft"
                               onClick={() => handleStartEdit(rec)}
                               aria-label={`Edit ${rec.title}`}
+                              title="Edit ticket"
                             >
                               <Edit3 size={14} aria-hidden="true" />
                             </button>
-                            <button
-                              type="button"
-                              className="dept-btn dept-btn-danger"
-                              onClick={() => handleDelete(rec.id)}
-                              aria-label={`Delete ${rec.title}`}
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                            </button>
+                            {rec.status !== 'Cancelled' &&
+                              rec.status !== 'Completed' &&
+                              rec.status !== 'Closed' && (
+                                <button
+                                  type="button"
+                                  className="dept-btn dept-btn-danger"
+                                  onClick={() => {
+                                    setCancelTarget(rec);
+                                    setCancelReason('');
+                                  }}
+                                  aria-label={`Cancel ${rec.title}`}
+                                  title="Cancel ticket"
+                                >
+                                  <Ban size={14} aria-hidden="true" />
+                                </button>
+                              )}
                           </div>
                         </td>
                       </tr>
@@ -826,6 +874,35 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
           </div>
         </section>
       </div>
+      <DepartmentEditModal
+        isOpen={Boolean(cancelTarget)}
+        title={`Cancel ${config.entityLabel}`}
+        referenceNo={cancelTarget?.referenceNo || cancelTarget?.id || ''}
+        onClose={() => {
+          setCancelTarget(null);
+          setCancelReason('');
+        }}
+        onSubmit={handleConfirmCancel}
+        saving={saving}
+        saveLabel="Confirm Cancel"
+        savingLabel="Cancelling..."
+      >
+        <p style={{ margin: '0 0 12px', fontSize: 13 }}>
+          Cancel <strong>{cancelTarget?.title}</strong>? This preserves the
+          audit record and marks any linked customer request as Cancelled.
+        </p>
+        <div className="dept-field">
+          <label htmlFor="as-cancel-reason">Cancellation Reason (Optional)</label>
+          <input
+            id="as-cancel-reason"
+            type="text"
+            placeholder="e.g. Duplicate ticket, rescheduled by customer, or resolved offline"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+        </div>
+      </DepartmentEditModal>
+
       <DepartmentEditModal
         isOpen={Boolean(editingId)}
         title={`Edit ${config.entityLabel}`}
@@ -849,6 +926,10 @@ export function AfterSalesDivisionPage({ divisionTitle }) {
         }
       >
         {renderAfterSalesFormFields()}
+        <ActivityTimeline
+          refs={[referenceNo, meta.orderRef]}
+          title="Ticket & Order Activity Timeline"
+        />
       </DepartmentEditModal>
     </DashboardView>
   );
