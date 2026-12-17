@@ -502,8 +502,11 @@ export function SalesDivisionPage({ divisionTitle }) {
   }
 
   function focusUpdatedTabAndRow(targetStatus, recordId) {
-    if (targetStatus) {
+    if (targetStatus && statusFilter !== 'all') {
       setStatusFilter(targetStatus);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (recordId) {
       setHighlightedRecordId(recordId);
