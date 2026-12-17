@@ -50,14 +50,6 @@ const BUSINESS_CREDIT_TABS = [
     path: '/credit-collection/business-credit/revolving-open-credit',
   },
   {
-    label: 'Secured vs. Unsecured',
-    path: '/credit-collection/business-credit/secured-vs-unsecured-credit',
-  },
-  {
-    label: 'Term Duration',
-    path: '/credit-collection/business-credit/term-duration-credit',
-  },
-  {
     label: 'Trade & Commercial',
     path: '/credit-collection/business-credit/trade-commercial-credit',
   },
