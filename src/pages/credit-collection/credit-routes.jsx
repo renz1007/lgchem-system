@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   AttendanceView,
@@ -87,6 +87,24 @@ export function renderCreditRoutes() {
           );
         })
       )}
+      <Route
+        path="business-credit/secured-vs-unsecured-credit"
+        element={
+          <Navigate
+            to="/credit-collection/business-credit/installment-term-credit"
+            replace
+          />
+        }
+      />
+      <Route
+        path="business-credit/term-duration-credit"
+        element={
+          <Navigate
+            to="/credit-collection/business-credit/installment-term-credit"
+            replace
+          />
+        }
+      />
     </Route>
   );
 }

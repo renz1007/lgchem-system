@@ -208,7 +208,7 @@ export function CreditDashboardPage() {
             </span>
           </div>
           <p className="po-subtitle">
-            Combined credit exposure across all 5 Business Credit facilities and
+            Combined credit exposure across all 3 Business Credit facilities and
             receivables recovery across all 4 Collection Stages.
           </p>
 

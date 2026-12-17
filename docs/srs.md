@@ -74,7 +74,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | **Sales (`sales`)** | `/sales/*` | Manage unified `Quotations & Sales Orders` (`Quoted` to `Emailed` to `Approved` to `Cancelled`), PO payment terms, official/stamped Quote PDFs, physical order delivery | Sales portal only |
 | **Accounting (`accounting`)** | `/accounting/*` | Manage 5 Operational Divisions (AR, AP, GL, Payroll, FP&A) and 5 Specialized Functions; verify payments; reconcile/void AR invoices | Accounting portal only; `Void` requires mandatory reason |
 | **After-Sales (`aftersales`)** | `/after-sales/*` | Manage 4 consolidated divisions (`Help Desk & Inquiries`, `Refilling, Repairs & Maintenance`, `Installation & Training`, `Warranties, Returns & Replacements`), SLAs, completions | After-Sales portal only |
-| **Credit & Collection (`credit`)** | `/credit-collection/*` | Manage 5 Business Credit views and 4 Collection Stages (`Pre-Due`, `Soft`, `Hard`, `Third-Party/Legal`), payment plans, DPD aging, payment write-backs | Credit & Collection portal only; `Void` entries are read-only |
+| **Credit & Collection (`credit`)** | `/credit-collection/*` | Manage 3 Business Credit views and 4 Collection Stages (`Pre-Due`, `Soft`, `Hard`, `Third-Party/Legal`), payment plans, DPD aging, payment write-backs | Credit & Collection portal only; `Void` entries are read-only |
 | **Administrator (`admin`)** | All 5 internal portals | User accounts/RBAC, product catalog, ID register, announcements, audit logs, delivery/status overrides | Full internal access |
 
 ---
@@ -138,7 +138,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `FR-CC-01` | Credit & Collection shall manage 5 Business Credit views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Secured vs. Unsecured`, `Term Lengths`, `Trade & Commercial`) with credit limits, utilization %, and risk ratings. | Credit, Admin | Must-Have | UI Done (Mocked) |
+| `FR-CC-01` | Credit & Collection shall manage 3 consolidated Business Credit views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Trade & Commercial`, with legacy redirects for retired views) with credit limits, utilization %, and risk ratings. | Credit, Admin | Must-Have | UI Done (Mocked) |
 | `FR-CC-02` | Credit & Collection shall manage 4 Collection Stages (`Preventive & Pre-Due` DPD <= 0, `Soft & Early` 1–30 DPD, `Hard & Late` 31–90 DPD, `Third-Party & Legal` 90+ DPD) with 7 payment plans, auto-aging, manual stage lock/reset, and read-only `Void` status. | Credit, Admin | Must-Have | Partially Wired |
 | `FR-CC-03` | Credit & Collection shall run duplicate-safe two-way sync with Accounting AR (`SYNC-AR-*`), writing back `Partial Paid` / `Collected` payments to AR and reflecting AR `Void` / `Reconciled` updates, plus exporting CSV/PDF reports. | Credit, Admin | Must-Have | Partially Wired (Scheduled `credit:sync-aging` job in Sprint 3) |
 
@@ -350,7 +350,7 @@ flowchart TD
 | After-Sales 8 Divisions → 4 Divisions | **Consolidated** | Merged into 2 groups & 4 pages (`PR #22`) with legacy route/division aliases |
 | Storefront `Flash Deals & Promotions` | **Removed** | Simplified storefront to active LGChem products & services (`PR #13`) |
 | Customer `My Quotations` | **Restored (Read-Only)** | B2B customers matched via `customerEmail` view Sales quotes & download PDFs (`PR #19`) |
-| Credit & Collection Business Credit (5 → 2–3 views) | **Phase 1B / Under Review** | Kept as 5 in `dev` for v1.0; candidate to merge redundant views after Sprint 3 |
+| Credit & Collection Business Credit (5 → 3 views) | **Consolidated (Done)** | Retired `Secured vs. Unsecured` & `Term Lengths` with legacy redirects; kept 3 core views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Trade & Commercial`) |
 | Accounting `FP&A` vs. Specialized `Financial/Managerial` | **Phase 1B / Under Review** | Kept in `dev` for v1.0; candidate to streamline if staff use one monthly report set |
 | Shared `Attendance` & `Calendar` in every portal | **Keep (v1.0) / Review** | Kept in all 5 internal portals as built in `dev` |
 
