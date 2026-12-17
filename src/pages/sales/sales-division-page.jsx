@@ -141,6 +141,8 @@ export function SalesDivisionPage({ divisionTitle }) {
   const [servedVia, setServedVia] = useState('');
   const [approvalPaymentTerms, setApprovalPaymentTerms] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
+  const [highlightedRecordId, setHighlightedRecordId] = useState(null);
+  const highlightTimerRef = useRef(null);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(config.categories[0]);
@@ -259,47 +261,61 @@ export function SalesDivisionPage({ divisionTitle }) {
 
   useEffect(() => {
     let active = true;
-    (isUnifiedView
-      ? listDepartmentRecords('sales')
-      : listDepartmentRecords('sales', divisionTitle)
-    )
-      .then(async (data) => {
-        if (!active) return;
-        const list = (Array.isArray(data) ? data : []).map((rec) => ({
-          ...rec,
-          status: normalizeSalesStatus(rec.status, rec.metadata),
-        }));
-        if (
-          list.length === 0 &&
-          !isApiConfigured() &&
-          config.seedRecords?.length &&
-          !seededDivisionsRef.current.has(divisionTitle)
-        ) {
-          seededDivisionsRef.current.add(divisionTitle);
-          const today = new Date().toISOString().slice(0, 10);
-          const created = [];
-          for (const seed of config.seedRecords) {
-            const entry = await createDepartmentRecord('sales', {
-              ...seed,
-              division: divisionTitle,
-              recordDate: seed.recordDate || today,
-            });
-            created.push(entry);
+
+    const refreshRecords = () => {
+      (isUnifiedView
+        ? listDepartmentRecords('sales')
+        : listDepartmentRecords('sales', divisionTitle)
+      )
+        .then(async (data) => {
+          if (!active) return;
+          const list = (Array.isArray(data) ? data : []).map((rec) => ({
+            ...rec,
+            status: normalizeSalesStatus(rec.status, rec.metadata),
+          }));
+          if (
+            list.length === 0 &&
+            !isApiConfigured() &&
+            config.seedRecords?.length &&
+            !seededDivisionsRef.current.has(divisionTitle)
+          ) {
+            seededDivisionsRef.current.add(divisionTitle);
+            const today = new Date().toISOString().slice(0, 10);
+            const created = [];
+            for (const seed of config.seedRecords) {
+              const entry = await createDepartmentRecord('sales', {
+                ...seed,
+                division: divisionTitle,
+                recordDate: seed.recordDate || today,
+              });
+              created.push(entry);
+            }
+            if (active) setRecords(created);
+            return;
           }
-          if (active) setRecords(created);
-          return;
-        }
-        setRecords(list);
-      })
-      .catch(() => {
-        if (active) setRecords([]);
-      });
-
-
-  return () => {
-      active = false;
+          setRecords(list);
+        })
+        .catch(() => {
+          if (active) setRecords([]);
+        });
     };
-  }, [divisionTitle, config]);
+
+    const handleStorage = (event) => {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshRecords();
+      }
+    };
+
+    refreshRecords();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', refreshRecords);
+
+    return () => {
+      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', refreshRecords);
+    };
+  }, [divisionTitle, config, isUnifiedView]);
 
   const kpis = useMemo(() => config.computeKpis(records), [config, records]);
 
@@ -485,6 +501,21 @@ export function SalesDivisionPage({ divisionTitle }) {
     setMeta(nextMeta);
   }
 
+  function focusUpdatedTabAndRow(targetStatus, recordId) {
+    if (targetStatus) {
+      setStatusFilter(targetStatus);
+    }
+    if (recordId) {
+      setHighlightedRecordId(recordId);
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedRecordId(null);
+      }, 2600);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     const accountText = String(meta.accountName || '').trim();
@@ -564,6 +595,11 @@ export function SalesDivisionPage({ divisionTitle }) {
       } else {
         const created = await createDepartmentRecord('sales', payload);
         setRecords((prev) => [created, ...prev]);
+        focusUpdatedTabAndRow('Quoted', created?.id);
+        setSyncNotice({
+          tone: 'success',
+          message: `Added ${created?.referenceNo || created?.title || 'quotation'} under Quoted.`,
+        });
         if (normalizeSalesStatus(created.status, created.metadata) === 'Approved') {
           const handoff = await handoffApprovedSalesDeal({
             ...created,
@@ -624,15 +660,18 @@ export function SalesDivisionPage({ divisionTitle }) {
         prev.map((item) => (item.id === id ? normalizedRecord : item))
       );
       if (normalizedRecord.status === 'Emailed') {
+        focusUpdatedTabAndRow('Emailed', normalizedRecord.id);
         setSyncNotice({
           tone: 'info',
           message: `${normalizedRecord.referenceNo || normalizedRecord.title} marked as Emailed via ${normalizedRecord.metadata?.servedVia || 'Email'}.`,
         });
       } else if (normalizedRecord.status === 'Approved') {
+        focusUpdatedTabAndRow('Approved', normalizedRecord.id);
         const handoff = await handoffApprovedSalesDeal(normalizedRecord);
         const msg = formatHandoffNotice(normalizedRecord.referenceNo, handoff);
         if (msg) setSyncNotice({ tone: 'success', message: msg });
       } else if (normalizedRecord.status === 'Cancelled') {
+        focusUpdatedTabAndRow('Cancelled', normalizedRecord.id);
         const cancelResult = await cancelApprovedSalesDeal(
           normalizedRecord,
           detail
@@ -1348,6 +1387,7 @@ export function SalesDivisionPage({ divisionTitle }) {
                 ) : (
                   filtered.map((rec) => {
                     const isExpanded = expandedRecordId === rec.id;
+                    const isHighlighted = highlightedRecordId === rec.id;
                     const items = Array.isArray(rec.metadata?.lineItems)
                       ? rec.metadata.lineItems
                       : [];
@@ -1355,7 +1395,7 @@ export function SalesDivisionPage({ divisionTitle }) {
   return (
                       <Fragment key={rec.id}>
                         <tr
-                          className={`sales-row-clickable${isExpanded ? ' is-expanded' : ''}`}
+                          className={`sales-row-clickable${isExpanded ? ' is-expanded' : ''}${isHighlighted ? ' is-highlighted' : ''}`}
                           onClick={() =>
                             setExpandedRecordId((prev) =>
                               prev === rec.id ? null : rec.id

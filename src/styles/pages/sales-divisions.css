@@ -397,6 +397,15 @@ body.dark .sales-served-option.is-selected {
   background: var(--color-surface-tint);
 }
 
+.sales-division-scope .sales-row-clickable.is-highlighted {
+  background: rgba(210, 10, 46, 0.1);
+  transition: background 0.35s ease;
+}
+
+body.dark .sales-division-scope .sales-row-clickable.is-highlighted {
+  background: rgba(210, 10, 46, 0.22);
+}
+
 .sales-division-scope .sales-expanded-row > td {
   padding: 0 10px 14px;
   border-bottom: 1px solid var(--color-border);

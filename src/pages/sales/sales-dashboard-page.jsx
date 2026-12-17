@@ -5,6 +5,7 @@ import { DashboardView } from '@/pages/shared/dashboard-view';
 import { PORTALS } from '@/config/portal-config';
 import { listDepartmentRecords } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
 
@@ -35,15 +36,31 @@ export function SalesDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    listDepartmentRecords('sales')
-      .then((data) => {
-        if (active && Array.isArray(data)) setRecords(data);
-      })
-      .catch(() => {
-        if (active) setRecords([]);
-      });
+
+    const loadRecords = () => {
+      listDepartmentRecords('sales')
+        .then((data) => {
+          if (active && Array.isArray(data)) setRecords(data);
+        })
+        .catch(() => {
+          if (active) setRecords([]);
+        });
+    };
+
+    const handleStorage = (event) => {
+      if (event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        loadRecords();
+      }
+    };
+
+    loadRecords();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', loadRecords);
+
     return () => {
       active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', loadRecords);
     };
   }, []);
 
