@@ -87,7 +87,10 @@ export function SalesDashboardPage() {
 
     const byDivision = new Map();
     activeDeals.forEach((r) => {
-      const key = 'Quotations & Sales Orders';
+      const isStore =
+        r?.metadata?.channel === 'Online Storefront' ||
+        Boolean(r?.metadata?.orderId);
+      const key = isStore ? 'Store Sales' : 'Quotations';
       const cur = byDivision.get(key) || { count: 0, total: 0 };
       cur.count += 1;
       cur.total += Number(r.amount || 0);

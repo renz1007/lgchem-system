@@ -126,15 +126,16 @@ function buildInitialMeta(extraFields, initialStatus = 'Quoted') {
   return initial;
 }
 
-export function SalesDivisionPage({ divisionTitle }) {
+export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
   const isUnifiedView = divisionTitle === 'Quotations & Sales Orders';
   const config =
     SALES_DIVISIONS_CONFIG[divisionTitle] ||
     SALES_DIVISIONS_CONFIG['Quotations & Sales Orders'];
+  const workspaceTab = viewMode === 'store' ? 'store' : 'quotations';
+  const pageTitle = workspaceTab === 'store' ? 'Store Sales' : 'Quotations';
 
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
-  const [workspaceTab, setWorkspaceTab] = useState('quotations');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -273,7 +274,7 @@ export function SalesDivisionPage({ divisionTitle }) {
     setDiscount('');
     setItemQty('1');
     setMeta(buildInitialMeta(config.extraFields, config.statuses[0]));
-  }, [divisionTitle, config]);
+  }, [divisionTitle, config, workspaceTab]);
 
   useEffect(() => {
     let active = true;
@@ -1256,10 +1257,10 @@ export function SalesDivisionPage({ divisionTitle }) {
       showAnnouncements={false}
     >
       <div className="dept-module sales-division-scope">
-        <section className="dept-card" aria-label={`${config.title} Overview`}>
+        <section className="dept-card" aria-label={`${pageTitle} Overview`}>
           <div className="dept-header">
             <h3>
-              <TrendingUp size={18} aria-hidden="true" /> {config.title}
+              <TrendingUp size={18} aria-hidden="true" /> {pageTitle}
             </h3>
             <div
               style={{
@@ -1316,43 +1317,6 @@ export function SalesDivisionPage({ divisionTitle }) {
               ? 'Live online orders synced from Storefront and Customer Portal.'
               : config.subtitle}
           </p>
-
-          <div
-            className="sales-workspace-tabs"
-            role="tablist"
-            aria-label="Sales workspace view"
-          >
-            {[
-              {
-                key: 'quotations',
-                label: 'Quotations',
-                count: quotationRecords.length,
-              },
-              {
-                key: 'store',
-                label: 'Store Sales',
-                count: storeRecords.length,
-              },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === tab.key}
-                className={`sales-workspace-tab${workspaceTab === tab.key ? ' is-active' : ''}`}
-                onClick={() => {
-                  setWorkspaceTab(tab.key);
-                  setStatusFilter('all');
-                  setExpandedRecordId(null);
-                  if (tab.key === 'store') {
-                    setIsFormOpen(false);
-                  }
-                }}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            ))}
-          </div>
 
           <div className="dept-kpi-grid">
             {kpis.map((kpi) => (
