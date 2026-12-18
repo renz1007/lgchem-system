@@ -230,6 +230,14 @@ body.dark .op-accounting-module .op-reset-link {
   gap: 5px;
 }
 
+.op-accounting-module .op-col-client {
+  min-width: 210px;
+}
+
+.op-accounting-module .op-col-payment {
+  min-width: 200px;
+}
+
 .op-accounting-module .op-col-amount,
 .op-accounting-module .dept-table thead th.op-th-amount {
   text-align: right;

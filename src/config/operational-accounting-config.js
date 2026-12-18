@@ -345,6 +345,42 @@ export function buildLegacySeedMetadata(todayStr = getManilaToday()) {
   };
 }
 
+export function formatArLineItemsSummary(meta = {}) {
+  const items = Array.isArray(meta?.lineItems) ? meta.lineItems : [];
+  if (items.length === 0) return '';
+  const summary = items
+    .map((li) => {
+      const qty = Number(li?.qty || 1);
+      const name = String(li?.description || li?.name || 'Item').trim();
+      return `${qty}x ${name}`;
+    })
+    .join(', ');
+  const discount = Math.max(0, Number(meta?.discount || 0));
+  return discount > 0
+    ? `${summary} (Discount: ${formatPdfPhp(discount)})`
+    : summary;
+}
+
+export function getArBillingDetails(rec) {
+  const meta = rec?.metadata || {};
+  const email = String(meta.clientEmail || meta.customerEmail || '').trim();
+  const location = String(meta.clientLocation || meta.deliveryAddress || '').trim();
+  const paymentTerms = String(meta.paymentTerms || meta.paymentMethod || '').trim();
+  const sourceRef = String(meta.orderRef || meta.sourceSalesRef || '').trim();
+  const itemsSummary = formatArLineItemsSummary(meta);
+
+  return [
+    { key: 'attnPerson', group: 'contact', label: 'Attention', value: String(meta.attnPerson || '').trim() },
+    { key: 'clientMobile', group: 'contact', label: 'Mobile', value: String(meta.clientMobile || '').trim() },
+    { key: 'clientEmail', group: 'contact', label: 'Email', value: email, wide: true },
+    { key: 'clientLocation', group: 'contact', label: 'Location', value: location, wide: true },
+    { key: 'lineItems', group: 'contact', label: 'Items', value: itemsSummary, wide: true },
+    { key: 'paymentTerms', group: 'payment', label: 'Terms', value: paymentTerms },
+    { key: 'paymentReference', group: 'payment', label: 'Payment Ref', value: String(meta.paymentReference || '').trim() },
+    { key: 'sourceRef', group: 'payment', label: 'Order / Quote Ref', value: sourceRef },
+  ].filter((item) => Boolean(item.value));
+}
+
 export function buildRecordDetailRows(divisionTitle, rec) {
   const config =
     OPERATIONAL_ACCOUNTING_CONFIG[divisionTitle] ||
@@ -379,6 +415,26 @@ export function buildRecordDetailRows(divisionTitle, rec) {
       }
     }
 
+    const extraArRows = [];
+    if (isAr) {
+      const meta = rec.metadata || {};
+      const email = String(meta.clientEmail || meta.customerEmail || '').trim();
+      const location = String(meta.clientLocation || meta.deliveryAddress || '').trim();
+      const paymentTerms = String(meta.paymentTerms || meta.paymentMethod || '').trim();
+      const paymentRef = String(meta.paymentReference || '').trim();
+      const sourceRef = String(meta.orderRef || meta.sourceSalesRef || '').trim();
+      const itemsSummary = formatArLineItemsSummary(meta);
+
+      if (meta.attnPerson) extraArRows.push(['Attention (Contact Person)', String(meta.attnPerson).trim()]);
+      if (meta.clientMobile) extraArRows.push(['Mobile No.', String(meta.clientMobile).trim()]);
+      if (email) extraArRows.push(['Email Address', email]);
+      if (location) extraArRows.push(['Location / Address', location]);
+      if (paymentTerms) extraArRows.push(['Payment Terms', paymentTerms]);
+      if (paymentRef) extraArRows.push(['Payment Reference', paymentRef]);
+      if (sourceRef) extraArRows.push(['Source Order / Quote', sourceRef]);
+      if (itemsSummary) extraArRows.push(['Billed Line Items', itemsSummary]);
+    }
+
     return {
       voucherHeading: isAr
         ? 'CUSTOMER INVOICE & RECEIVABLE STATEMENT'
@@ -388,6 +444,7 @@ export function buildRecordDetailRows(divisionTitle, rec) {
           isAr ? 'Customer / Counterparty' : 'Vendor / Supplier',
           rec.metadata?.counterparty || 'Not specified',
         ],
+        ...extraArRows,
         ['Due Date', s.dueDate || 'Not specified'],
         ['Due Schedule Check', dueTiming],
         ['Aging Bucket', s.agingBucket],
