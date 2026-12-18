@@ -1986,3 +1986,37 @@ body.dark .cp-btn--pay {
   gap: 10px;
   margin-bottom: 12px;
 }
+
+.cp-quick-quote-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.cp-quick-foot-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cp-quick-foot-total span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.cp-quick-foot-total small {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.cp-quick-foot-total strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}

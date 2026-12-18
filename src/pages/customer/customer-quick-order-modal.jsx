@@ -10,6 +10,13 @@ import {
   createStandaloneRefillTicket,
 } from '@/services/customer-orders-service';
 import {
+  AGREEMENT_REF_PRESETS,
+  FULFILLMENT_OPTIONS,
+  PERCENT_PRESETS,
+  getAvailablePaymentMethods,
+  saveCustomerContactDetails,
+} from '@/utils/customer-profile';
+import {
   SERVICE_MODE_OPTIONS,
   SERVICE_REASON_PRESETS,
   TIME_SLOTS,
@@ -17,30 +24,12 @@ import {
   getTomorrowIso,
 } from '@/pages/customer/customer-exports';
 
-const PERCENT_PRESETS = [5, 10, 15, 20];
-const AGREEMENT_REF_PRESETS = [
-  'Boss Call',
-  'Viber / Chat',
-  'Loyal Rate',
-  'Bulk Quote',
-];
-const PAYMENT_METHOD_OPTIONS = [
-  'COD',
-  'Bank Transfer / GCash',
-  'Check',
-  'Net 30',
-  '50/50 2-Gives',
-];
-
-function formatEditablePrice(val) {
-  return Number(val || 0).toLocaleString('en-PH', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
 export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) {
   const minScheduleDate = useMemo(() => getTomorrowIso(), []);
+  const paymentMethods = useMemo(
+    () => getAvailablePaymentMethods(customer),
+    [customer]
+  );
   const [quickBuyOpen, setQuickBuyOpen] = useState(false);
   const [quickMode, setQuickMode] = useState('brand-new');
   const [qpTypeId, setQpTypeId] = useState(REFILLING_PRICELIST[0].id);
@@ -50,20 +39,34 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
   const [pricingMode, setPricingMode] = useState('agreed-unit');
   const [pricingValue, setPricingValue] = useState('');
   const [agreedNote, setAgreedNote] = useState('');
-  const [qpDeliveryMode, setQpDeliveryMode] = useState('Delivery');
-  const [qpPaymentMethod, setQpPaymentMethod] = useState(
-    PAYMENT_METHOD_OPTIONS[0]
-  );
+  const [qpDeliveryMode, setQpDeliveryMode] = useState(FULFILLMENT_OPTIONS[0]);
+  const [qpPaymentMethod, setQpPaymentMethod] = useState(paymentMethods[0]);
   const [qpRefillMode, setQpRefillMode] = useState('Pickup & Delivery');
   const [qpRefillReason, setQpRefillReason] = useState(
     SERVICE_REASON_PRESETS['Refilling & Recharging'][0]
   );
   const [qpRefillDate, setQpRefillDate] = useState(minScheduleDate);
   const [qpRefillSlot, setQpRefillSlot] = useState(TIME_SLOTS[0]);
+  const [contactName, setContactName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [checkDetails, setCheckDetails] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
   const [submittingQuick, setSubmittingQuick] = useState(false);
 
   useEffect(() => {
     if (!quickBuyOpen) return undefined;
+    setQpDeliveryMode(FULFILLMENT_OPTIONS[0]);
+    setQpPaymentMethod(paymentMethods[0]);
+    setContactName(customer?.name || customer?.username || '');
+    setContactPhone(customer?.phone || '');
+    setDeliveryAddress(customer?.address || '');
+    setCheckDetails('');
+    setOrderNotes('');
+    setUseAgreedPrice(false);
+    setPricingMode('agreed-unit');
+    setPricingValue('');
+    setAgreedNote('');
     function onKeyDown(e) {
       if (e.key === 'Escape') setQuickBuyOpen(false);
     }
@@ -74,7 +77,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [quickBuyOpen]);
+  }, [quickBuyOpen, customer, paymentMethods]);
 
   const qpInfo = useMemo(
     () =>
@@ -93,14 +96,22 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
   const isAgreedPriceValid = useMemo(() => {
     if (!useAgreedPrice) return true;
     if (!hasNumericValue || parsedValue <= 0) return false;
+    if (!agreedNote.trim()) return false;
     if (pricingMode === 'percent') return parsedValue <= 100;
     if (pricingMode === 'fixed') return parsedValue < officialTotal;
     return true;
-  }, [useAgreedPrice, hasNumericValue, parsedValue, pricingMode, officialTotal]);
+  }, [
+    useAgreedPrice,
+    hasNumericValue,
+    parsedValue,
+    agreedNote,
+    pricingMode,
+    officialTotal,
+  ]);
 
   const { qpTotal, effectiveUnitPrice, discountAmount, discountPercent } =
     useMemo(() => {
-      if (!useAgreedPrice || !isAgreedPriceValid || !hasNumericValue) {
+      if (!useAgreedPrice || !hasNumericValue || parsedValue <= 0) {
         return {
           qpTotal: officialTotal,
           effectiveUnitPrice: officialUnitPrice,
@@ -109,6 +120,14 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
         };
       }
       if (pricingMode === 'percent') {
+        if (parsedValue > 100) {
+          return {
+            qpTotal: officialTotal,
+            effectiveUnitPrice: officialUnitPrice,
+            discountAmount: 0,
+            discountPercent: 0,
+          };
+        }
         const disc = officialTotal * (parsedValue / 100);
         const total = Math.max(0, officialTotal - disc);
         return {
@@ -119,6 +138,14 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
         };
       }
       if (pricingMode === 'fixed') {
+        if (parsedValue >= officialTotal) {
+          return {
+            qpTotal: officialTotal,
+            effectiveUnitPrice: officialUnitPrice,
+            discountAmount: 0,
+            discountPercent: 0,
+          };
+        }
         const disc = Math.min(parsedValue, officialTotal);
         const total = Math.max(0, officialTotal - disc);
         const pct = officialTotal > 0 ? (disc / officialTotal) * 100 : 0;
@@ -140,7 +167,6 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       };
     }, [
       useAgreedPrice,
-      isAgreedPriceValid,
       hasNumericValue,
       pricingMode,
       parsedValue,
@@ -149,40 +175,8 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       qpQty,
     ]);
 
-  const pricingError = useMemo(() => {
-    if (!useAgreedPrice) return '';
-    if (!hasNumericValue) {
-      if (pricingMode === 'percent') return 'Enter a discount percentage (0.1–100%).';
-      if (pricingMode === 'fixed') return 'Enter a peso discount amount.';
-      return 'Enter the agreed unit price in PHP.';
-    }
-    if (parsedValue <= 0) return 'Value must be greater than 0.';
-    if (pricingMode === 'percent' && parsedValue > 100) {
-      return 'Discount percentage cannot exceed 100%.';
-    }
-    if (pricingMode === 'fixed' && parsedValue >= officialTotal) {
-      return `Fixed discount must be less than ${formatPhp(officialTotal)}.`;
-    }
-    return '';
-  }, [useAgreedPrice, hasNumericValue, parsedValue, pricingMode, officialTotal]);
-
-  function getDefaultPricingValue(mode, unitRate) {
-    if (mode === 'agreed-unit') return formatEditablePrice(unitRate);
-    if (mode === 'percent') return '10';
-    return '';
-  }
-
   function handleQuickModeChange(nextMode) {
     setQuickMode(nextMode);
-    if (useAgreedPrice) {
-      const nextRate =
-        nextMode === 'refill'
-          ? getRefillingRate(qpTypeId, qpSizeLbs).unitPrice
-          : getBrandNewRate(qpTypeId, qpSizeLbs).unitPrice;
-      setPricingValue(getDefaultPricingValue(pricingMode, nextRate));
-    } else {
-      setPricingValue('');
-    }
   }
 
   function handleQpTypeChange(nextTypeId) {
@@ -194,40 +188,10 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       ? qpSizeLbs
       : nextObj.sizes[0].lbs;
     setQpSizeLbs(nextSize);
-    if (useAgreedPrice) {
-      const nextRate =
-        quickMode === 'refill'
-          ? getRefillingRate(nextTypeId, nextSize).unitPrice
-          : getBrandNewRate(nextTypeId, nextSize).unitPrice;
-      setPricingValue(getDefaultPricingValue(pricingMode, nextRate));
-    } else {
-      setPricingValue('');
-    }
   }
 
   function handleQpSizeChange(nextSize) {
     setQpSizeLbs(nextSize);
-    if (useAgreedPrice) {
-      const nextRate =
-        quickMode === 'refill'
-          ? getRefillingRate(qpTypeId, nextSize).unitPrice
-          : getBrandNewRate(qpTypeId, nextSize).unitPrice;
-      setPricingValue(getDefaultPricingValue(pricingMode, nextRate));
-    } else {
-      setPricingValue('');
-    }
-  }
-
-  function handlePricingModeChange(nextMode) {
-    setPricingMode(nextMode);
-    setPricingValue(getDefaultPricingValue(nextMode, officialUnitPrice));
-  }
-
-  function resetAgreedPriceFields() {
-    setUseAgreedPrice(false);
-    setPricingMode('agreed-unit');
-    setPricingValue('');
-    setAgreedNote('');
   }
 
   async function handleQuickPurchaseSubmit(e) {
@@ -235,6 +199,18 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
     if (!isAgreedPriceValid) return;
 
     const itemName = `${qpInfo.size.lbs} ${qpInfo.type.label}`;
+    const isBrandNewDelivery =
+      quickMode !== 'refill' && qpDeliveryMode === 'Delivery';
+    const isCheckPayment = qpPaymentMethod === 'Check';
+    if (!contactName.trim() || !contactPhone.trim()) return;
+    if (isBrandNewDelivery && !deliveryAddress.trim()) return;
+
+    saveCustomerContactDetails(customer, {
+      name: contactName.trim(),
+      phone: contactPhone.trim(),
+      address: isBrandNewDelivery ? deliveryAddress.trim() : '',
+    });
+
     const agreedPricePayload = useAgreedPrice
       ? {
           mode: pricingMode,
@@ -243,24 +219,23 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
           officialTotal,
           discountAmount,
           discountPercent,
-          note: agreedNote.trim() || 'Agreed directly with management/sales',
+          note: agreedNote.trim(),
         }
       : null;
 
-    const pricingSummaryLabel =
-      pricingMode === 'percent'
-        ? `${discountPercent}% Discount`
-        : pricingMode === 'fixed'
-          ? `Fixed Discount -${formatPhp(discountAmount)}`
-          : `Agreed ${formatPhp(effectiveUnitPrice)}/unit`;
+    const extraNotes = [
+      isCheckPayment && checkDetails.trim()
+        ? `Check: ${checkDetails.trim()}`
+        : '',
+      orderNotes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' • ');
 
     if (quickMode === 'refill') {
       setSubmittingQuick(true);
       try {
-        const priceNote = agreedPricePayload
-          ? ` | ${pricingSummaryLabel} (Official: ${formatPhp(officialTotal)} → ${formatPhp(qpTotal)}${agreedNote.trim() ? ` · ${agreedNote.trim()}` : ''})`
-          : '';
-        const notes = `Refill: ${qpQty}× ${qpInfo.type.shortLabel} (${qpInfo.size.lbs}) — ${formatPhp(qpTotal)}${priceNote} | Reason: ${qpRefillReason} | Mode: ${qpRefillMode} | Schedule: ${qpRefillDate} (${qpRefillSlot})`;
+        const notes = `Refill: ${qpQty}× ${qpInfo.type.shortLabel} (${qpInfo.size.lbs}) — ${formatPhp(qpTotal)} | Reason: ${qpRefillReason} | Mode: ${qpRefillMode} | Schedule: ${qpRefillDate} (${qpRefillSlot}) | Contact: ${contactName.trim()} (${contactPhone.trim()})${extraNotes ? ` | ${extraNotes}` : ''}`;
         const entry = await createStandaloneRefillTicket({
           customer,
           itemName,
@@ -274,10 +249,11 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
         onOrderCreated(entry);
         setQuickBuyOpen(false);
         setQpQty(1);
-        setQpPaymentMethod(PAYMENT_METHOD_OPTIONS[0]);
-        resetAgreedPriceFields();
+        setQpPaymentMethod(paymentMethods[0]);
         onNotify(
-          `Refilling ticket ${entry.referenceNo} submitted to After-Sales (${qpQty}× ${itemName} · ${qpPaymentMethod}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
+          entry.status === 'Pending Price Approval'
+            ? `Refill ${entry.referenceNo} submitted for Sales price approval.`
+            : `Refilling ticket ${entry.referenceNo} submitted to After-Sales (${qpQty}× ${itemName} · ${qpPaymentMethod}).`
         );
       } finally {
         setSubmittingQuick(false);
@@ -299,15 +275,23 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
       checkoutDetails: {
         fulfillment: qpDeliveryMode,
         paymentMethod: qpPaymentMethod,
+        contactName: contactName.trim(),
+        contactPhone: contactPhone.trim(),
+        contactEmail: customer?.email || '',
+        deliveryAddress: isBrandNewDelivery
+          ? deliveryAddress.trim()
+          : qpDeliveryMode,
+        notes: extraNotes,
       },
     });
     onOrderCreated(created);
     setQuickBuyOpen(false);
     setQpQty(1);
-    setQpPaymentMethod(PAYMENT_METHOD_OPTIONS[0]);
-    resetAgreedPriceFields();
+    setQpPaymentMethod(paymentMethods[0]);
     onNotify(
-      `Brand-new order ${created.referenceNo} placed (${qpQty}× ${itemName} · ${qpDeliveryMode} · ${qpPaymentMethod}${agreedPricePayload ? ` · ${pricingSummaryLabel}` : ''}).`
+      created.status === 'Pending Price Approval'
+        ? `Order ${created.referenceNo} submitted for Sales price approval.`
+        : `Brand-new order ${created.referenceNo} placed (${qpQty}× ${itemName} · ${qpDeliveryMode} · ${qpPaymentMethod}).`
     );
   }
 
@@ -443,18 +427,20 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                     onChange={(e) => {
                       const next = e.target.checked;
                       setUseAgreedPrice(next);
-                      if (next) {
+                      if (next && !pricingValue) {
                         setPricingValue(
-                          getDefaultPricingValue(pricingMode, officialUnitPrice)
+                          pricingMode === 'percent'
+                            ? '10'
+                            : pricingMode === 'agreed-unit'
+                              ? String(officialUnitPrice.toFixed(2))
+                              : ''
                         );
-                      } else {
-                        resetAgreedPriceFields();
                       }
                     }}
                   />
                   <Tag size={13} aria-hidden="true" />
                   <span>Use agreed price / discount</span>
-                  <small>Direct quote or discount from management / sales</small>
+                  <small>Requires Sales approval before invoicing</small>
                 </label>
 
                 {useAgreedPrice && (
@@ -467,50 +453,44 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                       <button
                         type="button"
                         className={`cp-pricing-mode-btn${pricingMode === 'agreed-unit' ? ' cp-pricing-mode-btn--active' : ''}`}
-                        onClick={() => handlePricingModeChange('agreed-unit')}
+                        onClick={() => {
+                          setPricingMode('agreed-unit');
+                          setPricingValue(String(officialUnitPrice.toFixed(2)));
+                        }}
                       >
                         Agreed Unit Price (₱)
                       </button>
                       <button
                         type="button"
                         className={`cp-pricing-mode-btn${pricingMode === 'percent' ? ' cp-pricing-mode-btn--active' : ''}`}
-                        onClick={() => handlePricingModeChange('percent')}
+                        onClick={() => {
+                          setPricingMode('percent');
+                          setPricingValue('10');
+                        }}
                       >
                         % Discount
                       </button>
                       <button
                         type="button"
                         className={`cp-pricing-mode-btn${pricingMode === 'fixed' ? ' cp-pricing-mode-btn--active' : ''}`}
-                        onClick={() => handlePricingModeChange('fixed')}
+                        onClick={() => {
+                          setPricingMode('fixed');
+                          setPricingValue('');
+                        }}
                       >
                         Fixed Discount (₱)
                       </button>
                     </div>
-
-                    {pricingMode === 'percent' && (
-                      <div className="cp-chip-group">
-                        {PERCENT_PRESETS.map((pct) => (
-                          <button
-                            key={pct}
-                            type="button"
-                            className={`cp-chip${String(pct) === pricingValue ? ' cp-chip--active' : ''}`}
-                            onClick={() => setPricingValue(String(pct))}
-                          >
-                            {pct}% Off
-                          </button>
-                        ))}
-                      </div>
-                    )}
 
                     <div className="cp-agreed-price__grid">
                       <div className="cp-agreed-price__col">
                         <label className="cp-service-field">
                           <span>
                             {pricingMode === 'percent'
-                              ? 'Discount (%)'
+                              ? 'Discount (%) *'
                               : pricingMode === 'fixed'
-                                ? 'Discount Amount (₱)'
-                                : 'Agreed Unit Price (₱)'}
+                                ? 'Discount Amount (₱) *'
+                                : 'Agreed Unit Price (₱) *'}
                             {discountAmount > 0 && (
                               <em className="cp-agreed-price__savings">
                                 Save {formatPhp(discountAmount)}
@@ -522,58 +502,46 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                           </span>
                           <input
                             type="text"
-                            className={`cp-input${pricingError ? ' cp-input--error' : ''}`}
+                            className="cp-input"
                             inputMode="decimal"
                             placeholder={
                               pricingMode === 'percent'
                                 ? 'e.g. 10'
                                 : pricingMode === 'fixed'
-                                  ? `Max < ${formatEditablePrice(officialTotal)}`
-                                  : formatEditablePrice(officialUnitPrice)
+                                  ? `Max < ${officialTotal.toFixed(2)}`
+                                  : officialUnitPrice.toFixed(2)
                             }
                             value={pricingValue}
-                            onChange={(e) => {
-                              const cleaned = e.target.value.replace(
-                                /[^0-9.,]/g,
-                                ''
-                              );
-                              setPricingValue(cleaned);
-                            }}
-                            onBlur={() => {
-                              if (
-                                pricingMode === 'agreed-unit' &&
-                                hasNumericValue &&
-                                parsedValue > 0
-                              ) {
-                                setPricingValue(
-                                  formatEditablePrice(parsedValue)
-                                );
-                              }
-                            }}
+                            onChange={(e) =>
+                              setPricingValue(
+                                e.target.value.replace(/[^0-9.,]/g, '')
+                              )
+                            }
                             required
                           />
                         </label>
-                        {pricingError ? (
-                          <span className="cp-agreed-price__error" role="alert">
-                            {pricingError}
-                          </span>
-                        ) : pricingMode === 'agreed-unit' &&
-                          effectiveUnitPrice !== officialUnitPrice ? (
-                          <span className="cp-agreed-price__compare">
-                            Official: <s>{formatPhp(officialUnitPrice)}</s> →{' '}
-                            <strong>{formatPhp(effectiveUnitPrice)}</strong>
-                            /unit
-                          </span>
-                        ) : (
-                          <span className="cp-agreed-price__compare">
-                            Official: {formatPhp(officialUnitPrice)}
-                          </span>
+                        {pricingMode === 'percent' && (
+                          <div
+                            className="cp-micro-chips"
+                            aria-label="Quick discount presets"
+                          >
+                            {PERCENT_PRESETS.map((pct) => (
+                              <button
+                                key={pct}
+                                type="button"
+                                className={`cp-micro-chip${String(pct) === pricingValue ? ' cp-micro-chip--active' : ''}`}
+                                onClick={() => setPricingValue(String(pct))}
+                              >
+                                {pct}% Off
+                              </button>
+                            ))}
+                          </div>
                         )}
                       </div>
 
                       <div className="cp-agreed-price__col">
                         <label className="cp-service-field">
-                          <span>Agreement Reference (optional)</span>
+                          <span>Agreement Reference *</span>
                           <input
                             type="text"
                             className="cp-input"
@@ -581,6 +549,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                             placeholder="Tap a quick chip below or type note..."
                             value={agreedNote}
                             onChange={(e) => setAgreedNote(e.target.value)}
+                            required
                           />
                         </label>
                         <div
@@ -696,13 +665,11 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                       value={qpDeliveryMode}
                       onChange={(e) => setQpDeliveryMode(e.target.value)}
                     >
-                      <option value="Delivery">Delivery</option>
-                      <option value="Alabang Office Pickup">
-                        Alabang Office Pickup
-                      </option>
-                      <option value="Bacoor Plant Pickup">
-                        Bacoor Plant Pickup
-                      </option>
+                      {FULFILLMENT_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label className="cp-service-field">
@@ -712,7 +679,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                       value={qpPaymentMethod}
                       onChange={(e) => setQpPaymentMethod(e.target.value)}
                     >
-                      {PAYMENT_METHOD_OPTIONS.map((method) => (
+                      {paymentMethods.map((method) => (
                         <option key={method} value={method}>
                           {method}
                         </option>
@@ -722,6 +689,69 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                 </div>
               )}
 
+              <div className="cp-quick-popover__two-col">
+                <label className="cp-service-field">
+                  <span>Recipient / Company Name *</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="e.g. Metro Logistics Corp."
+                    required
+                  />
+                </label>
+                <label className="cp-service-field">
+                  <span>Contact Phone *</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="e.g. 0917 123 4567"
+                    required
+                  />
+                </label>
+              </div>
+
+              {quickMode !== 'refill' && qpDeliveryMode === 'Delivery' && (
+                <label className="cp-service-field">
+                  <span>Delivery Address *</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    placeholder="Street, Barangay, City / Province"
+                    required
+                  />
+                </label>
+              )}
+
+              {qpPaymentMethod === 'Check' && (
+                <label className="cp-service-field">
+                  <span>Check Details (Bank / Check No., Optional)</span>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    value={checkDetails}
+                    onChange={(e) => setCheckDetails(e.target.value)}
+                    placeholder="e.g. BDO #0012456 (payable to LGChem Trading & Manufacturing)"
+                  />
+                </label>
+              )}
+
+              <label className="cp-service-field">
+                <span>Order Notes (Optional)</span>
+                <input
+                  type="text"
+                  className="cp-input"
+                  value={orderNotes}
+                  onChange={(e) => setOrderNotes(e.target.value)}
+                  placeholder="Delivery instructions, BFP inspection notes, or PO reference"
+                />
+              </label>
+
               <div className="cp-refill-estimate" style={{ marginBottom: 0 }}>
                 <div className="cp-refill-estimate__meta">
                   <span className="cp-refill-estimate__label">
@@ -730,32 +760,46 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                   </span>
                   <span className="cp-refill-estimate__sub">
                     {qpQty} × {formatPhp(effectiveUnitPrice)} ·{' '}
-                    {useAgreedPrice
-                      ? pricingMode === 'percent' && discountPercent > 0
-                        ? `${discountPercent}% Off · `
-                        : pricingMode === 'fixed' && discountAmount > 0
-                          ? `-${formatPhp(discountAmount)} · `
-                          : 'Agreed Price · '
-                      : ''}
                     {quickMode === 'refill'
                       ? `${qpInfo.type.refilledWarrantyYears}y Refilled Warranty`
                       : `${qpInfo.type.brandNewWarrantyYears}y Brand-New Warranty`}
                   </span>
                 </div>
                 <div className="cp-refill-estimate__amount">
-                  {useAgreedPrice &&
-                    isAgreedPriceValid &&
-                    qpTotal !== officialTotal && (
-                      <span className="cp-estimate-strike">
-                        {formatPhp(officialTotal)}
-                      </span>
-                    )}
+                  {useAgreedPrice && hasNumericValue && qpTotal !== officialTotal && (
+                    <span className="cp-estimate-strike">
+                      {formatPhp(officialTotal)}
+                    </span>
+                  )}
                   <strong>{formatPhp(qpTotal)}</strong>
                 </div>
               </div>
+
+              <p className="cp-quick-quote-note">
+                {useAgreedPrice
+                  ? 'Orders with a requested price override will be submitted as Pending Price Approval for Sales review.'
+                  : 'Need a bulk or negotiated corporate rate? Check "Use agreed price / discount" above or contact Sales.'}
+              </p>
             </div>
 
             <div className="cp-quick-popover__foot">
+              <div className="cp-quick-foot-total">
+                <div>
+                  <span>Total Payment</span>
+                  <small>
+                    {qpQty} × {formatPhp(effectiveUnitPrice)} ={' '}
+                    {formatPhp(qpTotal)}
+                  </small>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                  {useAgreedPrice && hasNumericValue && qpTotal !== officialTotal && (
+                    <span className="cp-estimate-strike">
+                      {formatPhp(officialTotal)}
+                    </span>
+                  )}
+                  <strong>{formatPhp(qpTotal)}</strong>
+                </div>
+              </div>
               <button
                 type="submit"
                 className="cp-btn cp-btn--primary"
