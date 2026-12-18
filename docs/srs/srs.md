@@ -11,7 +11,7 @@
 | **Affiliation:** | LGChem Trading & Manufacturing |
 | **Address:** | Alabang Corporate Center, Muntinlupa City |
 | **Date:** | December 2026 |
-| **Document Version:** | 1.0 (Aligned to `dev` @ `287d71d`) |
+| **Document Version:** | 1.0 |
 
 ---
 

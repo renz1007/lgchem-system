@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>srs.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="software-requirements-specification">SOFTWARE REQUIREMENTS SPECIFICATION</h1>
+<h2 id="lgchem-trading--manufacturing--management-system">LGChem Trading &amp; Manufacturing — Management System</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Field</th>
+<th style="text-align:left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Authors:</strong></td>
+<td style="text-align:left">Bryan T. Cuellar</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">John Wayne S. Landong</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">Terrence John B. Manlapaz</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">Raymark L. Oronan</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Affiliation:</strong></td>
+<td style="text-align:left">LGChem Trading &amp; Manufacturing</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Address:</strong></td>
+<td style="text-align:left">Alabang Corporate Center, Muntinlupa City</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Date:</strong></td>
+<td style="text-align:left">December 2026</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Document Version:</strong></td>
+<td style="text-align:left">1.0 (Aligned to <code>dev</code> @ <code>287d71d</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="1-introduction">1. Introduction</h2>
+<h3 id="11-purpose">1.1 Purpose</h3>
+<p>This Software Requirements Specification (SRS) defines the confirmed functional, interface, performance, design, and non-functional requirements for the <strong>LGChem Trading &amp; Manufacturing — Management System</strong> prior to Sprint 3 backend completion and stakeholder sign-off.</p>
+<p>It serves as a shared contract and reference for:</p>
+<ul>
+<li><strong>Developers</strong> building the React + Vite frontend and PHP/Laravel + MySQL backend.</li>
+<li><strong>QA/Testers</strong> deriving test plans and acceptance criteria.</li>
+<li><strong>Project Managers &amp; Stakeholders</strong> tracking scope, schedule, and release readiness.</li>
+<li><strong>Maintenance &amp; Support Staff</strong> understanding expected system behavior.</li>
+</ul>
+<h3 id="12-scope">1.2 Scope</h3>
+<h4 id="in-scope">In Scope</h4>
+<ul>
+<li>Public Company Website (<code>/</code>) and Fire Safety Storefront (<code>/store</code>)</li>
+<li>Customer Self-Service Portal (<code>/customer</code>) and separated Customer Auth (<code>/customer/login</code>, <code>/customer/register</code>)</li>
+<li>Five Internal Department Portals: Admin (<code>/admin</code>), Accounting (<code>/accounting</code>), Sales (<code>/sales</code>), After-Sales (<code>/after-sales</code>), and Credit &amp; Collection (<code>/credit-collection</code>)</li>
+<li>Shared Workspace Tools (Announcements, Attendance, Documents, Calendar, Profile)</li>
+<li>PHP 8.2+ / Laravel REST API &amp; MySQL 8.0 Backend (<code>backend/</code>, <code>database/schemas/</code>)</li>
+</ul>
+<h4 id="explicitly-out-of-scope-current-release">Explicitly Out of Scope (Current Release)</h4>
+<ul>
+<li>Online payment gateway integration (e.g., PayMongo/Stripe) — manual payment reference verification only.</li>
+<li>Online self-service quotation generation in the Customer Portal — quotations are strictly Sales-driven for offline, bulk, or negotiated inquiries (customers only view matched Sales quotes read-only).</li>
+<li>Consolidated legacy divisions already retired in <code>dev</code>: 10 SaaS-style Sales sub-divisions (unified into <code>Quotations &amp; Sales Orders</code>), 8 After-Sales divisions (consolidated into 4), and Storefront Flash Deals &amp; Promotions.</li>
+</ul>
+<h4 id="value-provided">Value Provided</h4>
+<p>Replaces fragmented manual spreadsheets, Word/Viber quotation tracking, and verbal endorsements with a unified, role-based web platform that automates cross-department handoffs from customer checkout or Sales quotation approval through invoicing, credit collection, and after-sales servicing.</p>
+<h3 id="13-overview">1.3 Overview</h3>
+<p>The LGChem Management System is a unified web application consisting of a <strong>React 19 + Vite 6 Single-Page Application (SPA)</strong> connected to a <strong>PHP 8.2+ / Laravel REST API</strong> and <strong>MySQL 8.0</strong> database. It connects external customers (browsing, ordering, submitting payment references, and tracking warranties/service requests) with internal departments (Sales, Accounting, After-Sales, Credit &amp; Collection, and Admin) under a single 6-role RBAC model.</p>
+<hr>
+<h2 id="2-general-description">2. General Description</h2>
+<h3 id="21-product-functions--benefits">2.1 Product Functions &amp; Benefits</h3>
+<ul>
+<li><strong>Public &amp; Storefront (<code>/</code>, <code>/store</code>):</strong> Showcases 2026 company info, hotlines, and active fire-safety products/services with search, category filters, wishlist, and guided checkout (<code>COD</code>, <code>Bank Transfer</code>, <code>GCash</code>, <code>Check</code>, <code>Net 30</code>, <code>50/50 2-Gives</code>).</li>
+<li><strong>Customer Self-Service (<code>/customer</code>):</strong> Enables customers to track active/past orders, warranties, and After-Sales progress; place Quick Orders/Refills; submit payment references; request service or cancellations; view read-only matched Sales quotations (<code>My Quotations</code>); and export CSV/PDF receipts.</li>
+<li><strong>Internal Department Portals:</strong> Provides tailored division workspaces with KPIs, aging/SLA/revision tracking, automated cross-portal handoffs, live cross-tab auto-refresh (<code>storage</code> + <code>focus</code>), and CSV/PDF reporting.</li>
+<li><strong>Shared Workspace &amp; Admin:</strong> Centralizes user accounts &amp; RBAC, product catalog, employee ID register, announcements, login/logout audit history, attendance, calendar, documents, and profile management.</li>
+</ul>
+<h3 id="22-user-community-characteristics--access-matrix">2.2 User Community, Characteristics &amp; Access Matrix</h3>
+<p>Users range from first-time public visitors and returning retail/corporate buyers to specialized internal staff (Sales, Accounting, After-Sales, Credit &amp; Collection) and System Administrators.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Role</th>
+<th style="text-align:left">Portal Access</th>
+<th style="text-align:left">Core Responsibilities</th>
+<th style="text-align:left">Restrictions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Visitor (Unauthenticated)</strong></td>
+<td style="text-align:left"><code>/</code>, <code>/store</code> (browse), <code>/login</code>, <code>/customer/login</code>, <code>/customer/register</code></td>
+<td style="text-align:left">View company info &amp; product catalog</td>
+<td style="text-align:left">Cannot checkout or access portals</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Customer (<code>customer</code>)</strong></td>
+<td style="text-align:left"><code>/store</code> (checkout), <code>/customer</code></td>
+<td style="text-align:left">Place orders/refills, submit payment refs, request service/cancellations, view matched Sales quotes, download receipts</td>
+<td style="text-align:left">Own records only; cannot change internal statuses or mark invoices Paid</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Sales (<code>sales</code>)</strong></td>
+<td style="text-align:left"><code>/sales/*</code></td>
+<td style="text-align:left">Manage unified <code>Quotations &amp; Sales Orders</code> (<code>Quoted</code> to <code>Emailed</code> to <code>Approved</code> to <code>Cancelled</code>), PO payment terms, official/stamped Quote PDFs, physical order delivery</td>
+<td style="text-align:left">Sales portal only</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Accounting (<code>accounting</code>)</strong></td>
+<td style="text-align:left"><code>/accounting/*</code></td>
+<td style="text-align:left">Manage 5 Operational Divisions (AR, AP, GL, Payroll, FP&amp;A) and 5 Specialized Functions; verify payments; reconcile/void AR invoices</td>
+<td style="text-align:left">Accounting portal only; <code>Void</code> requires mandatory reason</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>After-Sales (<code>aftersales</code>)</strong></td>
+<td style="text-align:left"><code>/after-sales/*</code></td>
+<td style="text-align:left">Manage 4 consolidated divisions (<code>Help Desk &amp; Inquiries</code>, <code>Refilling, Repairs &amp; Maintenance</code>, <code>Installation &amp; Training</code>, <code>Warranties, Returns &amp; Replacements</code>), SLAs, completions</td>
+<td style="text-align:left">After-Sales portal only</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Credit &amp; Collection (<code>credit</code>)</strong></td>
+<td style="text-align:left"><code>/credit-collection/*</code></td>
+<td style="text-align:left">Manage 3 Business Credit views and 4 Collection Stages (<code>Pre-Due</code>, <code>Soft</code>, <code>Hard</code>, <code>Third-Party/Legal</code>), payment plans, DPD aging, payment write-backs</td>
+<td style="text-align:left">Credit &amp; Collection portal only; <code>Void</code> entries are read-only</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Administrator (<code>admin</code>)</strong></td>
+<td style="text-align:left">All 5 internal portals</td>
+<td style="text-align:left">User accounts/RBAC, product catalog, ID register, announcements, audit logs, delivery/status overrides</td>
+<td style="text-align:left">Full internal access</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-functional-requirements">3. Functional Requirements</h2>
+<p><strong>Priority Legend:</strong> <code>Must-Have</code> (Required for Launch) | <code>Should-Have</code> (Important, Phase 1B) | <code>Defer</code> (Post-Release)</p>
+<h3 id="31-authentication--access-control-fr-auth">3.1 Authentication &amp; Access Control (<code>FR-AUTH</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-AUTH-01</code></td>
+<td style="text-align:left">Users shall log in via separated Customer (<code>/customer/login</code>, <code>/customer/register</code>) and Internal Staff (<code>/login</code>) portals and route to their assigned destination.</td>
+<td style="text-align:left">All</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (Sanctum <code>register</code>/<code>login</code>/<code>logout</code> live in backend; SPA wiring in Sprint 3)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-AUTH-02</code></td>
+<td style="text-align:left">System shall enforce 6-role RBAC route and API protection (<code>auth:sanctum</code> + role middleware) across all internal portals and <code>/api/*</code> endpoints.</td>
+<td style="text-align:left">All</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (Frontend <code>RequireRole</code> active; backend middleware pending Sprint 3)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-AUTH-03</code></td>
+<td style="text-align:left">Internal staff and Admin roles shall complete Email OTP MFA (<code>POST /api/auth/verify-otp</code> via Laravel Mail) on login; Customer accounts bypass MFA.</td>
+<td style="text-align:left">Staff, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Planned (Sprint 3)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-AUTH-04</code></td>
+<td style="text-align:left">System shall log login/logout audit events (<code>login_logout_history</code>) viewable by Admin.</td>
+<td style="text-align:left">Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-public-website--storefront-fr-store">3.2 Public Website &amp; Storefront (<code>FR-STORE</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-STORE-01</code></td>
+<td style="text-align:left">Visitors shall browse LGChem company profile (<code>/</code>) and active fire-safety products/services (<code>/store</code>) with search, category grid, and product details/qty popup.</td>
+<td style="text-align:left">Visitor, Customer</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (<code>store-catalog.js</code> adapter ready for <code>/api/products</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-STORE-02</code></td>
+<td style="text-align:left">Customers shall manage a cart, save wishlist items, and complete guided checkout (Fulfillment + <code>COD</code>, <code>Bank Transfer</code>, <code>GCash</code>, <code>Check</code>, <code>Net 30</code>, <code>50/50 2-Gives</code>).</td>
+<td style="text-align:left">Customer</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (B2B restriction for <code>Net 30</code> / <code>50/50 2-Gives</code> in Sprint 3)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-STORE-03</code></td>
+<td style="text-align:left">System shall display a branded 404 recovery screen and cached offline contact fallback (Service Worker + offline banner) when routes fail or network drops.</td>
+<td style="text-align:left">All</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-customer-portal-fr-cust">3.3 Customer Portal (<code>FR-CUST</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-CUST-01</code></td>
+<td style="text-align:left">Customers shall track active/past orders, live After-Sales ticket progress, 1–5y warranties, and download CSV/PDF receipts and statements.</td>
+<td style="text-align:left">Customer</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-CUST-02</code></td>
+<td style="text-align:left">Customers shall place Quick Orders/Refills, submit payment references on unpaid non-COD orders, and submit service/cancel requests (with stacked lower-left notices).</td>
+<td style="text-align:left">Customer</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-CUST-03</code></td>
+<td style="text-align:left">Registered B2B customers matched by <code>customerEmail</code> / <code>customerKey</code> shall view their Sales quotations read-only under <code>My Quotations</code> and download Official Quotation PDFs.</td>
+<td style="text-align:left">Customer</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-sales-portal-fr-sales">3.4 Sales Portal (<code>FR-SALES</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-SALES-01</code></td>
+<td style="text-align:left">Sales staff shall manage <code>All Transactions</code> (<code>/sales/all</code>), <code>Quotations &amp; Direct Sales</code> (<code>/sales/quotations</code>), and <code>Online &amp; Portal Orders</code> (<code>/sales/store-sales</code>) using the 2026 Brand New &amp; Refilling Pricelist + <code>/api/products</code>, sequential <code>Q-YYYY-###</code> IDs, upfront PHP discounts, price locking, and <code>rev.N</code> revisions.</td>
+<td style="text-align:left">Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-SALES-02</code></td>
+<td style="text-align:left">Sales shall transition quotations across <code>Quoted</code> to <code>Emailed</code> (Viber/Email modal) to <code>Approved</code> (mandatory PO Payment Terms modal) to <code>Cancelled</code> (mandatory reason, blocked once <code>Delivered</code>/<code>Completed</code>), and mark physical-only orders <code>Delivered</code>.</td>
+<td style="text-align:left">Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-SALES-03</code></td>
+<td style="text-align:left">Sales shall export filtered CSVs, Landscape Summary PDFs, Official LGChem Quotation PDFs (with dynamic Brand New/Refilling headings &amp; Warranty Matrix), blue <code>EMAILED</code> PDFs, and dual <code>EMAILED + SERVED</code> stamped PDFs.</td>
+<td style="text-align:left">Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-SALES-04</code></td>
+<td style="text-align:left">Approving or cancelling a quotation shall trigger <code>handoffApprovedSalesDeal</code> / <code>cancelApprovedSalesDeal</code> across Accounting AR, After-Sales, Credit &amp; Collection, and Customer Portal.</td>
+<td style="text-align:left">Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (Client-side; atomic Laravel transaction in Sprint 3)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="35-accounting-portal-fr-acc">3.5 Accounting Portal (<code>FR-ACC</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-ACC-01</code></td>
+<td style="text-align:left">Accounting shall manage all 5 Common Operational Divisions: Accounts Receivable (<code>INV-YYYY-XXXX</code> with auto-aging <code>Current</code>/<code>30d</code>/<code>60d</code>/<code>90d+</code>), Accounts Payable (<code>APV-YYYY-XXXX</code>), General Ledger (DR/CR + Trial Balance), Payroll (Gross/Deductions/Net), and FP&amp;A (Forecast vs. Actual variance).</td>
+<td style="text-align:left">Accounting, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (AR sync live; other 4 UIs mocked)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-ACC-02</code></td>
+<td style="text-align:left">Accounting shall manage all 5 Specialized Accounting Functions (Cost, Financial, Internal Audit &amp; Controls, Managerial, Tax Accounting) with auto-sync to the Accounting dashboard.</td>
+<td style="text-align:left">Accounting, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done (Mocked)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-ACC-03</code></td>
+<td style="text-align:left">Accounting AR shall reconcile or void invoices (with mandatory <code>Void</code> reason) via <code>ar-reconciliation-sync.js</code>, syncing <code>Paid</code>/<code>Partial Paid</code>/<code>Void</code> to <code>/customer</code> and Credit &amp; Collection, and accepting payment write-backs from Credit.</td>
+<td style="text-align:left">Accounting, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-ACC-04</code></td>
+<td style="text-align:left">Accounting shall export bulk filtered CSVs (UTF-8 BOM), bulk Landscape PDFs, and single-row 1-page CSV/PDF vouchers.</td>
+<td style="text-align:left">Accounting, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done</td>
+</tr>
+</tbody>
+</table>
+<h3 id="36-after-sales-portal-fr-as">3.6 After-Sales Portal (<code>FR-AS</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-AS-01</code></td>
+<td style="text-align:left">After-Sales shall manage 4 consolidated divisions across 2 groups: <code>Help Desk &amp; Inquiries</code>, <code>Refilling, Repairs &amp; Maintenance</code>, <code>Installation &amp; Training</code>, and <code>Warranties, Returns &amp; Replacements</code> (with backward-compatible legacy route/division aliases).</td>
+<td style="text-align:left">After-Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-AS-02</code></td>
+<td style="text-align:left">After-Sales shall track SLA due dates, priority (<code>Low</code>/<code>Medium</code>/<code>High</code>/<code>Urgent</code>), technician assignment, ticket lifecycles (<code>Open</code> to <code>Scheduled</code> to <code>In Progress</code> to <code>Completed</code>/<code>Cancelled</code>/<code>Closed</code>), and auto-complete linked <code>/customer</code> refill/install orders to <code>Delivered</code> upon <code>Completed</code>.</td>
+<td style="text-align:left">After-Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-AS-03</code></td>
+<td style="text-align:left">After-Sales shall export division CSV and PDF reports.</td>
+<td style="text-align:left">After-Sales, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done</td>
+</tr>
+</tbody>
+</table>
+<h3 id="37-credit--collection-portal-fr-cc">3.7 Credit &amp; Collection Portal (<code>FR-CC</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-CC-01</code></td>
+<td style="text-align:left">Credit &amp; Collection shall manage 3 consolidated Business Credit views (<code>Installment &amp; Term 50/50 2-Gives</code>, <code>Revolving &amp; Open</code>, <code>Trade &amp; Commercial</code>, with legacy redirects for retired views) with credit limits, utilization %, and risk ratings.</td>
+<td style="text-align:left">Credit, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done (Mocked)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-CC-02</code></td>
+<td style="text-align:left">Credit &amp; Collection shall manage 4 Collection Stages (<code>Preventive &amp; Pre-Due</code> DPD &lt;= 0, <code>Soft &amp; Early</code> 1–30 DPD, <code>Hard &amp; Late</code> 31–90 DPD, <code>Third-Party &amp; Legal</code> 90+ DPD) with 7 payment plans, auto-aging, manual stage lock/reset, and read-only <code>Void</code> status.</td>
+<td style="text-align:left">Credit, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-CC-03</code></td>
+<td style="text-align:left">Credit &amp; Collection shall run duplicate-safe two-way sync with Accounting AR (<code>SYNC-AR-*</code>), writing back <code>Partial Paid</code> / <code>Collected</code> payments to AR and reflecting AR <code>Void</code> / <code>Reconciled</code> updates, plus exporting CSV/PDF reports.</td>
+<td style="text-align:left">Credit, Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired (Scheduled <code>credit:sync-aging</code> job in Sprint 3)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="38-admin--shared-workspace-fr-admin">3.8 Admin &amp; Shared Workspace (<code>FR-ADMIN</code>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">ID</th>
+<th style="text-align:left">Requirement</th>
+<th style="text-align:left">Role(s)</th>
+<th style="text-align:left">Priority</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>FR-ADMIN-01</code></td>
+<td style="text-align:left">Admin shall manage user accounts, registration approvals (<code>Pending</code> to <code>Active</code> to <code>Deactivated</code>/<code>Suspended</code>), role assignments, and login/logout audit history (<code>/admin/access-accounts</code>, <code>/admin/login-history</code>).</td>
+<td style="text-align:left">Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-ADMIN-02</code></td>
+<td style="text-align:left">Admin shall manage the central Fire-Safety Product Catalog (<code>/admin/products</code>, <code>/api/products</code>), Employee ID Register (<code>/admin/id-register</code>), and company announcements.</td>
+<td style="text-align:left">Admin</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">Partially Wired</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>FR-ADMIN-03</code></td>
+<td style="text-align:left">Internal staff across all 5 portals shall access Shared Workspace modules: Attendance (time-in/out), Documents (uploads up to 25 MB), Calendar, and Profile.</td>
+<td style="text-align:left">All Internal Staff</td>
+<td style="text-align:left">Must-Have</td>
+<td style="text-align:left">UI Done (Mocked; Laravel <code>Storage</code> &amp; CRUD in Sprint 3)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="39-cross-department-workflows--status-lifecycles">3.9 Cross-Department Workflows &amp; Status Lifecycles</h3>
+<h4 id="entity-status-lifecycles--ownership">Entity Status Lifecycles &amp; Ownership</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Entity</th>
+<th style="text-align:left">Lifecycle States</th>
+<th style="text-align:left">Status Owner(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Customer Order (<code>ORD-...</code>)</strong></td>
+<td style="text-align:left"><code>Order Placed</code> → <code>Processing</code> → <code>Delivered</code> / <code>Cancelled</code></td>
+<td style="text-align:left">Customer (create/cancel pre-processing), Sales (deliver physical goods), After-Sales (auto-deliver on refill/install completion), Admin (override)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Refill Order (<code>RFL-...</code>)</strong></td>
+<td style="text-align:left"><code>Service Requested</code> → <code>In Progress</code> → <code>Completed</code> / <code>Cancelled</code></td>
+<td style="text-align:left">Customer (create/cancel), After-Sales (progress/complete)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Quotation (<code>Q-YYYY-###</code>)</strong></td>
+<td style="text-align:left"><code>Quoted</code> → <code>Emailed</code> → <code>Approved</code> → <code>Cancelled</code></td>
+<td style="text-align:left">Sales / Admin (<code>Quoted</code> to <code>Approved</code>/<code>Cancelled</code>; hard delete disabled)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Invoice / AR (<code>INV-...</code>)</strong></td>
+<td style="text-align:left"><code>Posted</code> / <code>Pending Review</code> → <code>Partial Paid</code> / <code>Overdue</code> → <code>Reconciled</code> (<code>Paid</code>) / <code>Void</code></td>
+<td style="text-align:left">Customer (submit ref), Accounting / Admin (reconcile or void with reason)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Service Ticket (<code>HD</code>/<code>RPL</code>/<code>INS</code>/<code>AS</code>)</strong></td>
+<td style="text-align:left"><code>Open</code> → <code>Scheduled</code> → <code>In Progress</code> → <code>Completed</code> / <code>Cancelled</code> / <code>Closed</code></td>
+<td style="text-align:left">After-Sales / Admin</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Collection Account (<code>SYNC-AR-...</code>)</strong></td>
+<td style="text-align:left"><code>Pending</code> → <code>Follow-Up Sent</code> / <code>Overdue</code> / <code>Partial Paid</code> → <code>Collected</code> / <code>Void</code></td>
+<td style="text-align:left">Credit &amp; Collection / Admin (<code>Void</code> is read-only from AR/Sales)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="fulfillment--delivery-ownership-matrix">Fulfillment &amp; Delivery Ownership Matrix</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Order Type</th>
+<th style="text-align:left">Where It Gets Updated (Owner)</th>
+<th style="text-align:left">Trigger &amp; Downstream Sync</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Brand-New Physical Goods</strong> (<code>ORD-...</code> or physical <code>Q-...</code> — Delivery or Pickup)</td>
+<td style="text-align:left"><strong>Sales Portal</strong> (<code>/sales/all</code>, <code>/sales/store-sales</code>, <code>/sales/quotations</code>)</td>
+<td style="text-align:left"><strong>Sales</strong> flips <code>Order Placed</code> → <code>Processing</code> → <code>Delivered</code>. Deducts stock from <code>/api/products</code>, locks cancellation in Sales, starts the 1–5y warranty clock, and updates <code>/customer</code> to <code>Delivered</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Refills, Repairs &amp; Installations</strong> (<code>RFL-...</code> / <code>INS-...</code> / <code>RPL-...</code>)</td>
+<td style="text-align:left"><strong>After-Sales Portal</strong> (<code>Refilling, Repairs &amp; Maintenance</code> or <code>Installation &amp; Training</code>)</td>
+<td style="text-align:left"><strong>After-Sales</strong> moves the ticket <code>Open</code> → <code>Scheduled</code> → <code>In Progress</code> → <code>Completed</code>. Marking it <code>Completed</code> automatically flips the linked order in <code>/customer</code> and Sales to <code>Delivered</code> / <code>Completed</code> and locks cancellation.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Mixed Orders</strong> (Physical items + Installation/Refill)</td>
+<td style="text-align:left"><strong>After-Sales</strong> (service milestone) or <strong>Admin</strong> override</td>
+<td style="text-align:left">Keep Sales read-only on fulfillment once handed off to After-Sales—only mark the order fully <code>Delivered</code> / <code>Completed</code> when the final service ticket is completed (or via <code>Admin</code> override).</td>
+</tr>
+</tbody>
+</table>
+<h4 id="unified-online--offline-transaction-flow">Unified Online &amp; Offline Transaction Flow</h4>
+<p>Online checkouts (<code>/store</code>, <code>/customer</code>) and Offline Sales approvals (<code>/sales/quotations</code>) differ only at entry and converge into one unified downstream pipeline:</p>
+<pre><code class="language-mermaid"><div class="mermaid">flowchart TD
+    CAT[("Single Product Catalog (/api/products + 2026 Pricelists)")]
+
+    subgraph Online["Track A: Online Self-Service"]
+        O1["Storefront (/store) or Quick Order (/customer)"]
+        O2["Checkout: Fixed Price + Payment Method (COD, Bank, GCash, Check, Net 30, 50/50)"]
+        O1 --> O2
+    end
+
+    subgraph Offline["Track B: Offline / B2B Sales (/sales/quotations)"]
+        F1["Walk-in, Phone, Viber, Email, or B2B Inquiry"]
+        F2["Draft Quote (Quoted): Q-YYYY-### + customerEmail"]
+        F3["Emailed (Viber/Email): Official or Blue EMAILED PDF"]
+        F4["Approved Modal: Select PO Payment Terms"]
+        F5["Approved: Dual EMAILED + SERVED Stamped PDF"]
+        F1 --> F2 --> F3 --> F4 --> F5
+    end
+
+    CAT -.->|"Live Prices"| O1
+    CAT -.->|"Live Prices"| F2
+
+    CONV["CONVERGENCE POINT: handoffApprovedSalesDeal / Atomic Laravel Handoff"]
+    O2 -->|"ORD / RFL"| CONV
+    F5 -->|"Q-YYYY-###"| CONV
+
+    subgraph Downstream["Unified Downstream Portals"]
+        SALES["Sales: Approved Order / Revenue"]
+        AR["Accounting AR: INV-YYYY-#### (+30d for Net 30 / 50-50)"]
+        AS["After-Sales: RPL / INS Ticket (3-day SLA)"]
+        CC["Credit & Collection: Pre-Due -> Soft -> Hard -> Legal"]
+        CUST["Customer Portal: Tracking, Billing, Receipts & My Quotations"]
+    end
+
+    CONV --> SALES
+    CONV --> AR
+    CONV -->|"If Refill / Install"| AS
+    CONV -->|"If Net 30 / 50-50"| CC
+    CONV -->|"Online or Matched Email"| CUST
+
+    CUST -->|"Submit Payment Ref"| AR
+    AR -->|"Daily Aging (DPD > 0)"| CC
+    CC -->|"Partial Paid / Collected Write-Back"| AR
+    AR -->|"Paid / Reconciled / Void Sync"| CUST
+    AR -->|"Auto-Close Collected / Void"| CC
+    AS -->|"Completed -> Delivered + 1-5y Warranty"| CUST
+</div></code></pre>
+<hr>
+<h2 id="4-interface-requirements">4. Interface Requirements</h2>
+<h3 id="41-user-interfaces">4.1 User Interfaces</h3>
+<ul>
+<li><strong>Frontend Stack:</strong> React 19 + Vite 6 SPA using Vanilla CSS (<code>src/styles/</code>).</li>
+<li><strong>Unified Shell:</strong> All 5 internal portals render inside <code>&lt;DashboardLayout /&gt;</code> (<code>&lt;Topbar /&gt;</code>, <code>&lt;Sidebar /&gt;</code>, <code>&lt;Outlet /&gt;</code>, <code>&lt;Footer /&gt;</code>), driven by <code>src/config/portal-config.js</code>.</li>
+<li><strong>Cross-Tab Live Sync (Must-Have):</strong> Portal and Customer views listen to <code>window</code> <code>storage</code> (<code>STORAGE_KEYS.DEPARTMENT_RECORDS</code>, <code>CUSTOMER_ORDERS</code>, <code>STORE_CART</code>, <code>ACTIVE_SESSION</code>) and <code>focus</code> events so open tabs auto-refresh without manual page reloads. <em>(Note: Accounting Dashboard/Specialized and Business Credit views will complete this listener alongside Sprint 3 API wiring.)</em></li>
+<li><strong>Theming &amp; Responsiveness:</strong> Light/Dark mode (<code>body.dark</code> persisted in <code>lgchem_theme</code>), LGChem cherry red tokens (<code>#D20A2E</code>), and responsive desktop/mobile layouts (<code>&lt;= 900px</code>) with zero horizontal overflow.</li>
+</ul>
+<h3 id="42-software--api-interfaces">4.2 Software &amp; API Interfaces</h3>
+<ul>
+<li><strong>REST API (<code>docs/api-contract.md</code>):</strong> JSON over HTTP/HTTPS (<code>GET</code>, <code>POST</code>, <code>PATCH</code>, <code>DELETE</code> under <code>/api/*</code>), configured via <code>VITE_API_BASE_URL</code> with CORS for the SPA origin.</li>
+<li><strong>Authentication &amp; MFA:</strong> Laravel Sanctum Bearer token / session auth (<code>Authorization: Bearer &lt;token&gt;</code> / <code>X-Session-Id</code>) + Email OTP MFA via Laravel Mail (<code>/api/auth/register</code>, <code>/api/auth/login</code>, <code>/api/auth/verify-otp</code>, <code>/api/auth/logout</code>).</li>
+<li><strong>File Storage &amp; Exports:</strong>
+<ul>
+<li>Document uploads, announcement attachments, product images, and ID photos via <code>multipart/form-data</code> using Laravel <code>Storage</code> (max <strong>25 MB</strong> per upload).</li>
+<li>Client-side generation of Official/Stamped Quotation PDFs, Order Receipt PDFs, Division CSV/PDF reports, and barcodes via <code>jspdf</code>, <code>jspdf-autotable</code>, and <code>jsbarcode</code>.</li>
+</ul>
+</li>
+<li><strong>Transitional Client Storage:</strong> <code>localStorage</code>, <code>sessionStorage</code>, and <code>IndexedDB</code> (<code>LG_CHEM_DocumentManagement</code>) preserve data during frontend phases and sync across same-origin tabs.</li>
+</ul>
+<h3 id="43-data--database-interfaces">4.3 Data &amp; Database Interfaces</h3>
+<ul>
+<li><strong>Database:</strong> MySQL 8.0+ (<code>lgchem_management</code>, <code>utf8mb4_unicode_ci</code>).</li>
+<li><strong>Core Schemas (<code>database/schemas/01_*.sql</code> – <code>10_*.sql</code>):</strong> <code>user_accounts</code>, <code>users</code>, <code>login_logout_history</code>, <code>announcements</code>, <code>attendance_records</code>, <code>calendar_records</code>, <code>documents</code>, <code>id_register</code>, <code>products</code>, <code>department_records</code> (with <code>metadata</code> JSON cast as <code>array</code> in Laravel), and <code>customer_orders</code>.</li>
+</ul>
+<hr>
+<h2 id="5-performance-requirements">5. Performance Requirements</h2>
+<h3 id="51-static-performance-requirements">5.1 Static Performance Requirements</h3>
+<ul>
+<li><strong>Concurrent Roles:</strong> System shall support simultaneous authenticated sessions across all 6 user roles without cross-role data leakage.</li>
+<li><strong>Upload Capacity:</strong> File uploads via Laravel <code>Storage</code> shall support attachments up to <strong>25 MB</strong>.</li>
+<li><strong>Build Integrity:</strong> Production builds (<code>npm run build</code>) shall complete with <strong>0 errors and 0 warnings</strong>.</li>
+<li><strong>Viewport Support:</strong> UI shall render cleanly across desktop and mobile viewports (<code>&lt;= 900px</code>) with zero horizontal overflow.</li>
+</ul>
+<h3 id="52-dynamic-performance-requirements">5.2 Dynamic Performance Requirements</h3>
+<ul>
+<li><strong>Lazy Loading:</strong> Portal routes shall be lazy-loaded via React Router to minimize initial bundle size.</li>
+<li><strong>Responsiveness &amp; Batching:</strong> Cross-tab <code>storage</code>/<code>focus</code> refreshes and API pagination/filtering shall keep UI interactions responsive, targeting sub-second standard CRUD responses on local/production Laravel + MySQL deployments.</li>
+</ul>
+<hr>
+<h2 id="6-design-constraints">6. Design Constraints</h2>
+<h3 id="61-standards">6.1 Standards</h3>
+<ul>
+<li><strong>Codebase Conventions:</strong> Standard JavaScript (<code>.jsx</code>/<code>.js</code>) and Vanilla CSS only (no TypeScript, CSS frameworks, or extra UI libraries); strict <code>kebab-case</code> file/folder naming; <code>@/</code> path alias.</li>
+<li><strong>API &amp; Git Standards:</strong> Endpoints must match <code>docs/api-contract.md</code>; commits follow Conventional Commits on feature branches merged into <code>dev</code> via Pull Request (never pushing directly to <code>dev</code> or <code>main</code>).</li>
+</ul>
+<h3 id="62-resource-limits">6.2 Resource Limits</h3>
+<ul>
+<li><strong>Team &amp; Cadence:</strong> 4-person development team operating in 1-week sprints (8 hrs/day) with zero-overlap portal folder ownership.</li>
+<li><strong>Payment Processing Constraint:</strong> No third-party payment gateway integration in the current release; payments rely on manual reference verification and Accounting AR reconciliation.</li>
+</ul>
+<h3 id="63-operating-environment">6.3 Operating Environment</h3>
+<ul>
+<li><strong>Frontend:</strong> Modern evergreen desktop and mobile web browsers (with Service Worker support for offline contact fallback).</li>
+<li><strong>Backend:</strong> PHP 8.2+ / Laravel REST API with Laravel Sanctum, Laravel Mail, and Laravel Storage.</li>
+<li><strong>Database:</strong> MySQL 8.0+.</li>
+</ul>
+<h3 id="64-policies--business-rules">6.4 Policies &amp; Business Rules</h3>
+<ul>
+<li><strong>BR-01 (Online vs. Offline Ordering):</strong> Standard fixed-price products and cylinder refills are ordered directly via <code>/store</code> or <code>/customer</code>; formal quotations (<code>Q-YYYY-###</code>) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (<code>/sales/quotations</code>). Registered B2B customers matched by <code>customerEmail</code> may view their Sales quotations read-only under <code>My Quotations</code> in <code>/customer</code>.</li>
+<li><strong>BR-02 (Credit Terms &amp; Eligibility):</strong> <code>Company Terms (Net 30)</code> and <code>50/50 2-Gives</code> (max 30-day maturity) apply a 30-day due date and log to both Accounting AR and Credit &amp; Collection. In Sprint 3, storefront checkout visibility for <code>Net 30</code> and <code>50/50 2-Gives</code> shall be restricted to credit-approved Corporate/B2B accounts (currently visible to all signed-in customers in <code>dev</code> for demo/testing).</li>
+<li><strong>BR-03 (2026 LGChem Warranty Matrix):</strong> Warranty duration follows the official 2026 LGChem policy starting on <code>Delivered</code> / <code>Completed</code> date: Dry Chemical &amp; AFFF (<code>2 yrs</code> Brand New / <code>1 yr</code> Refill); HCFC-123, HFC-236fa &amp; FM-200 (<code>5 yrs</code> Brand New / <code>2 yrs</code> Refill); CO2, PPE &amp; Other Equipment (<code>1 yr</code>).</li>
+<li><strong>BR-04 (Order Delivery Ownership):</strong> Physical-only product orders are marked <code>Processing</code> to <code>Delivered</code> by <strong>Sales</strong>; refilling and installation orders are marked <code>Completed</code> (auto-syncing <code>/customer</code> and Sales to <code>Delivered</code> / <code>Completed</code>) by <strong>After-Sales</strong>. For mixed orders (physical items + refill/installation), Sales remains read-only on fulfillment once handed off to After-Sales until the final service ticket is <code>Completed</code>; <strong>Admin</strong> holds override authority for all cases. (Production/field staff do not log into the system; office staff update delivery/completion statuses upon receipt of signed DRs.)</li>
+<li><strong>BR-05 (Approval, Void &amp; Audit Trail Authority):</strong> Under the 6-role RBAC model, <code>sales</code> and <code>admin</code> may mark quotations <code>Approved</code> (with mandatory PO Payment Terms); <code>accounting</code> and <code>admin</code> may mark AR invoices <code>Reconciled</code> or <code>Void</code> (requiring a mandatory reason). Hard deletion of approved/financial records is prohibited to preserve audit trails.</li>
+<li><strong>BR-06 (Single Source of Truth for Payments):</strong> Accounting AR owns the authoritative <code>Paid / Reconciled</code> and <code>Void</code> invoice states. AR updates automatically sync to <code>/customer</code> and Credit &amp; Collection, and payments logged in Credit &amp; Collection write back to the linked AR invoice without creating duplicate records.</li>
+<li><strong>BR-07 (Post-Approval Cancellation Cascade):</strong> Cancelling an <code>Approved</code> quotation (with mandatory reason) automatically voids unpaid AR invoices (warning Accounting if already <code>Paid / Reconciled</code> for manual credit memo handling), cancels/closes open After-Sales tickets, marks linked Credit &amp; Collection entries read-only <code>Void</code>, and cancels non-delivered Customer orders.</li>
+<li><strong>BR-08 (Authentication &amp; Email MFA Policy):</strong> Customer auth (<code>/customer/login</code>, <code>/customer/register</code>) is separated from internal staff auth (<code>/login</code>). In Sprint 3, Email OTP MFA via Laravel Mail shall be required for all internal staff and Admin roles (<code>admin</code>, <code>accounting</code>, <code>sales</code>, <code>aftersales</code>, <code>credit</code>); <code>customer</code> accounts bypass MFA for frictionless checkout.</li>
+<li><strong>Security Policy:</strong> Demo login fixtures are strictly for local development; production credentials, API keys, and binary installers (<code>*.msi</code>, <code>*.exe</code>) must never be committed to Git.</li>
+</ul>
+<hr>
+<h2 id="7-non-functional-requirements">7. Non-Functional Requirements</h2>
+<ul>
+<li><strong>Security:</strong> Bcrypt/Argon2 password hashing, Laravel Sanctum token/session auth + Email OTP MFA for staff/Admin, server-side RBAC middleware, <code>FormRequest</code> input validation, and no hardcoded production credentials.</li>
+<li><strong>Usability &amp; Accessibility:</strong> Consistent LGChem brand tokens (<code>#D20A2E</code>), semantic feedback colors (<code>success</code>, <code>warning</code>, <code>info</code>, <code>danger</code>), Light/Dark mode (<code>body.dark</code>), and responsive desktop/mobile (<code>&lt;= 900px</code>) with zero horizontal overflow.</li>
+<li><strong>Reliability:</strong> Clean production builds (<code>npm run build</code>), branded 404 recovery screen, cached offline contact fallback, and atomic server-side transactions for cross-portal handoffs in Sprint 3.</li>
+<li><strong>Portability &amp; Maintainability:</strong> Modular portal-owned directories (<code>src/pages/&lt;portal&gt;/</code>), schema-driven division pages, and standard REST/JSON + MySQL 8.0 architecture.</li>
+</ul>
+<hr>
+<h2 id="8-preliminary-schedule-and-budget">8. Preliminary Schedule and Budget</h2>
+<h3 id="81-preliminary-schedule-4-sprint-roadmap">8.1 Preliminary Schedule (4-Sprint Roadmap)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Sprint</th>
+<th style="text-align:left">Focus</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Sprint 1</strong></td>
+<td style="text-align:left">Foundation, Auth, Admin &amp; Specialized Accounting</td>
+<td style="text-align:left">Completed</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Sprint 2</strong></td>
+<td style="text-align:left">Parallel Department Portal Build &amp; Cross-Portal Sync (<code>PR #13</code>–<code>#24</code>)</td>
+<td style="text-align:left">Completed</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Sprint 3</strong></td>
+<td style="text-align:left">PHP/Laravel Backend, MySQL 8.0, Sanctum + Email MFA, Atomic Handoffs &amp; Live API Switchover</td>
+<td style="text-align:left">In Progress</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Sprint 4</strong></td>
+<td style="text-align:left">End-to-End QA, 6-Role RBAC/Security Audit, Mobile/Dark-Mode Audit &amp; Production Release (<code>dev</code> to <code>main</code>)</td>
+<td style="text-align:left">Planned</td>
+</tr>
+</tbody>
+</table>
+<h3 id="82-preliminary-budget">8.2 Preliminary Budget</h3>
+<ul>
+<li><strong>Development Team:</strong> 4 internal project developers (Bryan T. Cuellar, John Wayne S. Landong, Terrence John B. Manlapaz, Raymark L. Oronan).</li>
+<li><strong>Infrastructure &amp; Deployment:</strong> Local development/capstone environment; production hosting, domain (<code>lgchemt.com.ph</code>), SSL, and SMTP mail service costs are managed directly by LGChem Trading &amp; Manufacturing.</li>
+</ul>
+<hr>
+<h2 id="9-appendices">9. Appendices</h2>
+<h3 id="91-definitions-acronyms--abbreviations">9.1 Definitions, Acronyms &amp; Abbreviations</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Term</th>
+<th style="text-align:left">Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>SRS</strong></td>
+<td style="text-align:left">Software Requirements Specification</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>SPA</strong></td>
+<td style="text-align:left">Single-Page Application</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>RBAC</strong></td>
+<td style="text-align:left">Role-Based Access Control</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MFA / OTP</strong></td>
+<td style="text-align:left">Multi-Factor Authentication / One-Time Password</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AR / AP</strong></td>
+<td style="text-align:left">Accounts Receivable / Accounts Payable</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GL / FP&amp;A</strong></td>
+<td style="text-align:left">General Ledger / Financial Planning &amp; Analysis</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>PO / COD</strong></td>
+<td style="text-align:left">Purchase Order / Cash on Delivery</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DPD / SLA</strong></td>
+<td style="text-align:left">Days Past Due / Service Level Agreement</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>RMA</strong></td>
+<td style="text-align:left">Return Merchandise Authorization</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92-scope-trim--deferral-log-decisions">9.2 Scope Trim &amp; Deferral Log (Decisions)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Item / Division</th>
+<th style="text-align:left">Decision</th>
+<th style="text-align:left">Reason / Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Sales 10 SaaS Sub-Divisions &amp; CRM fields (<code>dealStage</code>, <code>winProbability</code>)</td>
+<td style="text-align:left"><strong>Removed / Merged</strong></td>
+<td style="text-align:left">Consolidated into unified <code>Quotations &amp; Sales Orders</code> (<code>PR #17</code>/<code>#18</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">Sales <code>Import Sample Catalog Quotes</code> button</td>
+<td style="text-align:left"><strong>Removed</strong></td>
+<td style="text-align:left">Dev-only helper removed in <code>7b979f5</code> to prevent inflated KPIs</td>
+</tr>
+<tr>
+<td style="text-align:left">After-Sales 8 Divisions → 4 Divisions</td>
+<td style="text-align:left"><strong>Consolidated</strong></td>
+<td style="text-align:left">Merged into 2 groups &amp; 4 pages (<code>PR #22</code>) with legacy route/division aliases</td>
+</tr>
+<tr>
+<td style="text-align:left">Storefront <code>Flash Deals &amp; Promotions</code></td>
+<td style="text-align:left"><strong>Removed</strong></td>
+<td style="text-align:left">Simplified storefront to active LGChem products &amp; services (<code>PR #13</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">Customer <code>My Quotations</code></td>
+<td style="text-align:left"><strong>Restored (Read-Only)</strong></td>
+<td style="text-align:left">B2B customers matched via <code>customerEmail</code> view Sales quotes &amp; download PDFs (<code>PR #19</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">Credit &amp; Collection Business Credit (5 → 3 views)</td>
+<td style="text-align:left"><strong>Consolidated (Done)</strong></td>
+<td style="text-align:left">Retired <code>Secured vs. Unsecured</code> &amp; <code>Term Lengths</code> with legacy redirects; kept 3 core views (<code>Installment &amp; Term 50/50 2-Gives</code>, <code>Revolving &amp; Open</code>, <code>Trade &amp; Commercial</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">Accounting <code>FP&amp;A</code> vs. Specialized <code>Financial/Managerial</code></td>
+<td style="text-align:left"><strong>Phase 1B / Under Review</strong></td>
+<td style="text-align:left">Kept in <code>dev</code> for v1.0; candidate to streamline if staff use one monthly report set</td>
+</tr>
+<tr>
+<td style="text-align:left">Shared <code>Attendance</code> &amp; <code>Calendar</code> in every portal</td>
+<td style="text-align:left"><strong>Keep (v1.0) / Review</strong></td>
+<td style="text-align:left">Kept in all 5 internal portals as built in <code>dev</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="93-references">9.3 References</h3>
+<ul>
+<li><code>docs/scrum-plan.md</code> — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.</li>
+<li><code>docs/api-contract.md</code> — Backend REST API endpoints and <code>department_records.metadata</code> JSON contract.</li>
+<li><code>docs/color-palette.md</code> — LGChem brand and semantic color tokens.</li>
+<li><code>database/schemas/</code> — MySQL 8.0 table definitions (<code>01_*.sql</code> – <code>10_*.sql</code>).</li>
+</ul>
+
+</body>
+</html>
