@@ -219,19 +219,19 @@ export function AdminDashboardPage() {
                   },
                   {
                     label: 'Sales Portal',
-                    sub: '10 divisions (Pipeline, Channels & RevOps)',
+                    sub: 'All Transactions (Quotations & Online Orders)',
                     count: deptCounts.sales,
                     path: '/sales',
                   },
                   {
                     label: 'After-Sales Portal',
-                    sub: '8 divisions (SLA Tickets & Warranty)',
+                    sub: '4 divisions (Support, Refilling, Install & Warranty)',
                     count: deptCounts['after-sales'],
                     path: '/after-sales',
                   },
                   {
                     label: 'Credit & Collection Portal',
-                    sub: '9 divisions (Business Credit & Collections)',
+                    sub: '7 divisions (3 Business Credit & 4 Collection Stages)',
                     count: deptCounts['credit-collection'],
                     path: '/credit-collection',
                   },
