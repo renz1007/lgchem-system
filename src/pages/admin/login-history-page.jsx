@@ -1,8 +1,36 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
+import { normalizeRole } from '@/utils/auth-session';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
 import '@/styles/pages/dashboard.css';
 import '@/styles/pages/admin-modules.css';
+
+const ROLE_OPTIONS = [
+  { value: 'admin', label: 'Administrator' },
+  { value: 'sales', label: 'Sales' },
+  { value: 'accounting', label: 'Accounting' },
+  { value: 'aftersales', label: 'After-Sales' },
+  { value: 'credit', label: 'Credit & Collection' },
+  { value: 'customer', label: 'Customer' },
+];
+
+const ROLE_LABELS = Object.fromEntries(
+  ROLE_OPTIONS.map((option) => [option.value, option.label])
+);
+
+function getRoleLabel(role) {
+  const canonical = normalizeRole(role);
+  if (ROLE_LABELS[canonical]) return ROLE_LABELS[canonical];
+  return canonical ? canonical.charAt(0).toUpperCase() + canonical.slice(1) : 'User';
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
 function loadHistory() {
   try {
@@ -17,26 +45,30 @@ function loadHistory() {
   }
 }
 
-function normalizeRole(role) {
-  const value = String(role || 'Employee').trim().toLowerCase();
-  const map = {
-    administrator: 'Administrator',
-    admin: 'Administrator',
-    manager: 'Manager',
-    staff: 'Staff',
-    employee: 'Employee',
-  };
-  return (
-    map[value] ||
-    (value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Employee')
-  );
-}
-
 export function LoginHistoryPage() {
   const [records, setRecords] = useState(loadHistory);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
+
+  const refreshHistory = useCallback(() => {
+    setRecords(loadHistory());
+  }, []);
+
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (!event.key || event.key === STORAGE_KEYS.LOGIN_HISTORY) {
+        refreshHistory();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', refreshHistory);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', refreshHistory);
+    };
+  }, [refreshHistory]);
 
   const activeSessions = useMemo(() => {
     const latestBySession = new Map();
@@ -73,14 +105,40 @@ export function LoginHistoryPage() {
       .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
   }, [records, search, roleFilter, actionFilter]);
 
-  function handleClearHistory() {
-    if (!window.confirm('Clear all saved login/logout history records?')) return;
-    try {
-      localStorage.setItem(STORAGE_KEYS.LOGIN_HISTORY, JSON.stringify([]));
-      setRecords([]);
-    } catch {
-      window.alert('Unable to clear history.');
-    }
+  function handleExportCsv() {
+    if (filtered.length === 0) return;
+    const headers = [
+      'Account',
+      'Email',
+      'Username',
+      'Role',
+      'Action',
+      'Session ID',
+      'Date & Time (PH)',
+    ];
+    const rows = filtered.map((rec) => [
+      rec.name || 'Unknown Account',
+      rec.email || '',
+      rec.username || '',
+      getRoleLabel(rec.role),
+      rec.action || '',
+      rec.sessionId || '',
+      rec.dateTime || '',
+    ]);
+    const csvContent =
+      '\uFEFF' +
+      [headers, ...rows]
+        .map((row) => row.map(escapeCsvCell).join(','))
+        .join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lgchem-login-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   const loginCount = records.filter((r) => r.action === 'LOGIN').length;
@@ -134,10 +192,11 @@ export function LoginHistoryPage() {
                 onChange={(e) => setRoleFilter(e.target.value)}
               >
                 <option value="all">All Roles</option>
-                <option value="Administrator">Administrator</option>
-                <option value="Manager">Manager</option>
-                <option value="Staff">Staff</option>
-                <option value="Employee">Employee</option>
+                {ROLE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
               <select
                 value={actionFilter}
@@ -150,19 +209,18 @@ export function LoginHistoryPage() {
               <button
                 type="button"
                 className="am-btn am-btn-soft"
-                onClick={() => setRecords(loadHistory())}
+                onClick={refreshHistory}
               >
                 <i className="fa-solid fa-rotate" /> Refresh
               </button>
-              {records.length > 0 && (
-                <button
-                  type="button"
-                  className="am-btn am-btn-danger"
-                  onClick={handleClearHistory}
-                >
-                  Clear Log
-                </button>
-              )}
+              <button
+                type="button"
+                className="am-btn am-btn-soft"
+                onClick={handleExportCsv}
+                disabled={filtered.length === 0}
+              >
+                <i className="fa-solid fa-file-csv" /> Export CSV
+              </button>
             </div>
 
             <div className="am-table-wrap">
@@ -202,7 +260,7 @@ export function LoginHistoryPage() {
                         <td>{rec.username || '—'}</td>
                         <td>
                           <span className="am-badge">
-                            {normalizeRole(rec.role)}
+                            {getRoleLabel(rec.role)}
                           </span>
                         </td>
                         <td>

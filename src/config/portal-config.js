@@ -47,7 +47,7 @@ export const PORTALS = {
         path: '/admin/calendar',
       },
       {
-        label: 'History',
+        label: 'Login History',
         icon: 'fa-solid fa-clock',
         path: '/admin/login-history',
       },
