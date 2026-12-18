@@ -34,6 +34,10 @@ import {
   formatHandoffNotice,
   handoffApprovedSalesDeal,
 } from '@/services/sales-handoff-service';
+import {
+  approvePendingPriceOrder,
+  rejectPendingPriceOrder,
+} from '@/services/customer-orders-service';
 import { isApiConfigured } from '@/services/api-client';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { exportOfficialQuotationPdf } from '@/utils/sales-quotation-pdf';
@@ -56,6 +60,7 @@ const PAYMENT_TERMS_OPTIONS = [
 ];
 
 const STATUS_DEFAULTS = {
+  'Pending Price Approval': { winProbability: '80', dealStage: 'Price Approval' },
   Quoted: { winProbability: '50', dealStage: 'Proposal / Quote' },
   Emailed: { winProbability: '75', dealStage: 'Proposal / Quote' },
   Approved: { winProbability: '100', dealStage: 'Closed Won' },
@@ -103,6 +108,7 @@ function normalizeSalesStatus(rawStatus, metadata) {
   ) {
     return 'Cancelled';
   }
+  if (rawStatus === 'Pending Price Approval') return 'Pending Price Approval';
   if (rawStatus === 'Closed Won' || rawStatus === 'Approved') return 'Approved';
   if (rawStatus === 'Emailed' || rawStatus === 'Served') return 'Emailed';
   return 'Quoted';
@@ -460,13 +466,18 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
 
   const visibleStatuses = useMemo(
     () =>
-      workspaceTab === 'store' ? ['Approved', 'Cancelled'] : config.statuses,
+      workspaceTab === 'store'
+        ? ['Pending Price Approval', 'Approved', 'Cancelled']
+        : workspaceTab === 'all'
+          ? ['Pending Price Approval', ...config.statuses]
+          : config.statuses,
     [workspaceTab, config.statuses]
   );
 
   const statusCounts = useMemo(() => {
     const counts = {
       all: activeWorkspaceRecords.length,
+      'Pending Price Approval': 0,
       Quoted: 0,
       Emailed: 0,
       Approved: 0,
@@ -504,6 +515,85 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
       return matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo;
     });
   }, [activeWorkspaceRecords, search, statusFilter, dateFrom, dateTo]);
+
+  async function handleApprovePriceOverride(rec) {
+    const today = new Date().toISOString().slice(0, 10);
+    const nextMeta = {
+      ...(rec.metadata || {}),
+      dealStage: 'Closed Won',
+      winProbability: '100',
+      approvedAt: today,
+      priceApprovedAt: today,
+    };
+    try {
+      const updated = await updateDepartmentRecord('sales', rec.id, {
+        status: 'Approved',
+        metadata: nextMeta,
+      });
+      const normalizedRecord = {
+        ...updated,
+        status: 'Approved',
+        metadata: nextMeta,
+      };
+      setRecords((prev) =>
+        prev.map((item) => (item.id === rec.id ? normalizedRecord : item))
+      );
+      await approvePendingPriceOrder(normalizedRecord);
+      focusUpdatedTabAndRow('Approved', normalizedRecord.id);
+      setSyncNotice({
+        tone: 'success',
+        message: `Approved requested price for ${rec.referenceNo || rec.title} — released to Accounting AR, Customer Portal & fulfillment.`,
+      });
+    } catch (err) {
+      setSyncNotice({
+        tone: 'danger',
+        message: err?.message || 'Unable to approve requested price.',
+      });
+    }
+  }
+
+  async function handleRejectPriceOverride(rec) {
+    const reason = window.prompt(
+      `Enter rejection reason for ${rec.referenceNo || rec.title}:`,
+      'Requested price override not approved'
+    );
+    if (reason === null) return;
+    const cleanReason =
+      reason.trim() || 'Requested price override rejected by Sales';
+    const today = new Date().toISOString().slice(0, 10);
+    const nextMeta = {
+      ...(rec.metadata || {}),
+      dealStage: 'Closed Lost',
+      winProbability: '0',
+      cancelledAt: today,
+      cancelReason: cleanReason,
+    };
+    try {
+      const updated = await updateDepartmentRecord('sales', rec.id, {
+        status: 'Cancelled',
+        metadata: nextMeta,
+      });
+      const normalizedRecord = {
+        ...updated,
+        status: 'Cancelled',
+        metadata: nextMeta,
+      };
+      setRecords((prev) =>
+        prev.map((item) => (item.id === rec.id ? normalizedRecord : item))
+      );
+      rejectPendingPriceOrder(normalizedRecord, cleanReason);
+      focusUpdatedTabAndRow('Cancelled', normalizedRecord.id);
+      setSyncNotice({
+        tone: 'warning',
+        message: `Rejected price override for ${rec.referenceNo || rec.title} (${cleanReason}).`,
+      });
+    } catch (err) {
+      setSyncNotice({
+        tone: 'danger',
+        message: err?.message || 'Unable to reject requested price.',
+      });
+    }
+  }
 
   function resetForm() {
     setEditingId(null);
@@ -1585,6 +1675,25 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                                   view)
                                 </span>
                               )}
+                              {rec.status === 'Pending Price Approval' &&
+                                rec.metadata?.agreedPrice && (
+                                  <div className="sales-price-approval-banner">
+                                    <strong>Price Override Requested:</strong>{' '}
+                                    {formatAmount(
+                                      rec.metadata.agreedPrice.officialTotal ||
+                                        rec.metadata.agreedPrice
+                                          .officialUnitPrice ||
+                                        rec.amount
+                                    )}{' '}
+                                    → <strong>{formatAmount(rec.amount)}</strong>
+                                    {rec.metadata.agreedPrice.note && (
+                                      <span>
+                                        {' '}
+                                        · Ref: {rec.metadata.agreedPrice.note}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                               {Number(rec.metadata?.discount || 0) > 0 && (
                                 <span>
                                   <strong>Upfront Discount:</strong> −
@@ -1617,7 +1726,14 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                           </td>
                           <td className="sales-nowrap">{rec.recordDate}</td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            {isFulfilled && rec.status !== 'Cancelled' ? (
+                            {rec.status === 'Pending Price Approval' ? (
+                              <span
+                                className="dept-inline-pill"
+                                data-tone="warning"
+                              >
+                                Pending Price Approval
+                              </span>
+                            ) : isFulfilled && rec.status !== 'Cancelled' ? (
                               <span
                                 className="sales-status-locked-pill"
                                 title={`Fulfilled (${fulfilledLabel}) — locked from cancellation`}
@@ -1661,16 +1777,39 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
                             )}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            <div style={{ display: 'flex', gap: 6 }}>
-                              {rec.status !== 'Cancelled' && (
-                                <button
-                                  type="button"
-                                  className="dept-btn dept-btn-soft"
-                                  onClick={() => handleStartEdit(rec)}
-                                  aria-label={`Edit ${rec.title}`}
-                                >
-                                  <Edit3 size={14} aria-hidden="true" />
-                                </button>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              {rec.status === 'Pending Price Approval' ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="dept-btn"
+                                    onClick={() =>
+                                      handleApprovePriceOverride(rec)
+                                    }
+                                  >
+                                    Approve Price
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="dept-btn dept-btn-danger"
+                                    onClick={() =>
+                                      handleRejectPriceOverride(rec)
+                                    }
+                                  >
+                                    Reject
+                                  </button>
+                                </>
+                              ) : (
+                                rec.status !== 'Cancelled' && (
+                                  <button
+                                    type="button"
+                                    className="dept-btn dept-btn-soft"
+                                    onClick={() => handleStartEdit(rec)}
+                                    aria-label={`Edit ${rec.title}`}
+                                  >
+                                    <Edit3 size={14} aria-hidden="true" />
+                                  </button>
+                                )
                               )}
                             </div>
                           </td>
