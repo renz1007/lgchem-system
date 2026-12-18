@@ -364,16 +364,20 @@ export function formatArLineItemsSummary(meta = {}) {
 export function getArBillingDetails(rec) {
   const meta = rec?.metadata || {};
   const email = String(meta.clientEmail || meta.customerEmail || '').trim();
+  const location = String(meta.clientLocation || meta.deliveryAddress || '').trim();
   const paymentTerms = String(meta.paymentTerms || meta.paymentMethod || '').trim();
   const sourceRef = String(meta.orderRef || meta.sourceSalesRef || '').trim();
+  const itemsSummary = formatArLineItemsSummary(meta);
 
   return [
-    { key: 'attnPerson', label: 'Attention', value: String(meta.attnPerson || '').trim() },
-    { key: 'clientMobile', label: 'Mobile', value: String(meta.clientMobile || '').trim() },
-    { key: 'clientEmail', label: 'Email', value: email, wide: true },
-    { key: 'paymentTerms', label: 'Terms', value: paymentTerms },
-    { key: 'paymentReference', label: 'Payment Ref', value: String(meta.paymentReference || '').trim() },
-    { key: 'sourceRef', label: 'Order / Quote Ref', value: sourceRef },
+    { key: 'attnPerson', group: 'contact', label: 'Attention', value: String(meta.attnPerson || '').trim() },
+    { key: 'clientMobile', group: 'contact', label: 'Mobile', value: String(meta.clientMobile || '').trim() },
+    { key: 'clientEmail', group: 'contact', label: 'Email', value: email, wide: true },
+    { key: 'clientLocation', group: 'contact', label: 'Location', value: location, wide: true },
+    { key: 'lineItems', group: 'contact', label: 'Items', value: itemsSummary, wide: true },
+    { key: 'paymentTerms', group: 'payment', label: 'Terms', value: paymentTerms },
+    { key: 'paymentReference', group: 'payment', label: 'Payment Ref', value: String(meta.paymentReference || '').trim() },
+    { key: 'sourceRef', group: 'payment', label: 'Order / Quote Ref', value: sourceRef },
   ].filter((item) => Boolean(item.value));
 }
 
