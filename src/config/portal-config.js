@@ -22,9 +22,9 @@ export const PORTALS = {
         path: '/admin/attendance',
       },
       {
-        label: 'Create and Access Account',
+        label: 'User Accounts',
         icon: 'fa-solid fa-user-shield',
-        path: '/admin/access-accounts',
+        path: '/admin/user-accounts',
       },
       {
         label: 'Documents',
@@ -47,7 +47,7 @@ export const PORTALS = {
         path: '/admin/calendar',
       },
       {
-        label: 'History',
+        label: 'Login History',
         icon: 'fa-solid fa-clock',
         path: '/admin/login-history',
       },

@@ -16,6 +16,7 @@ import {
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
 import { SPECIALIZED_ACCOUNTING_CONFIG } from '@/config/specialized-accounting-config';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
   createDepartmentRecord,
   deleteDepartmentRecord,
@@ -83,6 +84,31 @@ export function SpecializedAccountingPage({ divisionTitle }) {
     setNotes('');
     setMeta(buildInitialMeta(config.extraFields));
   }, [divisionTitle, config]);
+
+  useEffect(() => {
+    function refreshDivisionRecords() {
+      listDepartmentRecords('accounting', divisionTitle)
+        .then((data) => {
+          if (Array.isArray(data)) setRecords(data);
+        })
+        .catch(() => {
+          // Ignore background refresh errors
+        });
+    }
+
+    function handleStorageSync(event) {
+      if (!event.key || event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshDivisionRecords();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', refreshDivisionRecords);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', refreshDivisionRecords);
+    };
+  }, [divisionTitle]);
 
   useEffect(() => {
     let active = true;

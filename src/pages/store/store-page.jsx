@@ -841,7 +841,6 @@ export function StorePage() {
       showToast('Select an item to checkout.');
       return;
     }
-    closeCart();
     setConfirmedOrder(null);
     setIsCheckoutOpen(true);
   }
@@ -850,7 +849,10 @@ export function StorePage() {
     const order = createCustomerOrder({
       customer: currentCustomer || getCurrentUser(),
       items: selectedCheckoutItems,
-      total: selectedTotal,
+      total: checkoutDetails?.agreedPrice
+        ? checkoutDetails.finalTotal
+        : selectedTotal,
+      agreedPrice: checkoutDetails?.agreedPrice || null,
       checkoutDetails,
     });
 
@@ -858,7 +860,11 @@ export function StorePage() {
     setCart((prev) => prev.filter((item) => !item.selected));
     if (willEmptyCart) closeCart();
     setConfirmedOrder(order);
-    showToast(`Order ${order.referenceNo} placed! Track it in Customer Portal.`);
+    showToast(
+      order.status === 'Pending Price Approval'
+        ? `Order ${order.referenceNo} submitted for Sales price approval.`
+        : `Order ${order.referenceNo} placed! Track it in Customer Portal.`
+    );
   }
 
   return (

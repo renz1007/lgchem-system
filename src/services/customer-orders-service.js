@@ -818,11 +818,12 @@ export function createCustomerOrder({
   );
   const refSuffix = String(Date.now()).slice(-6);
   const invoiceRef = `INV-${now.getFullYear()}-${refSuffix}`;
-  const fulfillment = checkoutDetails?.fulfillment || 'Standard Delivery';
+  const fulfillment = checkoutDetails?.fulfillment || 'Delivery';
   const paymentMethod = checkoutDetails?.paymentMethod || 'COD';
   const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
   const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
   const dueDate = isB2BTerms ? addDaysIso(now, 30) : orderDate;
+  const needsPriceApproval = Boolean(agreedPrice);
 
   const entry = {
     id: `ord-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
@@ -860,7 +861,7 @@ export function createCustomerOrder({
         },
     paymentStatus: 'Unpaid',
     paymentSubmission: null,
-    status: 'Order Placed',
+    status: needsPriceApproval ? 'Pending Price Approval' : 'Order Placed',
     orderDate,
     warrantyUntil,
     warrantyLabel,
@@ -899,7 +900,7 @@ export function createCustomerOrder({
     category: 'Purchase Order',
     referenceNo: entry.referenceNo,
     amount: entry.total,
-    status: 'Approved',
+    status: needsPriceApproval ? 'Pending Price Approval' : 'Approved',
     recordDate: orderDate,
     notes: `Auto-logged from Online Storefront / Customer Portal (${invoiceRef}): ${itemsSummary}${agreedSummary}${checkoutSummary}`,
     metadata: {
@@ -907,9 +908,9 @@ export function createCustomerOrder({
       customerEmail: entry.checkout?.contactEmail || customer?.email || '',
       customerPhone: entry.checkout?.contactPhone || '',
       customerKey: entry.customerKey,
-      dealStage: 'Closed Won',
+      dealStage: needsPriceApproval ? 'Price Approval' : 'Closed Won',
       expectedCloseDate: orderDate,
-      winProbability: 100,
+      winProbability: needsPriceApproval ? 80 : 100,
       channel: 'Online Storefront',
       orderId: entry.id,
       invoiceRef,
@@ -921,86 +922,95 @@ export function createCustomerOrder({
           ? 'Net 30'
           : paymentMethod,
       agreedPrice: entry.agreedPrice || null,
+      isRefill: false,
+      lineItems: entry.items.map((i) => ({
+        name: i.name,
+        description: i.name,
+        qty: i.qty,
+        unitPrice: i.price,
+      })),
     },
   }).catch(() => {
     // Non-blocking sync to Sales
   });
 
-  // 2. Accounting AR (Accounts Receivable)
-  createDepartmentRecord('accounting', {
-    division: 'Accounts Receivable (AR)',
-    title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
-    category: inferAccountingCategory(entry.items),
-    referenceNo: invoiceRef,
-    amount: entry.total,
-    status: 'Pending Review',
-    recordDate: orderDate,
-    notes: `Auto-generated from ${entry.referenceNo} (${paymentMethod}, ${fulfillment}).`,
-    metadata: {
-      counterpartyName: entry.customerName,
-      dueDate,
-      paidAmount: 0,
-      orderRef: entry.referenceNo,
-      paymentMethod,
-      fulfillment,
-      customerKey: entry.customerKey,
-    },
-  }).catch(() => {
-    // Non-blocking sync to Accounting AR
-  });
-
-  // 3. After-Sales (if order includes refilling/service/installation)
-  if (hasServiceItem(entry.items)) {
-    const slaDue = addDaysIso(now, 3);
-    createDepartmentRecord('after-sales', {
-      division: 'Refilling, Repairs & Maintenance',
+  if (!needsPriceApproval) {
+    // 2. Accounting AR (Accounts Receivable)
+    createDepartmentRecord('accounting', {
+      division: 'Accounts Receivable (AR)',
       title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
-      category: 'Refilling & Recharging',
-      referenceNo: `SRV-${now.getFullYear()}-${refSuffix}`,
-      amount: entry.total,
-      status: 'Open',
-      recordDate: orderDate,
-      notes: `Auto-created from Storefront order ${entry.referenceNo} (${fulfillment}).`,
-      metadata: {
-        customerName: entry.customerName,
-        orderRef: entry.referenceNo,
-        priority: 'Medium',
-        slaDueDate: slaDue,
-        assignedTech: 'Service Dispatch',
-      },
-    }).catch(() => {
-      // Non-blocking sync to After-Sales
-    });
-  }
-
-  // 4. Credit & Collection (if B2B Terms or 50/50 2-Gives selected)
-  if (isB2BTerms) {
-    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
-    createDepartmentRecord('credit-collection', {
-      division: 'Preventive & Pre-Due Follow-Up',
-      title: `${entry.customerName} — ${entry.referenceNo} (${termsLabel})`,
-      category: 'Current (Pre-Due)',
+      category: inferAccountingCategory(entry.items),
       referenceNo: invoiceRef,
       amount: entry.total,
-      status: 'Pending',
+      status: 'Pending Review',
       recordDate: orderDate,
-      notes: isTwoGives
-        ? `50/50 2-Gives checkout from ${entry.referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
-        : `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
+      notes: `Auto-generated from ${entry.referenceNo} (${paymentMethod}, ${fulfillment}).`,
       metadata: {
-        clientName: entry.customerName,
-        creditLimit: entry.total,
-        utilizedAmount: entry.total,
-        creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
+        counterpartyName: entry.customerName,
         dueDate,
-        lastFollowUp: orderDate,
-        sourceArRef: invoiceRef,
+        paidAmount: 0,
         orderRef: entry.referenceNo,
+        paymentMethod,
+        fulfillment,
         customerKey: entry.customerKey,
       },
     }).catch(() => {
-      // Non-blocking sync to Credit & Collection
+      // Non-blocking sync to Accounting AR
     });
+
+    // 3. After-Sales (if order includes refilling/service/installation)
+    if (hasServiceItem(entry.items)) {
+      const slaDue = addDaysIso(now, 3);
+      createDepartmentRecord('after-sales', {
+        division: 'Refilling, Repairs & Maintenance',
+        title: `${entry.customerName} — ${itemsSummary.slice(0, 80) || entry.referenceNo}`,
+        category: 'Refilling & Recharging',
+        referenceNo: `SRV-${now.getFullYear()}-${refSuffix}`,
+        amount: entry.total,
+        status: 'Open',
+        recordDate: orderDate,
+        notes: `Auto-created from Storefront order ${entry.referenceNo} (${fulfillment}).`,
+        metadata: {
+          customerName: entry.customerName,
+          orderRef: entry.referenceNo,
+          priority: 'Medium',
+          slaDueDate: slaDue,
+          assignedTech: 'Service Dispatch',
+        },
+      }).catch(() => {
+        // Non-blocking sync to After-Sales
+      });
+    }
+
+    // 4. Credit & Collection (if B2B Terms or 50/50 2-Gives selected)
+    if (isB2BTerms) {
+      const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
+      createDepartmentRecord('credit-collection', {
+        division: 'Preventive & Pre-Due Follow-Up',
+        title: `${entry.customerName} — ${entry.referenceNo} (${termsLabel})`,
+        category: 'Current (Pre-Due)',
+        referenceNo: invoiceRef,
+        amount: entry.total,
+        status: 'Pending',
+        recordDate: orderDate,
+        notes: isTwoGives
+          ? `50/50 2-Gives checkout from ${entry.referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+          : `B2B Company Terms checkout from ${entry.referenceNo}. Due on ${dueDate}.`,
+        metadata: {
+          clientName: entry.customerName,
+          creditLimit: entry.total,
+          utilizedAmount: entry.total,
+          creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
+          dueDate,
+          lastFollowUp: orderDate,
+          sourceArRef: invoiceRef,
+          orderRef: entry.referenceNo,
+          customerKey: entry.customerKey,
+        },
+      }).catch(() => {
+        // Non-blocking sync to Credit & Collection
+      });
+    }
   }
 
   return entry;
@@ -1194,6 +1204,8 @@ export async function createStandaloneRefillTicket({
     'refilled'
   );
 
+  const needsPriceApproval = Boolean(agreedPrice);
+
   const entry = {
     id: `rfl-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
     referenceNo,
@@ -1219,7 +1231,7 @@ export async function createStandaloneRefillTicket({
     },
     paymentStatus: 'Unpaid',
     paymentSubmission: null,
-    status: 'Service Requested',
+    status: needsPriceApproval ? 'Pending Price Approval' : 'Service Requested',
     orderDate: today,
     warrantyUntil,
     warrantyLabel,
@@ -1245,48 +1257,22 @@ export async function createStandaloneRefillTicket({
     actorRole: 'customer',
   });
 
-  const slaDate = new Date();
-  slaDate.setDate(slaDate.getDate() + 3);
-  const slaDueDate = slaDate.toISOString().slice(0, 10);
-
-  await createDepartmentRecord('after-sales', {
-    division: 'Refilling, Repairs & Maintenance',
-    title: `${customerName} — Refilling & Recharging (${referenceNo})`,
-    category: 'Refilling & Recharging',
-    referenceNo: `RPL-${refSuffix}`,
-    amount: Number(total || 0),
-    status: 'Open',
-    recordDate: today,
-    notes:
-      String(notes || '').trim() ||
-      `Direct refilling request for ${qty}× ${itemName}`,
-    metadata: {
-      customerName,
-      orderRef: referenceNo,
-      invoiceRef,
-      paymentMethod,
-      priority: 'High',
-      slaDueDate,
-      assignedTech: 'Unassigned (Refilling Queue)',
-    },
-  });
-
   await createDepartmentRecord('sales', {
     division: 'Quotations & Sales Orders',
     title: `Refilling Order — ${qty}× ${itemName}`,
     category: 'Purchase Order',
     referenceNo,
     amount: Number(total || 0),
-    status: 'Approved',
+    status: needsPriceApproval ? 'Pending Price Approval' : 'Approved',
     recordDate: today,
     notes: `Auto-logged from Customer Portal Quick Refill (${invoiceRef} • ${paymentMethod}): ${String(notes || '').trim()}`,
     metadata: {
       accountName: customerName,
       customerEmail: customer?.email || '',
       customerKey: entry.customerKey,
-      dealStage: 'Closed Won',
+      dealStage: needsPriceApproval ? 'Price Approval' : 'Closed Won',
       expectedCloseDate: today,
-      winProbability: 100,
+      winProbability: needsPriceApproval ? 80 : 100,
       channel: 'Online Storefront',
       orderId: entry.id,
       invoiceRef,
@@ -1298,61 +1284,91 @@ export async function createStandaloneRefillTicket({
           : paymentMethod,
       fulfillment,
       agreedPrice: entry.agreedPrice || null,
+      isRefill: true,
+      refillNotes: String(notes || '').trim(),
     },
   }).catch(() => {
     // Non-blocking sync to Sales
   });
 
-  await createDepartmentRecord('accounting', {
-    division: 'Accounts Receivable (AR)',
-    title: `${customerName} — Refilling (${qty}× ${itemName})`,
-    category: 'Refilling & Services',
-    referenceNo: invoiceRef,
-    amount: Number(total || 0),
-    status: 'Pending Review',
-    recordDate: today,
-    notes: `Auto-generated from Quick Refill ${referenceNo} (${paymentMethod}, ${fulfillment}).`,
-    metadata: {
-      counterpartyName: customerName,
-      dueDate,
-      paidAmount: 0,
-      orderRef: referenceNo,
-      paymentMethod,
-      fulfillment,
-      customerKey: entry.customerKey,
-    },
-  }).catch(() => {
-    // Non-blocking sync to Accounting AR
-  });
+  if (!needsPriceApproval) {
+    const slaDate = new Date();
+    slaDate.setDate(slaDate.getDate() + 3);
+    const slaDueDate = slaDate.toISOString().slice(0, 10);
 
-  if (isB2BTerms) {
-    const refillAmount = Number(total || 0);
-    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
-    await createDepartmentRecord('credit-collection', {
-      division: 'Preventive & Pre-Due Follow-Up',
-      title: `${customerName} — ${referenceNo} (${termsLabel})`,
-      category: 'Current (Pre-Due)',
-      referenceNo: invoiceRef,
-      amount: refillAmount,
-      status: 'Pending',
+    await createDepartmentRecord('after-sales', {
+      division: 'Refilling, Repairs & Maintenance',
+      title: `${customerName} — Refilling & Recharging (${referenceNo})`,
+      category: 'Refilling & Recharging',
+      referenceNo: `RPL-${refSuffix}`,
+      amount: Number(total || 0),
+      status: 'Open',
       recordDate: today,
-      notes: isTwoGives
-        ? `50/50 2-Gives refill order ${referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
-        : `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
+      notes:
+        String(notes || '').trim() ||
+        `Direct refilling request for ${qty}× ${itemName}`,
       metadata: {
-        clientName: customerName,
-        creditLimit: refillAmount,
-        utilizedAmount: refillAmount,
-        creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
-        dueDate,
-        lastFollowUp: today,
-        sourceArRef: invoiceRef,
+        customerName,
         orderRef: referenceNo,
+        invoiceRef,
+        paymentMethod,
+        priority: 'High',
+        slaDueDate,
+        assignedTech: 'Unassigned (Refilling Queue)',
+      },
+    });
+
+    await createDepartmentRecord('accounting', {
+      division: 'Accounts Receivable (AR)',
+      title: `${customerName} — Refilling (${qty}× ${itemName})`,
+      category: 'Refilling & Services',
+      referenceNo: invoiceRef,
+      amount: Number(total || 0),
+      status: 'Pending Review',
+      recordDate: today,
+      notes: `Auto-generated from Quick Refill ${referenceNo} (${paymentMethod}, ${fulfillment}).`,
+      metadata: {
+        counterpartyName: customerName,
+        dueDate,
+        paidAmount: 0,
+        orderRef: referenceNo,
+        paymentMethod,
+        fulfillment,
         customerKey: entry.customerKey,
       },
     }).catch(() => {
-      // Non-blocking sync to Credit & Collection
+      // Non-blocking sync to Accounting AR
     });
+
+    if (isB2BTerms) {
+      const refillAmount = Number(total || 0);
+      const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
+      await createDepartmentRecord('credit-collection', {
+        division: 'Preventive & Pre-Due Follow-Up',
+        title: `${customerName} — ${referenceNo} (${termsLabel})`,
+        category: 'Current (Pre-Due)',
+        referenceNo: invoiceRef,
+        amount: refillAmount,
+        status: 'Pending',
+        recordDate: today,
+        notes: isTwoGives
+          ? `50/50 2-Gives refill order ${referenceNo} (50% upon order, 50% upon delivery). Due on ${dueDate}.`
+          : `B2B Company Terms refill order ${referenceNo}. Due on ${dueDate}.`,
+        metadata: {
+          clientName: customerName,
+          creditLimit: refillAmount,
+          utilizedAmount: refillAmount,
+          creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
+          dueDate,
+          lastFollowUp: today,
+          sourceArRef: invoiceRef,
+          orderRef: referenceNo,
+          customerKey: entry.customerKey,
+        },
+      }).catch(() => {
+        // Non-blocking sync to Credit & Collection
+      });
+    }
   }
 
   return entry;
@@ -1670,5 +1686,185 @@ export async function hydrateCustomerOrdersSync(orders = []) {
       ...(nextCancellation ? { cancellation: nextCancellation } : {}),
       ...(liveTicket ? { liveTicket } : {}),
     };
+  });
+}
+
+/**
+ * Approve a customer order held in `Pending Price Approval` from Sales.
+ * Unlocks the order in Customer Portal and fires the standard AR / After-Sales / Credit fan-out.
+ */
+export async function approvePendingPriceOrder(salesRecord) {
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const meta = salesRecord?.metadata || {};
+  const refNo = salesRecord?.referenceNo || '';
+  const isRefill = Boolean(meta.isRefill) || refNo.startsWith('RFL-');
+  const nextOrderStatus = isRefill ? 'Service Requested' : 'Order Placed';
+
+  const allOrders = readOrders();
+  let matchedOrder = null;
+  const nextOrders = allOrders.map((order) => {
+    const matches =
+      (meta.orderId && order.id === meta.orderId) ||
+      (refNo && order.referenceNo === refNo);
+    if (!matches) return order;
+    matchedOrder = { ...order, status: nextOrderStatus };
+    return matchedOrder;
+  });
+  if (matchedOrder) {
+    writeOrders(nextOrders);
+  }
+
+  const customerName =
+    matchedOrder?.customerName || meta.accountName || 'Storefront Customer';
+  const invoiceRef =
+    matchedOrder?.invoiceRef ||
+    meta.invoiceRef ||
+    `INV-${now.getFullYear()}-${String(Date.now()).slice(-6)}`;
+  const paymentMethod =
+    matchedOrder?.checkout?.paymentMethod ||
+    meta.paymentMethod ||
+    meta.paymentTerms ||
+    'COD';
+  const fulfillment =
+    matchedOrder?.checkout?.fulfillment || meta.fulfillment || 'Delivery';
+  const isTwoGives = /50\/50|2-gives|50% dp/i.test(paymentMethod);
+  const isB2BTerms = /company terms|net 30/i.test(paymentMethod) || isTwoGives;
+  const dueDate = isB2BTerms ? addDaysIso(now, 30) : today;
+  const amount = Number(salesRecord?.amount ?? matchedOrder?.total ?? 0);
+  const items = matchedOrder?.items || [];
+  const itemsSummary =
+    items.map((i) => `${i.qty}× ${i.name}`).join(', ') || salesRecord?.title || refNo;
+
+  await createDepartmentRecord('accounting', {
+    division: 'Accounts Receivable (AR)',
+    title: `${customerName} — ${itemsSummary.slice(0, 80) || refNo}`,
+    category: isRefill
+      ? 'Refilling & Services'
+      : inferAccountingCategory(items),
+    referenceNo: invoiceRef,
+    amount,
+    status: 'Pending Review',
+    recordDate: today,
+    notes: `Auto-generated after Sales price approval for ${refNo} (${paymentMethod}, ${fulfillment}).`,
+    metadata: {
+      counterpartyName: customerName,
+      dueDate,
+      paidAmount: 0,
+      orderRef: refNo,
+      paymentMethod,
+      fulfillment,
+      customerKey: matchedOrder?.customerKey || meta.customerKey || '',
+    },
+  }).catch(() => {});
+
+  if (isRefill || hasServiceItem(items)) {
+    const slaDue = addDaysIso(now, 3);
+    const suffix = refNo.split('-').pop() || String(Date.now()).slice(-6);
+    await createDepartmentRecord('after-sales', {
+      division: 'Refilling, Repairs & Maintenance',
+      title: `${customerName} — ${isRefill ? `Refilling & Recharging (${refNo})` : itemsSummary.slice(0, 80) || refNo}`,
+      category: 'Refilling & Recharging',
+      referenceNo: isRefill ? `RPL-${suffix}` : `SRV-${now.getFullYear()}-${suffix}`,
+      amount,
+      status: 'Open',
+      recordDate: today,
+      notes:
+        meta.refillNotes ||
+        `Auto-created after Sales price approval for ${refNo} (${fulfillment}).`,
+      metadata: {
+        customerName,
+        orderRef: refNo,
+        invoiceRef,
+        paymentMethod,
+        priority: isRefill ? 'High' : 'Medium',
+        slaDueDate: slaDue,
+        assignedTech: isRefill
+          ? 'Unassigned (Refilling Queue)'
+          : 'Service Dispatch',
+      },
+    }).catch(() => {});
+  }
+
+  if (isB2BTerms) {
+    const termsLabel = isTwoGives ? '50/50 2-Gives' : 'Net 30';
+    await createDepartmentRecord('credit-collection', {
+      division: 'Preventive & Pre-Due Follow-Up',
+      title: `${customerName} — ${refNo} (${termsLabel})`,
+      category: 'Current (Pre-Due)',
+      referenceNo: invoiceRef,
+      amount,
+      status: 'Pending',
+      recordDate: today,
+      notes: `Price-approved ${termsLabel} order ${refNo}. Due on ${dueDate}.`,
+      metadata: {
+        clientName: customerName,
+        creditLimit: amount,
+        utilizedAmount: amount,
+        creditTerm: isTwoGives ? '50% DP, 50% Upon Delivery' : '30 Days',
+        dueDate,
+        lastFollowUp: today,
+        sourceArRef: invoiceRef,
+        orderRef: refNo,
+        customerKey: matchedOrder?.customerKey || meta.customerKey || '',
+      },
+    }).catch(() => {});
+  }
+
+  recordActivityLog({
+    department: 'sales',
+    entityType: 'order',
+    entityRef: refNo,
+    orderRef: refNo,
+    action: 'PRICE_APPROVED',
+    summary: `Sales approved requested price for ${refNo} (₱${amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}) and released to AR / fulfillment`,
+    oldValue: 'Pending Price Approval',
+    newValue: 'Approved',
+  });
+
+  return { invoiceRef, nextOrderStatus };
+}
+
+/**
+ * Reject a customer order held in `Pending Price Approval` from Sales.
+ */
+export function rejectPendingPriceOrder(salesRecord, reason) {
+  const today = new Date().toISOString().slice(0, 10);
+  const meta = salesRecord?.metadata || {};
+  const refNo = salesRecord?.referenceNo || '';
+  const cleanReason =
+    String(reason || '').trim() || 'Requested price override rejected by Sales';
+
+  const allOrders = readOrders();
+  let changed = false;
+  const nextOrders = allOrders.map((order) => {
+    const matches =
+      (meta.orderId && order.id === meta.orderId) ||
+      (refNo && order.referenceNo === refNo);
+    if (!matches) return order;
+    changed = true;
+    return {
+      ...order,
+      status: 'Cancelled',
+      paymentStatus: 'Void',
+      cancellation: {
+        reason: cleanReason,
+        cancelledAt: today,
+      },
+    };
+  });
+  if (changed) {
+    writeOrders(nextOrders);
+  }
+
+  recordActivityLog({
+    department: 'sales',
+    entityType: 'order',
+    entityRef: refNo,
+    orderRef: refNo,
+    action: 'PRICE_REJECTED',
+    summary: `Sales rejected requested price for ${refNo}: ${cleanReason}`,
+    oldValue: 'Pending Price Approval',
+    newValue: 'Cancelled',
   });
 }

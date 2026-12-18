@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
 import { DepartmentEditModal } from '@/components/departments/department-edit-modal';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
   BUSINESS_CREDIT_CONFIG,
   INSTALLMENT_MAX_DAYS,
@@ -172,6 +173,31 @@ export function BusinessCreditPage({ divisionTitle }) {
     setLastFollowUp(new Date().toISOString().slice(0, 10));
     setNotes('');
   }, [divisionTitle, config]);
+
+  useEffect(() => {
+    function refreshDivisionRecords() {
+      listDepartmentRecords('credit-collection', divisionTitle)
+        .then((data) => {
+          if (Array.isArray(data)) setRecords(data);
+        })
+        .catch(() => {
+          // Ignore background refresh errors
+        });
+    }
+
+    function handleStorageSync(event) {
+      if (!event.key || event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        refreshDivisionRecords();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', refreshDivisionRecords);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', refreshDivisionRecords);
+    };
+  }, [divisionTitle]);
 
   useEffect(() => {
     if (!isFormOpen || editingId) return undefined;

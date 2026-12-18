@@ -168,9 +168,9 @@ export function AdminDashboardPage() {
             <div>
               <h4 className="po-group-title">Admin Governance Tools</h4>
               <div className="po-quick-grid">
-                <Link to="/admin/access-accounts" className="po-quick-card">
+                <Link to="/admin/user-accounts" className="po-quick-card">
                   <span className="po-quick-left">
-                    <ShieldCheck size={16} aria-hidden="true" /> Access Accounts
+                    <ShieldCheck size={16} aria-hidden="true" /> User Accounts
                   </span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
@@ -219,19 +219,19 @@ export function AdminDashboardPage() {
                   },
                   {
                     label: 'Sales Portal',
-                    sub: '10 divisions (Pipeline, Channels & RevOps)',
+                    sub: 'All Transactions (Quotations & Online Orders)',
                     count: deptCounts.sales,
                     path: '/sales',
                   },
                   {
                     label: 'After-Sales Portal',
-                    sub: '8 divisions (SLA Tickets & Warranty)',
+                    sub: '4 divisions (Support, Refilling, Install & Warranty)',
                     count: deptCounts['after-sales'],
                     path: '/after-sales',
                   },
                   {
                     label: 'Credit & Collection Portal',
-                    sub: '9 divisions (Business Credit & Collections)',
+                    sub: '7 divisions (3 Business Credit & 4 Collection Stages)',
                     count: deptCounts['credit-collection'],
                     path: '/credit-collection',
                   },

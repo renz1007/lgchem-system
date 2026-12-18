@@ -47,6 +47,7 @@
 
 .calendar-view .cal-btn:hover {
   background: #a30824;
+  color: #fff;
 }
 
 .calendar-view .cal-btn-soft {
@@ -54,9 +55,19 @@
   color: var(--color-primary-dark);
 }
 
+.calendar-view .cal-btn-soft:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+
 .calendar-view .cal-btn-danger {
   background: #ffd7e1;
   color: #b80a29;
+}
+
+.calendar-view .cal-btn-danger:hover {
+  background: #b80a29;
+  color: #fff;
 }
 
 .calendar-view .cal-grid-header {

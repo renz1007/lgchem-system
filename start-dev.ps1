@@ -7,15 +7,16 @@
     unauthenticated entry pages:
       - /                   (Company Webpage)
       - /store              (E-Commerce Storefront)
-      - /login              (Portal Login)
+      - /login              (Internal Staff Login)
+      - /customer/login     (Customer Login)
 
     Pass -Roles to open the 6 role pages (/customer, /admin, /accounting,
-    /sales, /after-sales, /credit-collection) or -All to open all 9 pages
+    /sales, /after-sales, /credit-collection) or -All to open all 10 pages
     (best used after signing in with "Remember me" enabled).
 
 .EXAMPLE
     ./start-dev.ps1
-    Starts the dev server and opens /, /store, and /login.
+    Starts the dev server and opens /, /store, /login, and /customer/login.
 
 .EXAMPLE
     ./start-dev.ps1 -Roles -NoServer
@@ -47,6 +48,7 @@ param(
     [switch]$Internal,
     [switch]$Admin,
     [switch]$Login,
+    [switch]$CustomerLogin,
     [switch]$Accounting,
     [switch]$Sales,
     [switch]$AfterSales,
@@ -81,12 +83,13 @@ function Test-PortOpen {
 # Build target route list based on switches
 $routes = New-Object System.Collections.Generic.List[string]
 
-$hasSpecificSwitch = $Roles -or $Web -or $Store -or $Internal -or $Admin -or $Login -or $Accounting -or $Sales -or $AfterSales -or $Credit -or $Customer
+$hasSpecificSwitch = $Roles -or $Web -or $Store -or $Internal -or $Admin -or $Login -or $CustomerLogin -or $Accounting -or $Sales -or $AfterSales -or $Credit -or $Customer
 
 if ($All) {
     $routes.Add('/')
     $routes.Add('/store')
     $routes.Add('/login')
+    $routes.Add('/customer/login')
     $routes.Add('/customer')
     $routes.Add('/admin')
     $routes.Add('/accounting')
@@ -97,6 +100,7 @@ if ($All) {
     $routes.Add('/')
     $routes.Add('/store')
     $routes.Add('/login')
+    $routes.Add('/customer/login')
 } else {
     if ($Roles) {
         $routes.Add('/customer')
@@ -106,9 +110,10 @@ if ($All) {
         $routes.Add('/after-sales')
         $routes.Add('/credit-collection')
     }
-    if ($Web)        { $routes.Add('/') }
-    if ($Store)      { $routes.Add('/store') }
-    if ($Login)      { $routes.Add('/login') }
+    if ($Web)           { $routes.Add('/') }
+    if ($Store)         { $routes.Add('/store') }
+    if ($Login)         { $routes.Add('/login') }
+    if ($CustomerLogin) { $routes.Add('/customer/login') }
     if ($Internal) {
         $routes.Add('/login')
         $routes.Add('/accounting')

@@ -781,23 +781,14 @@ export function LoginPage({ mode = 'login', portal = 'staff' }) {
             </form>
           )}
 
-          <div className="al-portal-switch">
-            {isCustomerPortal ? (
-              <>
-                <span>LGChem team member?</span>
-                <Link to="/login">
-                  Internal Portal Login <ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </>
-            ) : (
-              <>
-                <span>Looking for orders or refilling?</span>
-                <Link to="/customer/login">
-                  Customer Portal Login <ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </>
-            )}
-          </div>
+          {!isCustomerPortal && (
+            <div className="al-portal-switch">
+              <span>Looking for orders or refilling?</span>
+              <Link to="/customer/login">
+                Customer Portal Login <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
 
           <div className="al-smallprint">
             <Link to="/">Company Website</Link> ·{' '}

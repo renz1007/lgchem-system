@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calculator, Plug } from 'lucide-react';
 import { DashboardView } from '@/pages/shared/dashboard-view';
@@ -6,6 +6,7 @@ import { AccountingSalesSummary } from '@/components/departments/accounting-sale
 import { PORTALS } from '@/config/portal-config';
 import { listDepartmentRecords } from '@/services/department-records-service';
 import { isApiConfigured } from '@/services/api-client';
+import { STORAGE_KEYS } from '@/utils/storage-keys';
 import '@/styles/pages/department-modules.css';
 import '@/styles/pages/portal-overview.css';
 
@@ -20,19 +21,32 @@ export function AccountingDashboardPage() {
   const [records, setRecords] = useState([]);
   const portal = PORTALS.accounting;
 
-  useEffect(() => {
-    let active = true;
+  const loadRecords = useCallback(() => {
     listDepartmentRecords('accounting')
       .then((data) => {
-        if (active && Array.isArray(data)) setRecords(data);
+        if (Array.isArray(data)) setRecords(data);
       })
       .catch(() => {
-        if (active) setRecords([]);
+        setRecords([]);
       });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    loadRecords();
+
+    function handleStorageSync(event) {
+      if (!event.key || event.key === STORAGE_KEYS.DEPARTMENT_RECORDS) {
+        loadRecords();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', loadRecords);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', loadRecords);
+    };
+  }, [loadRecords]);
 
   const metrics = useMemo(() => {
     const activeRecords = records.filter((r) => r.status !== 'Void');

@@ -40,7 +40,11 @@ const DISCLOSURE_STEP = 5;
 
 function isOrderActive(order) {
   if (!order) return false;
-  if (order.status === 'Processing' || order.status === 'Order Placed') {
+  if (
+    order.status === 'Pending Price Approval' ||
+    order.status === 'Processing' ||
+    order.status === 'Order Placed'
+  ) {
     return true;
   }
   return (

@@ -146,7 +146,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `FR-ADMIN-01` | Admin shall manage user accounts, registration approvals (`Pending` to `Active` to `Deactivated`/`Suspended`), role assignments, and login/logout audit history (`/admin/access-accounts`, `/admin/login-history`). | Admin | Must-Have | Partially Wired |
+| `FR-ADMIN-01` | Admin shall manage user accounts in two separated tabs (**Internal Staff** vs. **Customer Accounts**), registration approvals (`Pending` to `Active` to `Deactivated`), role assignments, Admin-triggered password resets, and login/logout audit history (`/admin/user-accounts`, `/admin/login-history`). | Admin | Must-Have | Partially Wired |
 | `FR-ADMIN-02` | Admin shall manage the central Fire-Safety Product Catalog (`/admin/products`, `/api/products`), Employee ID Register (`/admin/id-register`), and company announcements. | Admin | Must-Have | Partially Wired |
 | `FR-ADMIN-03` | Internal staff across all 5 portals shall access Shared Workspace modules: Attendance (time-in/out), Documents (uploads up to 25 MB), Calendar, and Profile. | All Internal Staff | Must-Have | UI Done (Mocked; Laravel `Storage` & CRUD in Sprint 3) |
 
@@ -170,6 +170,35 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | **Brand-New Physical Goods** (`ORD-...` or physical `Q-...` — Delivery or Pickup) | **Sales Portal** (`/sales/all`, `/sales/store-sales`, `/sales/quotations`) | **Sales** flips `Order Placed` → `Processing` → `Delivered`. Deducts stock from `/api/products`, locks cancellation in Sales, starts the 1–5y warranty clock, and updates `/customer` to `Delivered`. |
 | **Refills, Repairs & Installations** (`RFL-...` / `INS-...` / `RPL-...`) | **After-Sales Portal** (`Refilling, Repairs & Maintenance` or `Installation & Training`) | **After-Sales** moves the ticket `Open` → `Scheduled` → `In Progress` → `Completed`. Marking it `Completed` automatically flips the linked order in `/customer` and Sales to `Delivered` / `Completed` and locks cancellation. |
 | **Mixed Orders** (Physical items + Installation/Refill) | **After-Sales** (service milestone) or **Admin** override | Keep Sales read-only on fulfillment once handed off to After-Sales—only mark the order fully `Delivered` / `Completed` when the final service ticket is completed (or via `Admin` override). |
+
+#### Two-Track Customer Onboarding & Unified Field Mapping
+
+Customer onboarding is anchored on **Email** as the single unique identifier across both online self-service buyers and offline B2B/walk-in clients:
+
+- **Track A — Online Self-Registration (`/customer/login` → Sign Up):** Lightweight sign-up requiring Account Name (Full Name or Company Name), unique Email Address, and Password. Optional Contact Phone and Service & Delivery Address auto-save back to `/customer` on first checkout. Defaults to the `customer` role with access to `COD`, `Bank Transfer`, `GCash`, and `Check` (`Net 30` and `50/50 2-Gives` remain locked until `credit_approved = true`).
+- **Track B — Offline / B2B Clients (`/sales/quotations`):** Sales quotes without creating user accounts/passwords (`TO:`, `Attention`, `Location`, `Mobile No.`, `Email` mirrored to `customerEmail`). If the client later registers with that same Email, the backend automatically links prior `Q-...`, `ORD-...`, and `INV-...` records to their account (`My Quotations` and `Billing` populate immediately). Repeat B2B clients requiring credit terms are either upgraded to Corporate / Credit-Approved by Admin or Credit & Collection, or provisioned in `/admin` with a temporary password requiring reset on first login.
+
+| Account Profile (`/customer`) | Storefront Checkout (`/store`) | Sales Quotation (`/sales`) |
+| :--- | :--- | :--- |
+| **Account Name** | Recipient / Company Name (`contactName`) | Client / Company Name (`TO:`) |
+| **Email** *(Unique Key)* | Logged-in account email | Email (`clientEmail` → `customerEmail`) |
+| **Contact Phone** | Contact Phone (`contactPhone`) | Mobile No. (`clientMobile`) |
+| **Service & Delivery Address** | Delivery Address | Location / Address (`clientLocation`) |
+| **Contact Person** *(Optional, B2B)* | Order Notes / Recipient | Attention (`attnPerson`) |
+
+#### Customer vs. Internal Staff Account Creation & Lifecycle
+
+| Dimension | Customer Account (`customer`) | Internal Staff Account (`admin`, `sales`, `accounting`, `aftersales`, `credit`) |
+| :--- | :--- | :--- |
+| **Entry Point** | Public Sign-Up on `/customer/login` *(or Admin provisioning for B2B)* | **Admin-only** via `/admin/user-accounts` *(no public sign-up on `/login`)* |
+| **Role Assignment** | Hardcoded to `customer` on the backend | Explicitly selected by `Admin` from the 5 internal roles |
+| **Required Fields** | Account/Company Name, Email, Password *(Phone & Address optional at sign-up, auto-saved at checkout)* | Full Name, Work Email, Username, Assigned Role, Department |
+| **Password Setup** | Chosen directly by the customer | Auto-generated temporary password or invite link, **forced password change on first login** (`must_change_password = true`) |
+| **Security / MFA** | Standard Email + Password *(optional email verification link)* | Email + Password + **Email OTP MFA** *(Sprint 3)* |
+| **Default Permissions** | Standard checkout (`COD`, `Bank Transfer`, `GCash`, `Check`); `Net 30` / `50/50 2-Gives` locked until Credit-approved | Immediate access strictly to their assigned portal routes |
+
+- **Customer Account Creation Flow:** (1) Self-registration on `/customer/login` validates email uniqueness, hashes password, and forces `role = 'customer'`. (2) Backend automatically links prior `Q-...` quotes and orders matching `customerEmail` so `My Quotations` and `Billing` populate on first login. (3) First checkout saves Phone and Service & Delivery Address back to `/customer` if skipped at sign-up. (4) For B2B clients, Admin provisions or upgrades the account in `/admin/user-accounts` (`Customer Accounts` tab) and Credit & Collection flags `credit_approved = true` to unlock `Net 30` and `50/50 2-Gives`.
+- **Internal Staff Account Creation Flow:** (1) Admin provisions the account in `/admin/user-accounts` (`Internal Staff` tab) with initial status `Active`. (2) System issues a one-time temporary password or invite link with `must_change_password = true`. (3) On first `/login`, staff sets a permanent password and completes **Email OTP MFA** before accessing their portal. (4) Account creation, role changes, and soft-deactivations (`is_active = false`, revoking sessions without hard-deleting historical audit logs) are recorded in `Activity Log` (`actor: admin`).
 
 #### Unified Online & Offline Transaction Flow
 
@@ -294,6 +323,7 @@ flowchart TD
 - **BR-06 (Single Source of Truth for Payments):** Accounting AR owns the authoritative `Paid / Reconciled` and `Void` invoice states. AR updates automatically sync to `/customer` and Credit & Collection, and payments logged in Credit & Collection write back to the linked AR invoice without creating duplicate records.
 - **BR-07 (Post-Approval Cancellation Cascade):** Cancelling an `Approved` quotation (with mandatory reason) automatically voids unpaid AR invoices (warning Accounting if already `Paid / Reconciled` for manual credit memo handling), cancels/closes open After-Sales tickets, marks linked Credit & Collection entries read-only `Void`, and cancels non-delivered Customer orders.
 - **BR-08 (Authentication & Email MFA Policy):** Customer auth (`/customer/login`, `/customer/register`) is separated from internal staff auth (`/login`). In Sprint 3, Email OTP MFA via Laravel Mail shall be required for all internal staff and Admin roles (`admin`, `accounting`, `sales`, `aftersales`, `credit`); `customer` accounts bypass MFA for frictionless checkout.
+- **BR-09 (Customer Onboarding, Email-Matched Claiming, Password Resets & Credit vs. Login Separation):** One account per unique Email address prevents duplicate profiles between offline quotes and online sign-ups. Public registration at `/customer/login` can only create `customer` accounts (internal staff accounts are strictly provisioned by `Admin` with `must_change_password = true` on first login). Customers handle their own password resets via **Forgot Password** on `/customer/login`, while Admin can trigger resets or soft-deactivate/reactivate accounts (`is_active = false`, revoking active sessions without hard-deleting historical quotations, invoices, or audit logs) in `/admin/user-accounts` (split into **Internal Staff** and **Customer Accounts** tabs). Route guards strictly separate `/customer/login` (rejects internal roles) and `/login` (rejects `customer` accounts). Credit status is strictly separate from login status: if Credit & Collection marks a B2B client `Suspended` or `Over Limit`, they remain able to log into `/customer` to view balances and submit payment proofs—only `Net 30` / `50/50 2-Gives` checkout is blocked; only Admin deactivating an account blocks login.
 - **Security Policy:** Demo login fixtures are strictly for local development; production credentials, API keys, and binary installers (`*.msi`, `*.exe`) must never be committed to Git.
 
 ---
