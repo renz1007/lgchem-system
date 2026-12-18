@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { exportArSalesInvoicePdf } from '@/utils/accounting-invoice-pdf';
 import {
   Building2,
   Download,
@@ -223,6 +224,11 @@ function exportSingleRecordCsv(divisionTitle, config, rec) {
 }
 
 function exportSingleRecordPdf(divisionTitle, config, rec) {
+  if (divisionTitle === 'Accounts Receivable (AR)') {
+    void exportArSalesInvoicePdf(rec);
+    return;
+  }
+
   const detail = buildRecordDetailRows(divisionTitle, rec);
   const doc = new jsPDF({
     orientation: 'portrait',
