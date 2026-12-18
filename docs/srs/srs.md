@@ -345,7 +345,7 @@ flowchart TD
 
 | Item / Division | Decision | Reason / Status |
 | :--- | :--- | :--- |
-| Sales 10 SaaS Sub-Divisions & CRM fields (`dealStage`, `winProbability`) | **Removed / Merged** | Consolidated into unified `Quotations & Sales Orders` (`PR #17`/`#18`) |
+| Sales 10 SaaS Sub-Divisions & CRM fields (`dealStage`, `winProbability`) | **Removed / Merged** | Consolidated into `All Transactions` (`/sales/all`), `Quotations & Direct Sales` (`/sales/quotations`), and `Online & Portal Orders` (`/sales/store-sales`) (`PR #17`/`#18`/`#24`) |
 | Sales `Import Sample Catalog Quotes` button | **Removed** | Dev-only helper removed in `7b979f5` to prevent inflated KPIs |
 | After-Sales 8 Divisions → 4 Divisions | **Consolidated** | Merged into 2 groups & 4 pages (`PR #22`) with legacy route/division aliases |
 | Storefront `Flash Deals & Promotions` | **Removed** | Simplified storefront to active LGChem products & services (`PR #13`) |
@@ -353,10 +353,11 @@ flowchart TD
 | Credit & Collection Business Credit (5 → 3 views) | **Consolidated (Done)** | Retired `Secured vs. Unsecured` & `Term Lengths` with legacy redirects; kept 3 core views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Trade & Commercial`) |
 | Accounting `FP&A` vs. Specialized `Financial/Managerial` | **Phase 1B / Under Review** | Kept in `dev` for v1.0; candidate to streamline if staff use one monthly report set |
 | Shared `Attendance` & `Calendar` in every portal | **Keep (v1.0) / Review** | Kept in all 5 internal portals as built in `dev` |
+| After-Sales Hard Ticket Delete | **Removed / Replaced** | Replaced with mandatory Cancel Modal + append-only Activity Log (`11_activity_logs.sql`) to preserve audit trails |
 
 ### 9.3 References
 
 - `docs/scrum-plan.md` — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.
 - `docs/api-contract.md` — Backend REST API endpoints and `department_records.metadata` JSON contract.
 - `docs/color-palette.md` — LGChem brand and semantic color tokens.
-- `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `10_*.sql`).
+- `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `11_*.sql`).
