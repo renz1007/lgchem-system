@@ -10,7 +10,7 @@
 | | Raymark L. Oronan |
 | **Affiliation:** | LGChem Trading & Manufacturing |
 | **Address:** | Alabang Corporate Center, Muntinlupa City |
-| **Date:** | December 2026 |
+| **Date:** | December 18, 2026 |
 | **Document Version:** | 1.0 |
 
 ---
