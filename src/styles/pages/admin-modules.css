@@ -203,6 +203,26 @@
   background: var(--color-bg-page);
 }
 
+.admin-module .am-table select {
+  min-width: 162px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-module .am-table select:hover,
+.admin-module .am-table select:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(210, 10, 46, 0.14);
+}
+
 .admin-module .am-empty {
   text-align: center;
   padding: 26px 12px !important;
