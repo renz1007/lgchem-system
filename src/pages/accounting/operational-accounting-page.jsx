@@ -66,7 +66,16 @@ function exportOperationalCsv(config, records) {
   const extraHeaders = fieldsToExport.map((f) => f.label.replace(' (PHP)', ''));
   const isAr = config.slug === 'accounts-receivable';
   const arContactHeaders = isAr
-    ? ['Attention', 'Mobile', 'Email', 'Payment Terms', 'Payment Ref', 'Order / Quote Ref']
+    ? [
+        'Attention',
+        'Mobile',
+        'Email',
+        'Location',
+        'Line Items',
+        'Payment Terms',
+        'Payment Ref',
+        'Order / Quote Ref',
+      ]
     : [];
   const hasSettlement = Boolean(config.computeExportSummary);
   const headers = [
@@ -104,6 +113,8 @@ function exportOperationalCsv(config, records) {
           arContactMap.attnPerson || '',
           arContactMap.clientMobile || '',
           arContactMap.clientEmail || '',
+          arContactMap.clientLocation || '',
+          arContactMap.lineItems || '',
           arContactMap.paymentTerms || '',
           arContactMap.paymentReference || '',
           arContactMap.sourceRef || '',
@@ -2124,7 +2135,14 @@ export function OperationalAccountingPage({ divisionTitle }) {
                   <th>Ref #</th>
                   <th>{config.titleLabel}</th>
                   <th>Category</th>
-                  <th>Details &amp; Standing</th>
+                  {divisionTitle === 'Accounts Receivable (AR)' ? (
+                    <>
+                      <th>Client &amp; Contact</th>
+                      <th>Payment &amp; Aging</th>
+                    </>
+                  ) : (
+                    <th>Details &amp; Standing</th>
+                  )}
                   <th className="op-th-amount">
                     {config.amountLabel.replace(' (PHP)', '')}
                   </th>
@@ -2136,7 +2154,10 @@ export function OperationalAccountingPage({ divisionTitle }) {
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="dept-empty">
+                    <td
+                      colSpan={divisionTitle === 'Accounts Receivable (AR)' ? 9 : 8}
+                      className="dept-empty"
+                    >
                       <div className="op-empty-state">
                         <p>
                           {records.length > 0 && hasActiveFilters
@@ -2351,7 +2372,104 @@ export function OperationalAccountingPage({ divisionTitle }) {
                           )}
                         </td>
                         <td className="op-col-category">{rec.category}</td>
-                        <td className="op-col-details">
+                        {divisionTitle === 'Accounts Receivable (AR)' ? (
+                          <>
+                            <td className="op-col-details op-col-client">
+                              <div className="op-details-grid">
+                                {rec.metadata?.counterparty && (
+                                  <div className="op-detail-item op-detail-item--wide">
+                                    <span className="op-detail-label">Customer:</span>
+                                    <span className="op-detail-value">
+                                      {rec.metadata.counterparty}
+                                    </span>
+                                  </div>
+                                )}
+                                {getArBillingDetails(rec)
+                                  .filter((d) => d.group === 'contact')
+                                  .map((d) => (
+                                    <div
+                                      key={d.key}
+                                      className={`op-detail-item${d.wide || d.value.length > 24 ? ' op-detail-item--wide' : ''}`}
+                                    >
+                                      <span className="op-detail-label">
+                                        {d.label}:
+                                      </span>
+                                      <span className="op-detail-value">
+                                        {d.value}
+                                      </span>
+                                    </div>
+                                  ))}
+                              </div>
+                            </td>
+                            <td className="op-col-details op-col-payment">
+                              <div className="op-details-grid">
+                                {config.extraFields
+                                  .filter((f) => f.key !== 'counterparty')
+                                  .map((f) => {
+                                    const val = rec.metadata?.[f.key];
+                                    if (
+                                      val === undefined ||
+                                      val === null ||
+                                      val === ''
+                                    ) {
+                                      return null;
+                                    }
+                                    const formatted =
+                                      f.type === 'number' &&
+                                      f.label.includes('PHP')
+                                        ? formatPhp(val)
+                                        : String(val);
+                                    const shortLabel = f.label.replace(
+                                      ' (PHP)',
+                                      ''
+                                    );
+                                    return (
+                                      <div
+                                        key={f.key}
+                                        className="op-detail-item"
+                                      >
+                                        <span className="op-detail-label">
+                                          {shortLabel}:
+                                        </span>
+                                        <span className="op-detail-value">
+                                          {formatted}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                {getArBillingDetails(rec)
+                                  .filter((d) => d.group === 'payment')
+                                  .map((d) => (
+                                    <div
+                                      key={d.key}
+                                      className={`op-detail-item${d.value.length > 24 ? ' op-detail-item--wide' : ''}`}
+                                    >
+                                      <span className="op-detail-label">
+                                        {d.label}:
+                                      </span>
+                                      <span className="op-detail-value">
+                                        {d.value}
+                                      </span>
+                                    </div>
+                                  ))}
+                              </div>
+                              {rowBadges.length > 0 && (
+                                <div className="dept-inline-pills">
+                                  {rowBadges.map((b) => (
+                                    <span
+                                      key={b.label}
+                                      className="dept-inline-pill"
+                                      data-tone={b.tone}
+                                    >
+                                      {b.label}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          </>
+                        ) : (
+                          <td className="op-col-details">
                           <div className="op-details-grid">
                             {config.extraFields.map((f) => {
                               const val = rec.metadata?.[f.key];
@@ -2556,26 +2674,6 @@ export function OperationalAccountingPage({ divisionTitle }) {
                                 </div>
                               );
                             })}
-                            {divisionTitle === 'Accounts Receivable (AR)' &&
-                              getArBillingDetails(rec).map((d) => {
-                                const isWide =
-                                  Boolean(d.wide) ||
-                                  d.value.length > 26 ||
-                                  d.label.length + d.value.length > 36;
-                                return (
-                                  <div
-                                    key={d.key}
-                                    className={`op-detail-item${isWide ? ' op-detail-item--wide' : ''}`}
-                                  >
-                                    <span className="op-detail-label">
-                                      {d.label}:
-                                    </span>
-                                    <span className="op-detail-value">
-                                      {d.value}
-                                    </span>
-                                  </div>
-                                );
-                              })}
                           </div>
                           {rowBadges.length > 0 && (
                             <div className="dept-inline-pills">
@@ -2591,6 +2689,7 @@ export function OperationalAccountingPage({ divisionTitle }) {
                             </div>
                           )}
                         </td>
+                        )}
                         <td className="op-col-amount">
                           {formatPhp(rec.amount)}
                         </td>
