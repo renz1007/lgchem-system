@@ -52,6 +52,11 @@ export const PORTALS = {
         path: '/admin/login-history',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/admin/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/admin/profile',
@@ -87,6 +92,11 @@ export const PORTALS = {
         label: 'Calendar',
         icon: 'fa-solid fa-calendar',
         path: '/accounting/calendar',
+      },
+      {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/accounting/activity-history',
       },
       {
         label: 'Profile',
@@ -179,6 +189,11 @@ export const PORTALS = {
         path: '/sales/calendar',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/sales/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/sales/profile',
@@ -230,6 +245,11 @@ export const PORTALS = {
         label: 'Calendar',
         icon: 'fa-solid fa-calendar',
         path: '/after-sales/calendar',
+      },
+      {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/after-sales/activity-history',
       },
       {
         label: 'Profile',
@@ -298,6 +318,11 @@ export const PORTALS = {
         path: '/credit-collection/calendar',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/credit-collection/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/credit-collection/profile',
@@ -316,14 +341,6 @@ export const PORTALS = {
           {
             label: 'Revolving & Open Credit',
             path: '/credit-collection/business-credit/revolving-open-credit',
-          },
-          {
-            label: 'Secured vs. Unsecured Credit',
-            path: '/credit-collection/business-credit/secured-vs-unsecured-credit',
-          },
-          {
-            label: 'Short-, Intermediate-, and Long-Term Credit',
-            path: '/credit-collection/business-credit/term-duration-credit',
           },
           {
             label: 'Trade & Commercial Credit',

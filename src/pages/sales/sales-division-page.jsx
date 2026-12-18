@@ -1758,20 +1758,36 @@ export function SalesDivisionPage({ divisionTitle, viewMode = 'quotations' }) {
 
                                 {items.length > 0 && (
                                   <div className="sales-items-list">
-                                    {items.map((li) => (
-                                      <div
-                                        key={`${rec.id}-${li.id}`}
-                                        className="sales-item-row"
-                                      >
-                                        <span>
-                                          <strong>{li.qty}×</strong> {li.name} @{' '}
-                                          {formatAmount(li.unitPrice)}
-                                        </span>
-                                        <strong>
-                                          {formatAmount(li.lineTotal)}
-                                        </strong>
-                                      </div>
-                                    ))}
+                                    {items.map((li, idx) => {
+                                      const itemLabel =
+                                        li.name ||
+                                        li.description ||
+                                        li.productName ||
+                                        li.title ||
+                                        'Item';
+                                      const unitPrice = Number(
+                                        li.unitPrice ?? li.price ?? 0
+                                      );
+                                      const lineTotal = Number(
+                                        li.lineTotal ??
+                                          Number(li.qty || 1) * unitPrice
+                                      );
+                                      return (
+                                        <div
+                                          key={`${rec.id}-${li.id || idx}`}
+                                          className="sales-item-row"
+                                        >
+                                          <span>
+                                            <strong>{li.qty}×</strong>{' '}
+                                            {itemLabel} @{' '}
+                                            {formatAmount(unitPrice)}
+                                          </span>
+                                          <strong>
+                                            {formatAmount(lineTotal)}
+                                          </strong>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 )}
 

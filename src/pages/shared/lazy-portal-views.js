@@ -41,3 +41,9 @@ export const DepartmentDashboardPage = lazy(() =>
     default: m.DepartmentDashboardPage,
   }))
 );
+
+export const ActivityHistoryView = lazy(() =>
+  import('@/pages/shared/activity-history-view').then((m) => ({
+    default: m.ActivityHistoryView,
+  }))
+);

@@ -64,3 +64,18 @@ Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'arra
 - **Calendar:** `GET/POST/PATCH/DELETE /api/calendar`.
 - **Documents:** `GET /api/documents/types`, `GET/POST/DELETE /api/documents`, `GET /api/documents/:id/download`.
 - **ID Register:** `GET/POST/DELETE /api/id-register`, `GET /api/id-register/:employeeId/photo`.
+
+## 5. Centralized Activity & Audit Log (`11_activity_logs.sql`)
+
+Used by `src/services/activity-log-service.js`, `<ActivityTimeline />`, and `/<portal>/activity-history`:
+
+- `GET /api/history` — Read-only, append-only audit feed sorted newest-first (`created_at DESC`).
+  - **Query parameters (all optional):**
+    - `department` — `sales` | `accounting` | `after_sales` | `credit` | `customer` | `admin` (non-admin tokens should be scoped to their own department on the server; `admin` may omit or filter across all departments).
+    - `entity_ref` — Exact record reference (e.g., `ORD-2026-1101`, `Q-2026-1001`, `INV-2026-888301`, `RPL-202611`).
+    - `order_ref` — Shared parent order reference to fetch a cross-department chain.
+    - `refs` — Comma-separated references matched against `entity_ref` or `order_ref` (used by `<ActivityTimeline />`).
+    - `action` — `CREATED` | `UPDATED` | `STATUS_CHANGED` | `APPROVED` | `EMAILED` | `RECONCILED` | `PAYMENT_SUBMITTED` | `VOIDED` | `CANCELLED`.
+  - **Response item shape:** `{ id, department, entityType, entityRef, orderRef, action, summary, oldValue, newValue, actorName, actorRole, createdAt }`.
+- **Write Rules:** No public `POST`, `PATCH`, or `DELETE` endpoints. Laravel services write rows via `ActivityLog::record(...)` inside the same database transaction as each state transition so failed operations never leave orphan history.
+

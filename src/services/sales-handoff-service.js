@@ -189,6 +189,13 @@ export async function handoffApprovedSalesDeal(salesRecord) {
           agingBucket: 'Current (0–30d)',
           sourceSalesId: salesRecord.id,
           sourceSalesRef: refNo,
+          attnPerson: salesRecord?.metadata?.attnPerson || '',
+          clientMobile: salesRecord?.metadata?.clientMobile || '',
+          clientEmail: salesRecord?.metadata?.clientEmail || '',
+          clientLocation: salesRecord?.metadata?.clientLocation || '',
+          lineItems: Array.isArray(salesRecord?.metadata?.lineItems)
+            ? salesRecord.metadata.lineItems
+            : [],
         },
       });
       arInvoiceRef = invRef;
