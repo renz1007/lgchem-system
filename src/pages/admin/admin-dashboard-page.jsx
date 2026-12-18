@@ -168,9 +168,9 @@ export function AdminDashboardPage() {
             <div>
               <h4 className="po-group-title">Admin Governance Tools</h4>
               <div className="po-quick-grid">
-                <Link to="/admin/access-accounts" className="po-quick-card">
+                <Link to="/admin/user-accounts" className="po-quick-card">
                   <span className="po-quick-left">
-                    <ShieldCheck size={16} aria-hidden="true" /> Access Accounts
+                    <ShieldCheck size={16} aria-hidden="true" /> User Accounts
                   </span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>

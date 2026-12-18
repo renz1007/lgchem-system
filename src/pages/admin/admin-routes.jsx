@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import {
   ActivityHistoryView,
@@ -41,7 +41,11 @@ export function renderAdminRoutes() {
         path="attendance"
         element={<AttendanceView department="Administration" />}
       />
-      <Route path="access-accounts" element={<AccessAccountsPage />} />
+      <Route path="user-accounts" element={<AccessAccountsPage />} />
+      <Route
+        path="access-accounts"
+        element={<Navigate to="/admin/user-accounts" replace />}
+      />
       <Route
         path="documents"
         element={<DocumentsView portalName="Administration" />}
