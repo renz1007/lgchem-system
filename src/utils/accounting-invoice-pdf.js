@@ -118,37 +118,45 @@ export async function exportArSalesInvoicePdf(rec) {
   const margin = 12;
   const contentW = pageW - margin * 2;
 
-  // Header
+  // Header (centered between left logo [12..36] and right SALES INVOICE box [144..198])
+  const headerCenterX = 90;
   if (leftLogo) {
     doc.addImage(leftLogo, 'PNG', margin, 11, 24, 15);
   }
   doc.setTextColor(25, 25, 25);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('LGCHEM TRADING & MFG.', 82, 16, { align: 'center' });
+  doc.text('LGCHEM TRADING & MFG.', headerCenterX, 15.5, { align: 'center' });
 
   doc.setFontSize(8.5);
-  doc.text('A Total Fire Protection & Services Company', 82, 20.5, {
+  doc.text('A Total Fire Protection & Services Company', headerCenterX, 19.8, {
     align: 'center',
   });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.2);
   doc.text(
-    'B7-A L34 PH-1 Lake Mainit St, Springville HTS Gawaran Molino VII, 4102 Bacoor Cavite Philippines',
-    82,
-    24.5,
+    'B7-A L34 PH-1 Lake Mainit St, Springville HTS Gawaran Molino VII',
+    headerCenterX,
+    23.6,
     { align: 'center' }
   );
+  doc.text('4102 Bacoor Cavite Philippines', headerCenterX, 26.8, {
+    align: 'center',
+  });
   doc.text(
     'Telefax No. (02) 809-2750  |  Tel. Nos. (02) 809-4889  |  (046) 502-7920',
-    82,
-    28,
+    headerCenterX,
+    30.0,
     { align: 'center' }
   );
-  doc.text('email add: sales@lgchem.com.ph', 82, 31.3, { align: 'center' });
+  doc.text('email add: sales@lgchem.com.ph', headerCenterX, 33.2, {
+    align: 'center',
+  });
   doc.setFont('helvetica', 'bold');
-  doc.text('VAT REG. TIN: 205-590-263-00000', 82, 34.8, { align: 'center' });
+  doc.text('VAT REG. TIN: 205-590-263-00000', headerCenterX, 36.6, {
+    align: 'center',
+  });
 
   // Sales Invoice No. box (top-right)
   doc.setFillColor(35, 35, 35);
@@ -171,7 +179,7 @@ export async function exportArSalesInvoicePdf(rec) {
   });
 
   // 3-Column Info Grid
-  const gridY = 38;
+  const gridY = 41;
   const c1W = 68;
   const c2W = 60;
   const c3W = contentW - c1W - c2W;
