@@ -101,6 +101,7 @@ Follow the [Conventional Commits](https://www.conventionalcommits.org/) format:
   - Use lowercase imperative mood (`add`, `fix`, `move`, `update`—not `added` or `fixed`).
   - Keep the subject line under 72 characters with no trailing period.
   - Keep commits atomic (one logical change per commit).
+  - **Never stage or commit unprompted:** Do not run `git add` or `git commit` unless the user explicitly asks you to stage or commit changes.
 
 ## Local Development & Verification
 

@@ -4,7 +4,7 @@ A web-based business management system and fire safety product storefront for **
 
 The platform brings together a public company website, an e-commerce fire-safety catalog, role-based authentication, an executive admin portal, and dedicated departmental workspaces for **Accounting**, **Sales**, **After-Sales**, and **Credit & Collection**.
 
-> **Project Status:** React + Vite SPA with the unified Dashboard Shell and all 9 portals / 37 departmental divisions migrated. The original static HTML/CSS/JS prototype is preserved on the `archive/vanilla-prototype` Git branch.
+> **Project Status:** React + Vite SPA with the unified Dashboard Shell and all 9 portals / 23 consolidated departmental division views live, alongside the Laravel 11 + MySQL 8.0 backend scaffold (`backend/`). The original static HTML/CSS/JS prototype is preserved on the `archive/vanilla-prototype` Git branch.
 
 ---
 
@@ -13,20 +13,20 @@ The platform brings together a public company website, an e-commerce fire-safety
 ### Public, Storefront, Auth & Customer
 
 - **Company Homepage (`/`)** — Public company landing page (`src/pages/public/home-page.jsx`)
-- **Fire Safety Store (`/store`)** — 74-item fire safety product catalog, Flash Deals, Daily Promotions, quick-view modal, customer account dropdown, and shopping cart (`src/pages/store/store-page.jsx`)
-- **Login & Sign-Up (`/login`, `/register`)** — Tabbed login/registration flow with demo role routing (`src/pages/auth/login-page.jsx`)
+- **Fire Safety Store (`/store`)** — Fire safety product catalog, category filtering, quick-view modal, wishlist, cart drawer, and guided checkout with profile sync and Sales `Pending Price Approval` gate for price overrides (`src/pages/store/store-page.jsx`)
+- **Separated Auth (`/login`, `/customer/login`, `/customer/register`)** — Separated internal staff login (`/login`) and customer login/registration (`/customer/login`) with 6-role RBAC routing (`src/pages/auth/login-page.jsx`)
 - **Email Verification (`/verify`)** — 6-digit OTP verification UI (`src/pages/auth/verification-page.jsx`)
-- **Customer Portal (`/customer`, `/customer/referrals`)** — Customer overview and partner referral code portal (`src/pages/customer/customer-page.jsx`)
+- **Customer Portal (`/customer`, `/customer/referrals`)** — Order tracking, Quick Order/Refill, payment reference submission, warranties, read-only `My Quotations`, CSV/PDF receipts, and partner referrals (`src/pages/customer/customer-page.jsx`)
 
 ### Internal Portals (Unified `<DashboardLayout />`)
 
-Each internal portal shares `<Topbar />`, `<Sidebar />`, `<Footer />`, light/dark theme persistence (`lgchem_theme`), and central route registration in `src/config/portal-config.js`:
+Each internal portal shares `<Topbar />`, `<Sidebar />`, `<Footer />`, light/dark theme persistence (`lgchem_theme`), live cross-tab sync (`storage` + `focus`), and central route registration in `src/config/portal-config.js`:
 
-- **Admin (`/admin/*`):** `/admin`, `/admin/attendance`, `/admin/access-accounts`, `/admin/documents`, `/admin/id-register`, `/admin/calendar`, `/admin/login-history`, `/admin/profile`
-- **Accounting (`/accounting/*`):** Workspace views plus 10 division modules under `operational-divisions/` and `specialized-functions/`
-- **Sales (`/sales/*`):** Workspace views plus 10 sub-team modules under `sales-stages/`, `support-operations/`, and `channels-markets/`
-- **After-Sales (`/after-sales/*`):** Workspace views plus 8 service modules under `customer-assistance/`, `retention-engagement/`, `returns-exchanges/`, and `technical-warranty/`
-- **Credit & Collection (`/credit-collection/*`):** Workspace views plus 9 modules under `business-credit/` and `collection-stages/`
+- **Admin (`/admin/*`):** `/admin`, `/admin/attendance`, `/admin/user-accounts`, `/admin/documents`, `/admin/products`, `/admin/id-register`, `/admin/calendar`, `/admin/login-history`, `/admin/activity-history`, `/admin/profile` (plus custom Admin Portal Switcher in `<Topbar />`)
+- **Accounting (`/accounting/*`):** Workspace views plus 10 division modules under `operational-divisions/` (5) and `specialized-functions/` (5), including Official LGChem Sales Invoice PDF export for AR
+- **Sales (`/sales/*`):** Workspace views plus unified **All Transactions** (`/sales/all`), **Quotations & Direct Sales** (`/sales/quotations`), and **Online & Portal Orders** (`/sales/store-sales`)
+- **After-Sales (`/after-sales/*`):** Workspace views plus 4 consolidated service modules under `customer-support/` (`help-desk`) and `technical-service/` (`refilling-repairs`, `installation-training`, `warranties-returns`)
+- **Credit & Collection (`/credit-collection/*`):** Workspace views plus 7 consolidated modules under `business-credit/` (3) and `collection-stages/` (4)
 
 ---
 
@@ -75,14 +75,16 @@ lgchem-system/
 │       ├── after-sales/                 # After-Sales portal routes
 │       ├── credit-collection/           # Credit & Collection routes
 │       └── not-found-page.jsx           # 404 fallback route
+├── backend/                             # PHP 8.2+ / Laravel 11 REST API (Sanctum, modular routes/api/*)
 ├── database/
-│   └── schemas/                         # MySQL 8.0 table schemas (01_*.sql – 10_department_records.sql)
+│   └── schemas/                         # MySQL 8.0 table schemas (01_*.sql – 12_storage_paths.sql)
 ├── docs/
-│   ├── api-contract.md                  # Planned REST API endpoints & SQL schema mapping
+│   ├── api-contract.md                  # REST API endpoints & SQL schema mapping
 │   ├── color-palette.md                 # Cross-portal color token documentation
 │   ├── company-profile.md               # Official 2026 company profile, permits & BPS licenses
 │   ├── scrum-plan.md                    # Scrum methodology, sprints & user stories
-│   └── warranty-policy.md               # Equipment warranty matrix & After-Sales routing
+│   ├── warranty-policy.md               # Equipment warranty matrix & After-Sales routing
+│   └── srs/                             # Software Requirements Specification (srs.md & srs.pdf)
 ├── start-dev.ps1                        # Windows PowerShell multi-tab dev launcher
 ├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md

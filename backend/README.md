@@ -48,7 +48,7 @@ To avoid merge conflicts, keep your work inside your assigned route, controller,
 
 3. **Start MySQL 8.0 and import schemas:**
 
-    Import `database/schemas/01_user_accounts.sql` through `10_department_records.sql` into `lgchem_management`, then run Sanctum's migration:
+    Import `database/schemas/01_user_accounts.sql` through `12_storage_paths.sql` (including `11_activity_logs.sql` and `11_customer_orders.sql`) into `lgchem_management`, then run Sanctum's migration:
 
     ```powershell
     php artisan migrate

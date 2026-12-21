@@ -4,7 +4,7 @@ This document defines the REST JSON endpoints expected by the React + Vite front
 
 ## General Conventions
 
-- **Base URL:** Configured via `VITE_API_BASE_URL` (e.g. `http://localhost:4000`).
+- **Base URL:** Configured via `VITE_API_BASE_URL` (e.g. `http://localhost:8000`).
 - **Content-Type:** `application/json` (except binary uploads using `multipart/form-data`).
 - **Session Header:** `X-Session-Id: <sessionId>` (or `HttpOnly` cookie session in production).
 - **Database:** `lgchem_management` (MySQL 8.0+, `utf8mb4_unicode_ci`).
@@ -12,7 +12,7 @@ This document defines the REST JSON endpoints expected by the React + Vite front
 ## 1. Authentication & Email MFA (`01_user_accounts.sql`, `02_users_and_profiles.sql`, `03_login_logout_history.sql`)
 
 - `POST /api/auth/login` — Authenticate username/email + password; returns `{ user, sessionId }` or `{ mfaRequired: true }`.
-- `POST /api/auth/register` — Self-register account (`role: 'user'`, `account_status: 'Pending'`).
+- `POST /api/auth/register` — Public customer self-registration (`/customer/login` → Sign Up); enforces `role: 'customer'` (internal staff accounts are Admin-provisioned via `/admin/user-accounts`).
 - `POST /api/auth/verify-otp` — Verify email MFA code.
 - `POST /api/auth/logout` — Record `LOGOUT` in `login_logout_history` and invalidate session.
 - `GET /api/admin/accounts` — List `user_accounts`.
@@ -47,7 +47,7 @@ Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'arra
   - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
 - **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`
 - **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate`, `lastFollowUp`
-- **Sales:** `accountName`, `dealStage`, `expectedCloseDate`, `winProbability`, `channel`
+- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `channel`, `revision`
 
 ## 3. Products (`09_products.sql`)
 
@@ -75,7 +75,7 @@ Used by `src/services/activity-log-service.js`, `<ActivityTimeline />`, and `/<p
     - `entity_ref` — Exact record reference (e.g., `ORD-2026-1101`, `Q-2026-1001`, `INV-2026-888301`, `RPL-202611`).
     - `order_ref` — Shared parent order reference to fetch a cross-department chain.
     - `refs` — Comma-separated references matched against `entity_ref` or `order_ref` (used by `<ActivityTimeline />`).
-    - `action` — `CREATED` | `UPDATED` | `STATUS_CHANGED` | `APPROVED` | `EMAILED` | `RECONCILED` | `PAYMENT_SUBMITTED` | `VOIDED` | `CANCELLED`.
+    - `action` — `CREATED` | `UPDATED` | `STATUS_CHANGED` | `APPROVED` | `EMAILED` | `RECONCILED` | `PAYMENT_SUBMITTED` | `PRICE_APPROVED` | `PRICE_REJECTED` | `VOIDED` | `CANCELLED`.
   - **Response item shape:** `{ id, department, entityType, entityRef, orderRef, action, summary, oldValue, newValue, actorName, actorRole, createdAt }`.
 - **Write Rules:** No public `POST`, `PATCH`, or `DELETE` endpoints. Laravel services write rows via `ActivityLog::record(...)` inside the same database transaction as each state transition so failed operations never leave orphan history.
 
