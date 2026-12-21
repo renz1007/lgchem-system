@@ -41,7 +41,7 @@ Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'arra
   - *Managerial Accounting:* `departmentLine`, `budgetedAmount`, `marginPercent`
   - *Tax Accounting:* `birForm`, `taxableBase`, `filingDeadline`
 - **Accounting — Common Operational Divisions:**
-  - *AR / AP:* `counterparty`, `dueDate` *(set on delivery/DR; blank shows `Pending Delivery`)*, `paidAmount`, `netCollectible` *(withholding-tax-adjusted collectible; falls back to gross amount)*, `agingBucket`, plus shared delivery/DR keys: `drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`
+  - *AR / AP:* `counterparty`, `dueDate` *(set on delivery/DR; blank shows `Pending Delivery`)*, `paidAmount`, `withholdingTaxRate` (`0` | `1` | `2` | `7` for `2% + 5% Gov`), `withholdingTaxAmount`, `netCollectible` *(gross minus withholding tax on `Total / 1.12`; falls back to gross)*, `freightType` (`Land` | `Sea Freight` | `Air Freight`), `freightAmount`, `agingBucket`, plus shared delivery/DR keys: `drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`
   - *General Ledger:* `accountCode`, `entrySide`, `fiscalPeriod`
   - *Payroll Accounting:* `employeeName`, `payPeriod`, `grossPay`, `deductions`, `netPay`
   - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
