@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import { normalizeRole } from '@/utils/auth-session';
 import { PortalWidgetsSidebar } from '@/components/common/portal-widgets-sidebar';
@@ -13,7 +13,70 @@ const ROLE_OPTIONS = [
   { value: 'credit', label: 'Credit & Collection' },
   { value: 'customer', label: 'Customer' },
 ];
+const INTERNAL_ROLE_OPTIONS = ROLE_OPTIONS.filter((r) => r.value !== 'customer');
+
+function isCustomerAccount(account) {
+  return normalizeRole(account?.role) === 'customer';
+}
+
 const VALID_STATUSES = ['Active', 'Pending', 'Deactivated'];
+
+const DEFAULT_SYSTEM_ACCOUNTS = [
+  {
+    id: 'seed-admin',
+    fullName: 'System Administrator',
+    username: 'admin',
+    email: 'admin@lgchemt.com.ph',
+    role: 'admin',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+  {
+    id: 'seed-accounting',
+    fullName: 'Accounting Department',
+    username: 'accounting',
+    email: 'accounting@lgchemt.com.ph',
+    role: 'accounting',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+  {
+    id: 'seed-sales',
+    fullName: 'Sales Department',
+    username: 'sales',
+    email: 'sales@lgchemt.com.ph',
+    role: 'sales',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+  {
+    id: 'seed-aftersales',
+    fullName: 'After-Sales Department',
+    username: 'aftersales',
+    email: 'aftersales@lgchemt.com.ph',
+    role: 'aftersales',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+  {
+    id: 'seed-credit',
+    fullName: 'Credit & Collection Department',
+    username: 'credit',
+    email: 'credit@lgchemt.com.ph',
+    role: 'credit',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+  {
+    id: 'seed-customer',
+    fullName: 'LGChem Demo Customer',
+    username: 'customer',
+    email: 'customer@lgchem.com.ph',
+    role: 'customer',
+    status: 'Active',
+    dateCreated: 'System Default',
+  },
+];
 
 function loadJsonArray(key) {
   try {
@@ -27,26 +90,74 @@ function loadJsonArray(key) {
 }
 
 function loadAllAccounts() {
-  const adminManaged = loadJsonArray(STORAGE_KEYS.USER_ACCOUNTS).map((a) => ({
+  let rawAdmin = loadJsonArray(STORAGE_KEYS.USER_ACCOUNTS);
+  if (rawAdmin.length === 0) {
+    rawAdmin = DEFAULT_SYSTEM_ACCOUNTS;
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_ACCOUNTS, JSON.stringify(rawAdmin));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const adminManaged = rawAdmin.map((a) => ({
     ...a,
     _source: 'admin',
   }));
-  const selfRegistered = loadJsonArray(STORAGE_KEYS.ACCOUNTS).map((a, idx) => ({
-    id: a.id || `signup-${a.username || idx}`,
-    fullName: a.fullName || a.name || a.username || 'User',
-    username: a.username || '',
-    email: a.email || '',
-    password: a.password || '',
-    role: normalizeRole(a.role),
-    status: a.status || (normalizeRole(a.role) === 'user' ? 'Pending' : 'Active'),
-    dateCreated: a.dateCreated || 'Self-Registered',
-    _source: 'signup',
-  }));
-  return [...adminManaged, ...selfRegistered];
+  const seenKeys = new Set(
+    adminManaged
+      .flatMap((a) => [a.username, a.email])
+      .filter(Boolean)
+      .map((v) => String(v).trim().toLowerCase())
+  );
+
+  const selfRegistered = loadJsonArray(STORAGE_KEYS.ACCOUNTS)
+    .filter((a) => {
+      const u = String(a.username || '').trim().toLowerCase();
+      const e = String(a.email || '').trim().toLowerCase();
+      return !seenKeys.has(u) && !seenKeys.has(e);
+    })
+    .map((a, idx) => ({
+      id: a.id || `signup-${a.username || idx}`,
+      fullName: a.fullName || a.name || a.username || 'User',
+      username: a.username || '',
+      email: a.email || '',
+      password: a.password || '',
+      role: normalizeRole(a.role),
+      status: a.status || (normalizeRole(a.role) === 'user' ? 'Pending' : 'Active'),
+      dateCreated: a.dateCreated || 'Self-Registered',
+      _source: 'signup',
+    }));
+
+  selfRegistered.forEach((a) => {
+    if (a.username) seenKeys.add(String(a.username).trim().toLowerCase());
+    if (a.email) seenKeys.add(String(a.email).trim().toLowerCase());
+  });
+
+  const storefrontCustomers = loadJsonArray(STORAGE_KEYS.CUSTOMER_ACCOUNTS)
+    .filter((a) => {
+      const u = String(a.username || '').trim().toLowerCase();
+      const e = String(a.email || '').trim().toLowerCase();
+      return (!u || !seenKeys.has(u)) && (!e || !seenKeys.has(e));
+    })
+    .map((a, idx) => ({
+      id: a.id || `customer-${a.email || idx}`,
+      fullName: a.fullName || a.name || a.username || 'Customer',
+      username: a.username || a.email || '',
+      email: a.email || '',
+      password: a.password || '',
+      role: 'customer',
+      status: a.status || 'Active',
+      dateCreated: a.dateCreated || 'Customer Sign-Up',
+      _source: 'customer',
+    }));
+
+  return [...adminManaged, ...selfRegistered, ...storefrontCustomers];
 }
 
 export function AccessAccountsPage() {
   const [accounts, setAccounts] = useState(loadAllAccounts);
+  const [activeTab, setActiveTab] = useState('internal');
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -59,10 +170,34 @@ export function AccessAccountsPage() {
   const [role, setRole] = useState('sales');
   const [status, setStatus] = useState('Active');
 
+  const refreshAccounts = useCallback(() => {
+    setAccounts(loadAllAccounts());
+  }, []);
+
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (
+        !event.key ||
+        event.key === STORAGE_KEYS.USER_ACCOUNTS ||
+        event.key === STORAGE_KEYS.ACCOUNTS ||
+        event.key === STORAGE_KEYS.CUSTOMER_ACCOUNTS
+      ) {
+        refreshAccounts();
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', refreshAccounts);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', refreshAccounts);
+    };
+  }, [refreshAccounts]);
+
   function persist(nextAll) {
     try {
       const adminRows = nextAll
-        .filter((a) => a._source !== 'signup')
+        .filter((a) => a._source !== 'signup' && a._source !== 'customer')
         .map(({ _source, ...rest }) => rest);
       const signupRows = nextAll
         .filter((a) => a._source === 'signup')
@@ -70,8 +205,18 @@ export function AccessAccountsPage() {
           ...rest,
           name: fn,
         }));
+      const customerRows = nextAll
+        .filter((a) => a._source === 'customer')
+        .map(({ _source, fullName: fn, ...rest }) => ({
+          ...rest,
+          name: fn,
+        }));
       localStorage.setItem(STORAGE_KEYS.USER_ACCOUNTS, JSON.stringify(adminRows));
       localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(signupRows));
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_ACCOUNTS,
+        JSON.stringify(customerRows)
+      );
       setAccounts(nextAll);
     } catch {
       window.alert('Unable to save account information.');
@@ -156,19 +301,30 @@ export function AccessAccountsPage() {
     persist(accounts.filter((a) => a.id !== id));
   }
 
+  const internalCount = useMemo(
+    () => accounts.filter((a) => !isCustomerAccount(a)).length,
+    [accounts]
+  );
+  const customerCount = accounts.length - internalCount;
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return accounts.filter((a) => {
+      const inTab =
+        activeTab === 'customer' ? isCustomerAccount(a) : !isCustomerAccount(a);
+      if (!inTab) return false;
       const text = [a.fullName, a.username, a.email, a.role]
         .join(' ')
         .toLowerCase();
       return (
         (!q || text.includes(q)) &&
-        (roleFilter === 'all' || normalizeRole(a.role) === roleFilter) &&
+        (activeTab === 'customer' ||
+          roleFilter === 'all' ||
+          normalizeRole(a.role) === roleFilter) &&
         (statusFilter === 'all' || a.status === statusFilter)
       );
     });
-  }, [accounts, search, roleFilter, statusFilter]);
+  }, [accounts, activeTab, search, roleFilter, statusFilter]);
 
   const activeCount = accounts.filter((a) => a.status === 'Active').length;
   const pendingCount = accounts.filter((a) => a.status === 'Pending').length;
@@ -179,7 +335,7 @@ export function AccessAccountsPage() {
         <div className="dv-primary-content">
           <section className="dv-welcome">
             <h1>
-              Welcome to <strong>LGChem TRADING &amp; MANUFACTURING</strong>
+              Welcome to <strong>LGCHEM TRADING &amp; MANUFACTURING</strong>
             </h1>
             <p>Administration — Create &amp; Manage Access Accounts</p>
           </section>
@@ -295,8 +451,38 @@ export function AccessAccountsPage() {
               <i className="fa-solid fa-user-shield" /> Access Accounts Directory
             </h3>
             <p className="am-muted">
-              Filter, activate/deactivate, or remove registered accounts.
+              Manage Internal Staff and Customer Accounts separately. Deactivating an
+              account blocks login; credit holds only restrict Net 30 / 50-50 checkout.
             </p>
+
+            <div className="am-tabs" role="tablist" aria-label="Account directory tabs">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'internal'}
+                className={`am-tab${activeTab === 'internal' ? ' active' : ''}`}
+                onClick={() => {
+                  setActiveTab('internal');
+                  setRoleFilter('all');
+                }}
+              >
+                <i className="fa-solid fa-user-tie" aria-hidden="true" /> Internal
+                Staff ({internalCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'customer'}
+                className={`am-tab${activeTab === 'customer' ? ' active' : ''}`}
+                onClick={() => {
+                  setActiveTab('customer');
+                  setRoleFilter('all');
+                }}
+              >
+                <i className="fa-solid fa-users" aria-hidden="true" /> Customer
+                Accounts ({customerCount})
+              </button>
+            </div>
 
             <div className="am-toolbar">
               <input
@@ -305,17 +491,19 @@ export function AccessAccountsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-              >
-                <option value="all">All Roles</option>
-                {ROLE_OPTIONS.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
+              {activeTab === 'internal' && (
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                >
+                  <option value="all">All Internal Roles</option>
+                  {INTERNAL_ROLE_OPTIONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}

@@ -1,7 +1,9 @@
-import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { useTheme } from '@/hooks/use-theme';
 import { RequireRole } from '@/components/auth/require-role';
+import { LoadingScreen } from '@/components/common/loading-screen';
+import { OfflineBanner } from '@/components/common/offline-banner';
 import { renderAdminRoutes } from '@/pages/admin/admin-routes';
 import { renderAccountingRoutes } from '@/pages/accounting/accounting-routes';
 import { renderSalesRoutes } from '@/pages/sales/sales-routes';
@@ -34,28 +36,34 @@ const NotFoundPage = lazy(() =>
 export function App() {
   // Ensure saved lgchem_theme applies even on standalone routes
   useTheme();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname, hash]);
 
   return (
-    <Suspense
-      fallback={
-        <div
-          style={{
-            minHeight: '100vh',
-            display: 'grid',
-            placeItems: 'center',
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          Loading...
-        </div>
-      }
-    >
+    <>
+      <OfflineBanner />
+      <Suspense fallback={<LoadingScreen label="Loading LGChem..." />}>
       <Routes>
         {/* Public, Storefront, Auth & Customer */}
         <Route path="/" element={<HomePage />} />
         <Route path="/store" element={<StorePage />} />
-        <Route path="/login" element={<LoginPage mode="login" />} />
-        <Route path="/register" element={<LoginPage mode="register" />} />
+        <Route path="/login" element={<LoginPage mode="login" portal="staff" />} />
+        <Route
+          path="/customer/login"
+          element={<LoginPage mode="login" portal="customer" />}
+        />
+        <Route
+          path="/customer/register"
+          element={<LoginPage mode="register" portal="customer" />}
+        />
+        <Route
+          path="/register"
+          element={<LoginPage mode="register" portal="customer" />}
+        />
         <Route path="/verify" element={<VerificationPage />} />
         <Route
           path="/customer"
@@ -66,10 +74,18 @@ export function App() {
           }
         />
         <Route
+          path="/customer/account"
+          element={
+            <RequireRole allowCustomerSession>
+              <CustomerPage section="account" />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/customer/referrals"
           element={
             <RequireRole allowCustomerSession>
-              <CustomerPage section="referrals" />
+              <CustomerPage section="account" />
             </RequireRole>
           }
         />
@@ -84,6 +100,7 @@ export function App() {
         {/* Fallback */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </Suspense>
+      </Suspense>
+    </>
   );
 }

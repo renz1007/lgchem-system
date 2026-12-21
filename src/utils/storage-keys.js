@@ -21,6 +21,8 @@ export const STORAGE_KEYS = Object.freeze({
   CUSTOMER_ACCOUNTS: 'lgchem_customer_accounts_v1',
   CUSTOMER_SESSION: 'lgchem_customer_session_v1',
   STORE_CART: 'lgchem_store_cart_v1',
+  STORE_WISHLIST: 'lgchem_store_wishlist_v1',
+  CUSTOMER_ORDERS: 'lgchem_customer_orders_v1',
 
   // Operational Data (localStorage)
   ANNOUNCEMENTS: 'lgchem_company_announcements',
@@ -30,6 +32,7 @@ export const STORAGE_KEYS = Object.freeze({
   ADMIN_PROFILE: 'lgchem_admin_profile',
   ADMIN_PRODUCTS: 'lgchem_admin_products',
   DEPARTMENT_RECORDS: 'lgchem_department_records_v1',
+  ACTIVITY_LOGS: 'lgchem_activity_logs_v1',
 });
 
 export const INDEXED_DB = Object.freeze({

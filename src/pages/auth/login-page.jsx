@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  BellRing,
-  Camera,
-  Flame,
-  FlameKindling,
-  HardHat,
+  ArrowRight,
+  Building2,
+  Calculator,
+  ClipboardCheck,
+  CreditCard,
+  FileText,
+  Headset,
+  Package,
   RefreshCw,
+  ShieldCheck,
+  TrendingUp,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
+  getCurrentUser,
   getDefaultDestination,
   normalizeRole,
   recordAuthEvent,
@@ -43,6 +51,8 @@ const DEMO_ACCOUNTS = {
   },
   customer: {
     username: 'customer',
+    name: 'LGChem Demo Customer',
+    email: 'customer@lgchem.com.ph',
     password: 'customer123',
     role: 'customer',
     destination: '/customer',
@@ -61,18 +71,45 @@ const DEMO_ACCOUNTS = {
   },
 };
 
-const HIGHLIGHTS = [
-  { Icon: Flame, label: 'Fire Extinguisher' },
-  { Icon: FlameKindling, label: 'Fire Suppression' },
-  { Icon: BellRing, label: 'Fire Alarm System' },
-  { Icon: Camera, label: 'CCTV & Emergency System' },
+const STAFF_ROLES = new Set([
+  'admin',
+  'sales',
+  'accounting',
+  'aftersales',
+  'credit',
+]);
+
+const STAFF_HIGHLIGHTS = [
+  { Icon: Users, label: 'Admin & HR' },
+  { Icon: Calculator, label: 'Accounting & AR' },
+  { Icon: TrendingUp, label: 'Sales & Quotations' },
+  { Icon: Headset, label: 'After-Sales & SLA' },
+  { Icon: CreditCard, label: 'Credit & Collection' },
+  { Icon: Building2, label: 'Operations Vault' },
+];
+
+const CUSTOMER_HIGHLIGHTS = [
+  { Icon: Package, label: 'Order & Delivery Tracking' },
+  { Icon: FileText, label: 'Official Sales Quotations' },
   { Icon: RefreshCw, label: 'Refilling & Recharging' },
-  { Icon: HardHat, label: 'Safety Equipment & PPE' },
+  { Icon: ShieldCheck, label: 'Warranty & Service SLA' },
+  { Icon: ClipboardCheck, label: 'Receipts & Statements' },
+  { Icon: UserCheck, label: 'Account Self-Service' },
 ];
 
 function getSavedAccounts() {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function getStorefrontCustomerAccounts() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS);
     const parsed = stored ? JSON.parse(stored) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -102,16 +139,38 @@ function saveAccounts(accounts) {
 function startSession(account, rememberMe) {
   const sessionUser = setCurrentUser(account, rememberMe);
   if (!sessionUser) return null;
+  if (normalizeRole(sessionUser.role) === 'customer') {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CUSTOMER_SESSION,
+        JSON.stringify({
+          name: sessionUser.name || sessionUser.username,
+          username: sessionUser.username,
+          email: sessionUser.email || '',
+          role: 'customer',
+          signedInAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
   recordAuthEvent('LOGIN', sessionUser);
   return sessionUser;
 }
 
-export function LoginPage({ mode = 'login' }) {
+export function LoginPage({ mode = 'login', portal = 'staff' }) {
+  const isCustomerPortal = portal === 'customer';
   const navigate = useNavigate();
   const [activeMode, setActiveMode] = useState(
-    mode === 'register' ? 'signup' : 'login'
+    isCustomerPortal && mode === 'register' ? 'signup' : 'login'
   );
-  const [notice, setNotice] = useState({ text: '', type: '' });
+  const [notice, setNotice] = useState({
+    text: '',
+    type: '',
+    ctaLabel: '',
+    ctaTo: '',
+  });
 
   // Login form state
   const [loginUsername, setLoginUsername] = useState('');
@@ -119,7 +178,7 @@ export function LoginPage({ mode = 'login' }) {
   const [rememberMe, setRememberMe] = useState(false);
   const [showLoginPass, setShowLoginPass] = useState(false);
 
-  // Signup form state
+  // Signup form state (customer portal only)
   const [fullName, setFullName] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -132,9 +191,36 @@ export function LoginPage({ mode = 'login' }) {
   const year = new Date().getFullYear();
 
   useEffect(() => {
-    setActiveMode(mode === 'register' ? 'signup' : 'login');
-    setNotice({ text: '', type: '' });
-  }, [mode]);
+    setActiveMode(isCustomerPortal && mode === 'register' ? 'signup' : 'login');
+    setNotice({ text: '', type: '', ctaLabel: '', ctaTo: '' });
+
+    if (mode === 'register') return;
+
+    const activeUser = getCurrentUser();
+    const activeRole = activeUser?.role ? normalizeRole(activeUser.role) : null;
+
+    if (isCustomerPortal) {
+      let activeCustomer = null;
+      try {
+        activeCustomer = JSON.parse(
+          localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+        );
+      } catch {
+        activeCustomer = null;
+      }
+      if (activeCustomer || activeRole === 'customer') {
+        navigate('/customer', { replace: true });
+      }
+      return;
+    }
+
+    if (activeRole && STAFF_ROLES.has(activeRole)) {
+      const destination = getDefaultDestination(activeRole);
+      if (destination) {
+        navigate(destination, { replace: true });
+      }
+    }
+  }, [mode, isCustomerPortal, navigate]);
 
   useEffect(() => {
     return () => {
@@ -146,45 +232,21 @@ export function LoginPage({ mode = 'login' }) {
 
   function switchMode(nextMode) {
     setActiveMode(nextMode);
-    setNotice({ text: '', type: '' });
+    setNotice({ text: '', type: '', ctaLabel: '', ctaTo: '' });
   }
 
   function handleLoginSubmit(event) {
     event.preventDefault();
-    setNotice({ text: '', type: '' });
+    setNotice({ text: '', type: '', ctaLabel: '', ctaTo: '' });
 
     const identity = loginUsername.trim().toLowerCase();
     if (!identity || !loginPassword) {
       setNotice({
         text: 'Please enter your username/email and password.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
-      return;
-    }
-
-    const staffAccount = Object.values(DEMO_ACCOUNTS).find(
-      (account) =>
-        account.username.toLowerCase() === identity &&
-        account.password === loginPassword
-    );
-
-    if (staffAccount) {
-      if (!startSession(staffAccount, rememberMe)) {
-        setNotice({
-          text: 'Login succeeded, but a browser session could not be created.',
-          type: 'error',
-        });
-        return;
-      }
-
-      setNotice({
-        text: `Login successful. Redirecting to the ${staffAccount.role} dashboard...`,
-        type: 'success',
-      });
-
-      redirectTimerRef.current = window.setTimeout(() => {
-        navigate(staffAccount.destination);
-      }, 600);
       return;
     }
 
@@ -195,31 +257,79 @@ export function LoginPage({ mode = 'login' }) {
       return (usernameMatch || emailMatch) && account.password === loginPassword;
     };
 
-    const registeredAccount =
+    const demoMatch = Object.values(DEMO_ACCOUNTS).find(
+      matchByIdentityAndPassword
+    );
+    const storefrontMatch = getStorefrontCustomerAccounts().find((acc) => {
+      const emailMatch = String(acc.email || '').toLowerCase() === identity;
+      return emailMatch && acc.password === loginPassword;
+    });
+    const matchedAccount =
+      demoMatch ||
       getAdminManagedAccounts().find(matchByIdentityAndPassword) ||
-      getSavedAccounts().find(matchByIdentityAndPassword);
+      getSavedAccounts().find(matchByIdentityAndPassword) ||
+      (storefrontMatch
+        ? {
+            ...storefrontMatch,
+            username: storefrontMatch.email,
+            role: 'customer',
+          }
+        : null);
 
-    if (!registeredAccount) {
+    if (!matchedAccount) {
       setNotice({
-        text: 'Invalid username/email or password.',
+        text: isCustomerPortal
+          ? 'Invalid customer email/username or password.'
+          : 'Invalid username/email or password.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
 
-    const accountStatus = String(registeredAccount.status || 'Active');
+    const accountStatus = String(matchedAccount.status || 'Active');
     if (accountStatus === 'Deactivated' || accountStatus === 'Pending') {
       setNotice({
         text: `Your account is currently ${accountStatus}. Please contact an administrator.`,
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
 
-    if (!startSession(registeredAccount, rememberMe)) {
+    const normalizedRole = normalizeRole(matchedAccount.role);
+    const isStaffRole = STAFF_ROLES.has(normalizedRole);
+    const isCustomerRole = normalizedRole === 'customer';
+
+    // Enforce portal-specific role boundaries with a clear redirect hint
+    if (isCustomerPortal && isStaffRole) {
+      setNotice({
+        text: 'This account belongs to the LGChem internal portal. Please sign in at the Internal Portal.',
+        type: 'error',
+        ctaLabel: 'Go to Internal Portal Login',
+        ctaTo: '/login',
+      });
+      return;
+    }
+
+    if (!isCustomerPortal && isCustomerRole) {
+      setNotice({
+        text: 'This login is for the LGChem internal portal only. Customers should sign in at the Customer Portal.',
+        type: 'error',
+        ctaLabel: 'Go to Customer Portal Login',
+        ctaTo: '/customer/login',
+      });
+      return;
+    }
+
+    if (!startSession(matchedAccount, rememberMe)) {
       setNotice({
         text: 'Login succeeded, but a browser session could not be created.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
@@ -228,29 +338,35 @@ export function LoginPage({ mode = 'login' }) {
     setLoginPassword('');
     setShowLoginPass(false);
 
-    const normalizedRole = normalizeRole(registeredAccount.role);
-    const destination = getDefaultDestination(normalizedRole);
+    const destination =
+      matchedAccount.destination || getDefaultDestination(normalizedRole);
 
     if (destination) {
       setNotice({
-        text: `Login successful. Redirecting to the ${normalizedRole} dashboard...`,
+        text: isCustomerPortal
+          ? 'Welcome back! Redirecting to your Customer Portal...'
+          : `Login successful. Redirecting to the ${normalizedRole} portal...`,
         type: 'success',
+        ctaLabel: '',
+        ctaTo: '',
       });
       redirectTimerRef.current = window.setTimeout(() => {
         navigate(destination);
-      }, 600);
+      }, 500);
       return;
     }
 
     setNotice({
-      text: `Welcome, ${registeredAccount.fullName || registeredAccount.name || registeredAccount.username}! Your account is verified — please contact the administrator for dashboard access.`,
+      text: `Welcome, ${matchedAccount.fullName || matchedAccount.name || matchedAccount.username}! Your account is verified — please contact the administrator for dashboard access.`,
       type: 'success',
+      ctaLabel: '',
+      ctaTo: '',
     });
   }
 
   function handleSignupSubmit(event) {
     event.preventDefault();
-    setNotice({ text: '', type: '' });
+    setNotice({ text: '', type: '', ctaLabel: '', ctaTo: '' });
 
     const trimmedName = fullName.trim();
     const trimmedUser = newUsername.trim();
@@ -266,6 +382,8 @@ export function LoginPage({ mode = 'login' }) {
       setNotice({
         text: 'Please complete all required fields.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
@@ -274,6 +392,8 @@ export function LoginPage({ mode = 'login' }) {
       setNotice({
         text: 'Username must contain at least 3 characters.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
@@ -282,12 +402,19 @@ export function LoginPage({ mode = 'login' }) {
       setNotice({
         text: 'Password must contain at least 8 characters.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setNotice({ text: 'The passwords do not match.', type: 'error' });
+      setNotice({
+        text: 'The passwords do not match.',
+        type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
+      });
       confirmRef.current?.focus();
       return;
     }
@@ -309,6 +436,8 @@ export function LoginPage({ mode = 'login' }) {
       setNotice({
         text: 'That username or email is already registered.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
@@ -318,13 +447,15 @@ export function LoginPage({ mode = 'login' }) {
       username: trimmedUser,
       email: trimmedEmail,
       password: newPassword,
-      role: 'user',
+      role: 'customer',
     });
 
     if (!saveAccounts(accounts)) {
       setNotice({
         text: 'Unable to save your account. Check your browser storage settings.',
         type: 'error',
+        ctaLabel: '',
+        ctaTo: '',
       });
       return;
     }
@@ -339,21 +470,30 @@ export function LoginPage({ mode = 'login' }) {
     }
 
     setNotice({
-      text: 'Account created! Redirecting to email verification...',
+      text: 'Customer account created! Redirecting to email verification...',
       type: 'success',
+      ctaLabel: '',
+      ctaTo: '',
     });
 
     redirectTimerRef.current = window.setTimeout(() => {
       navigate('/verify');
-    }, 600);
+    }, 500);
   }
 
-  const isLogin = activeMode === 'login';
+  const isLogin = !isCustomerPortal || activeMode === 'login';
+  const highlights = isCustomerPortal ? CUSTOMER_HIGHLIGHTS : STAFF_HIGHLIGHTS;
 
   return (
-    <div className="auth-login-page">
+    <div
+      className={`auth-login-page ${
+        isCustomerPortal
+          ? 'auth-login-page--customer'
+          : 'auth-login-page--staff'
+      }`}
+    >
       <main className="al-shell">
-        <section className="al-visual" aria-label="LGChem company information">
+        <section className="al-visual" aria-label="LGChem portal information">
           <div className="al-brand">
             <img
               src="/images/brand/company-logo.jpg"
@@ -361,29 +501,46 @@ export function LoginPage({ mode = 'login' }) {
             />
             <div>
               <h1>
-                LGChem TRADING &amp;
+                LGCHEM TRADING &amp;
                 <br />
                 MANUFACTURING
               </h1>
-              <p>FIRE SAFETY SOLUTIONS</p>
+              <p>
+                {isCustomerPortal
+                  ? 'CUSTOMER SELF-SERVICE PORTAL'
+                  : 'INTERNAL MANAGEMENT SYSTEM'}
+              </p>
             </div>
           </div>
 
           <div className="al-hero-copy">
             <div className="al-eyebrow">
-              Protection • Prevention • Preparedness
+              {isCustomerPortal
+                ? 'Orders • Quotations • After-Sales'
+                : 'Authorized Personnel • Operations'}
             </div>
             <h2>
-              Your Partner in
-              <br />
-              Fire Safety Solutions.
+              {isCustomerPortal ? (
+                <>
+                  Track Orders &amp;
+                  <br />
+                  Fire Safety Services.
+                </>
+              ) : (
+                <>
+                  Operations &amp;
+                  <br />
+                  Department Portals.
+                </>
+              )}
             </h2>
             <p>
-              Reliable fire protection products and services for safer
-              workplaces, facilities, and communities.
+              {isCustomerPortal
+                ? 'Monitor FirePro equipment orders, review official Sales quotations, verify warranty coverage, and schedule cylinder refilling.'
+                : 'Centralized workspace for LGChem Admin, Accounting, Sales, After-Sales, and Credit & Collection teams.'}
             </p>
             <div className="al-services">
-              {HIGHLIGHTS.map(({ Icon, label }) => (
+              {highlights.map(({ Icon, label }) => (
                 <div className="al-service" key={label}>
                   <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                     <Icon size={15} aria-hidden="true" />
@@ -395,46 +552,60 @@ export function LoginPage({ mode = 'login' }) {
           </div>
 
           <div className="al-visual-foot">
-            <span>LGChem TRADING &amp; MANUFACTURING</span>
+            <span>
+              {isCustomerPortal
+                ? 'LGCHEM CUSTOMER PORTAL'
+                : 'LGCHEM INTERNAL OPERATIONS'}
+            </span>
             <Link to="/">← Back to Website</Link>
           </div>
         </section>
 
         <section className="al-panel">
           <div className="al-panel-head">
-            <div className="al-tag">Secure account access</div>
+            <div className="al-tag">
+              {isCustomerPortal ? 'Customer Portal' : 'Internal Portal'}
+            </div>
             <h2 id="heading">
-              {isLogin ? 'Welcome back' : 'Create your account'}
+              {isCustomerPortal
+                ? isLogin
+                  ? 'Customer Sign In'
+                  : 'Create customer account'
+                : 'Internal Portal Sign In'}
             </h2>
             <p id="subheading">
-              {isLogin
-                ? 'Sign in to continue to the LGChem Management System.'
-                : 'Register an account to request access to the system.'}
+              {isCustomerPortal
+                ? isLogin
+                  ? 'Sign in to track your orders, view quotations, and manage refilling requests.'
+                  : 'Register a customer account to order FirePro products and track services.'
+                : 'Sign in with your LGChem account to access your department dashboard.'}
             </p>
           </div>
 
-          <div className="al-modebar" role="tablist" aria-label="Account access">
-            <button
-              type="button"
-              id="loginTab"
-              role="tab"
-              aria-selected={isLogin}
-              className={isLogin ? 'active' : undefined}
-              onClick={() => switchMode('login')}
-            >
-              LOG IN
-            </button>
-            <button
-              type="button"
-              id="signupTab"
-              role="tab"
-              aria-selected={!isLogin}
-              className={!isLogin ? 'active' : undefined}
-              onClick={() => switchMode('signup')}
-            >
-              SIGN UP
-            </button>
-          </div>
+          {isCustomerPortal && (
+            <div className="al-modebar" role="tablist" aria-label="Account access">
+              <button
+                type="button"
+                id="loginTab"
+                role="tab"
+                aria-selected={isLogin}
+                className={isLogin ? 'active' : undefined}
+                onClick={() => switchMode('login')}
+              >
+                LOG IN
+              </button>
+              <button
+                type="button"
+                id="signupTab"
+                role="tab"
+                aria-selected={!isLogin}
+                className={!isLogin ? 'active' : undefined}
+                onClick={() => switchMode('signup')}
+              >
+                SIGN UP
+              </button>
+            </div>
+          )}
 
           {notice.text && (
             <div
@@ -443,19 +614,32 @@ export function LoginPage({ mode = 'login' }) {
               role="status"
               aria-live="polite"
             >
-              {notice.text}
+              <div>{notice.text}</div>
+              {notice.ctaTo && (
+                <Link to={notice.ctaTo} className="al-notice-link">
+                  {notice.ctaLabel} <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              )}
             </div>
           )}
 
           {isLogin ? (
             <form id="loginForm" onSubmit={handleLoginSubmit}>
               <div className="al-field">
-                <label htmlFor="loginUsername">Username or email</label>
+                <label htmlFor="loginUsername">
+                  {isCustomerPortal
+                    ? 'Email address or username'
+                    : 'Username or email'}
+                </label>
                 <input
                   id="loginUsername"
                   type="text"
                   autoComplete="username"
-                  placeholder="Enter your username or email"
+                  placeholder={
+                    isCustomerPortal
+                      ? 'Enter your email or username'
+                      : 'Enter your username or email'
+                  }
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   required
@@ -500,19 +684,21 @@ export function LoginPage({ mode = 'login' }) {
               </div>
 
               <button className="al-primary" type="submit">
-                LOG IN
+                {isCustomerPortal
+                  ? 'SIGN IN TO CUSTOMER PORTAL'
+                  : 'SIGN IN TO INTERNAL PORTAL'}
               </button>
             </form>
           ) : (
             <form id="signupForm" onSubmit={handleSignupSubmit}>
               <div className="al-field">
-                <label htmlFor="fullName">Full name</label>
+                <label htmlFor="fullName">Full name or company</label>
                 <input
                   type="text"
                   id="fullName"
                   name="fullName"
                   autoComplete="name"
-                  placeholder="Enter your full name"
+                  placeholder="Enter your full name or company"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
@@ -590,14 +776,23 @@ export function LoginPage({ mode = 'login' }) {
               </div>
 
               <button className="al-primary" type="submit">
-                CREATE ACCOUNT
+                CREATE CUSTOMER ACCOUNT
               </button>
             </form>
           )}
 
+          {!isCustomerPortal && (
+            <div className="al-portal-switch">
+              <span>Looking for orders or refilling?</span>
+              <Link to="/customer/login">
+                Customer Portal Login <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+
           <div className="al-smallprint">
-            <Link to="/">Homepage</Link> · <Link to="/store">Storefront</Link> ·{' '}
-            <Link to="/verify">Verification</Link>
+            <Link to="/">Company Website</Link> ·{' '}
+            <Link to="/store">Fire Safety Store</Link>
             <br />© <span>{year}</span> LGChem Trading &amp; Manufacturing
           </div>
         </section>

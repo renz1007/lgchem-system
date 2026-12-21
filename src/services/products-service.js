@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/storage-keys';
-import { apiRequest, isApiConfigured } from './api-client';
+import { apiRequest, getApiBaseUrl, isApiConfigured } from './api-client';
 
 function readLocalProducts() {
   try {
@@ -44,11 +44,51 @@ export async function listProducts() {
   );
 }
 
+export function getProductImageUrl(id) {
+  return `${getApiBaseUrl()}/api/products/${encodeURIComponent(id)}/image`;
+}
+
+function buildProductFormData(payload) {
+  const formData = new FormData();
+  const fieldMap = {
+    name: 'product_name',
+    sku: 'sku',
+    category: 'category',
+    unit: 'unit',
+    cost: 'cost_price',
+    margin: 'profit_margin',
+    price: 'selling_price',
+    profit: 'profit_per_item',
+    stock: 'stock_quantity',
+    status: 'product_status',
+    description: 'description',
+  };
+
+  Object.entries(fieldMap).forEach(([srcKey, apiKey]) => {
+    if (payload[srcKey] !== undefined && payload[srcKey] !== null) {
+      formData.append(apiKey, String(payload[srcKey]));
+    }
+  });
+
+  if (payload.imageFile instanceof Blob) {
+    formData.append(
+      'product_image',
+      payload.imageFile,
+      payload.imageFile.name || 'product.png'
+    );
+  }
+  return formData;
+}
+
 export async function createProduct(payload) {
   if (isApiConfigured()) {
+    const body =
+      payload?.imageFile instanceof Blob
+        ? buildProductFormData(payload)
+        : JSON.stringify(payload);
     return apiRequest('/api/products', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body,
     });
   }
 
@@ -79,6 +119,14 @@ export async function createProduct(payload) {
 
 export async function updateProduct(id, updates) {
   if (isApiConfigured()) {
+    if (updates?.imageFile instanceof Blob) {
+      const formData = buildProductFormData(updates);
+      formData.append('_method', 'PATCH');
+      return apiRequest(`/api/products/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        body: formData,
+      });
+    }
     return apiRequest(`/api/products/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(updates),

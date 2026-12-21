@@ -184,7 +184,7 @@ export function VerificationPage() {
           />
           <div className="av-brand-copy">
             <strong>
-              LGChem TRADING &amp;
+              LGCHEM TRADING &amp;
               <br />
               MANUFACTURING
             </strong>

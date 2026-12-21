@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Camera,
+  ArrowUp,
   Check,
+  ChevronDown,
   Flame,
   FlameKindling,
-  Gift,
   HardHat,
   Heart,
   Mail,
@@ -18,8 +18,9 @@ import {
   Star,
   Sun,
   Truck,
+  User,
   Wrench,
-  Zap,
+  X,
 } from 'lucide-react';
 import { STORAGE_KEYS } from '@/utils/storage-keys';
 import {
@@ -29,20 +30,17 @@ import {
   setCurrentUser,
 } from '@/utils/auth-session';
 import { STORE_PRODUCTS } from './store-products';
+import { loadStoreCatalog } from './store-catalog';
+import { StoreCheckoutModal } from './store-checkout-modal';
+import {
+  computeWarrantyYears,
+  createCustomerOrder,
+} from '@/services/customer-orders-service';
 import '@/styles/pages/store.css';
-
-const DEAL_COUNT = 5;
-const FLASH_DURATION = 60 * 60 * 1000;
-const PROMOTION_DURATION = 24 * 60 * 60 * 1000;
-const DEAL_KEYS = {
-  flash: 'lgchem_flash_deal_cycle_v1',
-  promotion: 'lgchem_promotion_cycle_v1',
-};
 
 const CATEGORIES = [
   { key: 'Extinguishers', Icon: Flame, label: 'Fire Extinguishers' },
   { key: 'Suppression', Icon: FlameKindling, label: 'Fire Suppression' },
-  { key: 'CCTV', Icon: Camera, label: 'CCTV' },
   { key: 'Safety & PPE', Icon: HardHat, label: 'Safety & PPE' },
   { key: 'Services', Icon: Wrench, label: 'Refilling & Services' },
 ];
@@ -51,53 +49,10 @@ const FILTERS = [
   'All',
   'Extinguishers',
   'Suppression',
-  'CCTV',
   'Safety & PPE',
   'Services',
+  'Wishlist',
 ];
-
-function shuffledProductIndexes() {
-  const indexes = STORE_PRODUCTS.map((_, i) => i);
-  for (let i = indexes.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
-  }
-  return indexes.slice(0, Math.min(DEAL_COUNT, indexes.length));
-}
-
-function loadDealCycle(type, duration) {
-  const key = DEAL_KEYS[type];
-  let cycle = null;
-  try {
-    cycle = JSON.parse(localStorage.getItem(key) || 'null');
-  } catch {
-    cycle = null;
-  }
-  const now = Date.now();
-  if (
-    !cycle ||
-    !Array.isArray(cycle.indexes) ||
-    !cycle.indexes.length ||
-    !Number.isFinite(cycle.endsAt) ||
-    cycle.endsAt <= now
-  ) {
-    cycle = { indexes: shuffledProductIndexes(), endsAt: now + duration };
-    try {
-      localStorage.setItem(key, JSON.stringify(cycle));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-  return cycle;
-}
-
-function formatCountdown(ms) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const sec = total % 60;
-  return [h, m, sec].map((v) => String(v).padStart(2, '0')).join(':');
-}
 
 function productMatchesFilter(product, filter) {
   if (filter === 'All') return true;
@@ -110,7 +65,6 @@ function productMatchesFilter(product, filter) {
       /suppression|sprinkler/i.test(product.name)
     );
   }
-  if (filter === 'CCTV') return /cctv/i.test(product.cat);
   if (filter === 'Safety & PPE') return /safety|ppe/i.test(product.cat);
   if (filter === 'Services') return /service|refill/i.test(product.cat);
   return product.cat === filter;
@@ -118,6 +72,14 @@ function productMatchesFilter(product, filter) {
 
 function priceNumber(product) {
   return Number(String(product?.price || '').replace(/[^0-9.]/g, '')) || 0;
+}
+
+function discountPercent(product) {
+  const current = priceNumber(product);
+  const previous =
+    Number(String(product?.old || '').replace(/[^0-9.]/g, '')) || 0;
+  if (!current || !previous || previous <= current) return 0;
+  return Math.round(((previous - current) / previous) * 100);
 }
 
 function isGmailAddress(email) {
@@ -137,11 +99,38 @@ function loadCustomerAccounts() {
 
 function loadCustomerSession() {
   try {
-    return JSON.parse(
+    const stored = JSON.parse(
       localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
     );
+    if (stored) return stored;
+    const current = getCurrentUser();
+    if (current && normalizeRole(current.role) === 'customer') {
+      return {
+        name: current.name || current.username,
+        username: current.username,
+        email: current.email || '',
+      };
+    }
+    return null;
   } catch {
     return null;
+  }
+}
+
+function loadStoreWishlist() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.STORE_WISHLIST) || '[]'
+    );
+    return new Set(
+      Array.isArray(saved)
+        ? saved
+            .map((idx) => Number(idx))
+            .filter((idx) => Number.isInteger(idx) && idx >= 0)
+        : []
+    );
+  } catch {
+    return new Set();
   }
 }
 
@@ -153,7 +142,12 @@ function loadStoreCart(hasCustomer) {
     );
     return Array.isArray(saved)
       ? saved
-          .filter((x) => STORE_PRODUCTS[x.index] && Number(x.qty) > 0)
+          .filter(
+            (x) =>
+              Number.isInteger(Number(x.index)) &&
+              Number(x.index) >= 0 &&
+              Number(x.qty) > 0
+          )
           .map((x) => ({
             index: Number(x.index),
             qty: Math.floor(Number(x.qty)),
@@ -173,19 +167,41 @@ function ProductCard({
   isLiked = false,
   onToggleWishlist,
   onAddToCart,
+  onViewProduct,
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
   function handleAddClick() {
+    if (onViewProduct) {
+      onViewProduct(index);
+      return;
+    }
     onAddToCart(index);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 900);
   }
 
+  const warrantyYears = computeWarrantyYears(product.name, 'brand-new');
+  const briefDesc =
+    product.desc ||
+    `LGChem ${product.cat} solution engineered for reliable commercial and industrial fire safety.`;
+
   return (
     <article className="st-product">
-      <div className="st-product-art">
+      <div
+        className="st-product-art st-product-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={`View details for ${product.name}`}
+        onClick={() => onViewProduct?.(index)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onViewProduct?.(index);
+          }
+        }}
+      >
         <span className="st-product-fallback" aria-hidden="true">
           <Package size={42} />
         </span>
@@ -198,6 +214,13 @@ function ProductCard({
             onError={() => setImgFailed(true)}
           />
         )}
+        <div className="st-product-hover-detail" aria-hidden="true">
+          <span className="st-hover-badge">
+            {product.cat} · {warrantyYears}y Warranty
+          </span>
+          <p>{briefDesc}</p>
+          <span className="st-hover-cta">Click for Quick View →</span>
+        </div>
         {badge && <span className="st-tag">{badge}</span>}
         {showWishlist && (
           <button
@@ -205,7 +228,10 @@ function ProductCard({
             type="button"
             aria-label={`${isLiked ? 'Remove' : 'Add'} ${product.name} ${isLiked ? 'from' : 'to'} wishlist`}
             aria-pressed={isLiked}
-            onClick={() => onToggleWishlist(index)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(index);
+            }}
           >
             <Heart
               size={16}
@@ -216,10 +242,18 @@ function ProductCard({
         )}
       </div>
       <div className="st-product-info">
-        <div className="st-product-name">{product.name}</div>
+        <div
+          className="st-product-name st-product-clickable"
+          onClick={() => onViewProduct?.(index)}
+        >
+          {product.name}
+        </div>
         <div className="st-price">
           {product.price}
           {product.old && <span className="st-old">{product.old}</span>}
+          {discountPercent(product) > 0 && (
+            <span className="st-discount">-{discountPercent(product)}%</span>
+          )}
         </div>
         <div className="st-meta">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -258,6 +292,7 @@ function readStoreTheme() {
 
 export function StorePage() {
   const [isDark, setIsDark] = useState(readStoreTheme);
+  const [catalog, setCatalog] = useState(STORE_PRODUCTS);
   const [currentCustomer, setCurrentCustomer] = useState(loadCustomerSession);
 
   function toggleTheme() {
@@ -277,18 +312,25 @@ export function StorePage() {
   const [activeFilter, setActiveFilter] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
   const [query, setQuery] = useState('');
-  const [wishlist, setWishlist] = useState(() => new Set());
+  const [wishlist, setWishlist] = useState(loadStoreWishlist);
   const [toast, setToast] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCartClosing, setIsCartClosing] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const cartCloseTimerRef = useRef(null);
+  const [selectedProductIndex, setSelectedProductIndex] = useState(null);
+  const [modalQty, setModalQty] = useState(1);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
-  // Deal cycles & countdowns
-  const [flashCycle, setFlashCycle] = useState(() =>
-    loadDealCycle('flash', FLASH_DURATION)
-  );
-  const [promoCycle, setPromoCycle] = useState(() =>
-    loadDealCycle('promotion', PROMOTION_DURATION)
-  );
-  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    function handleScroll() {
+      setShowBackToTop(window.scrollY > 600);
+    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Customer auth modal state
   const [authOpen, setAuthOpen] = useState(false);
@@ -325,6 +367,48 @@ export function StorePage() {
     };
   }, []);
 
+  // Hydrate storefront catalog from Admin/API products (falling back to STORE_PRODUCTS)
+  useEffect(() => {
+    let active = true;
+    loadStoreCatalog().then((nextCatalog) => {
+      if (active) setCatalog(nextCatalog);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync session, cart & live product catalog across same-origin tabs
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (
+        event.key === STORAGE_KEYS.CUSTOMER_SESSION ||
+        event.key === STORAGE_KEYS.ACTIVE_SESSION
+      ) {
+        try {
+          const next = JSON.parse(
+            localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION) || 'null'
+          );
+          setCurrentCustomer(next);
+        } catch {
+          setCurrentCustomer(null);
+        }
+      } else if (event.key === STORAGE_KEYS.STORE_CART) {
+        try {
+          const nextCart = JSON.parse(event.newValue || '[]');
+          setCart(Array.isArray(nextCart) ? nextCart : []);
+        } catch {
+          setCart([]);
+        }
+      } else if (event.key === STORAGE_KEYS.ADMIN_PRODUCTS) {
+        loadStoreCatalog().then(setCatalog);
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
+
   // Persist cart when logged in
   useEffect(() => {
     try {
@@ -338,68 +422,84 @@ export function StorePage() {
     }
   }, [cart, currentCustomer]);
 
-  // Live countdown ticker for Flash Deals & Daily Promotions
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.STORE_WISHLIST,
+        JSON.stringify([...wishlist])
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [wishlist]);
 
-      setFlashCycle((prev) => {
-        if (current < prev.endsAt) return prev;
-        const next = {
-          indexes: shuffledProductIndexes(),
-          endsAt: current + FLASH_DURATION,
-        };
-        try {
-          localStorage.setItem(DEAL_KEYS.flash, JSON.stringify(next));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
-
-      setPromoCycle((prev) => {
-        if (current < prev.endsAt) return prev;
-        const next = {
-          indexes: shuffledProductIndexes(),
-          endsAt: current + PROMOTION_DURATION,
-        };
-        try {
-          localStorage.setItem(DEAL_KEYS.promotion, JSON.stringify(next));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(interval);
+  const openCart = useCallback(() => {
+    window.clearTimeout(cartCloseTimerRef.current);
+    setIsCartClosing(false);
+    setIsCartOpen(true);
   }, []);
+
+  const closeCart = useCallback(() => {
+    setIsCartOpen((currentlyOpen) => {
+      if (!currentlyOpen) return false;
+      setIsCartClosing(true);
+      window.clearTimeout(cartCloseTimerRef.current);
+      cartCloseTimerRef.current = window.setTimeout(() => {
+        setIsCartOpen(false);
+        setIsCartClosing(false);
+      }, 220);
+      return true;
+    });
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(cartCloseTimerRef.current), []);
 
   // Escape key closes cart or auth modal
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') {
-        setIsCartOpen(false);
+        closeCart();
         setAuthOpen(false);
+        setSelectedProductIndex(null);
+        setIsCheckoutOpen(false);
+        setConfirmedOrder(null);
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [closeCart]);
+
+  // Lock background page scroll while viewing a product, cart, or auth modal
+  useEffect(() => {
+    const isModalOpen =
+      selectedProductIndex !== null || isCartOpen || authOpen || isCheckoutOpen;
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProductIndex, isCartOpen, authOpen, isCheckoutOpen]);
 
   const filteredProducts = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
-    const list = STORE_PRODUCTS.map((product, index) => ({
-      product,
-      index,
-    })).filter(
-      ({ product }) =>
-        productMatchesFilter(product, activeFilter) &&
-        `${product.name} ${product.cat}`
-          .toLocaleLowerCase()
-          .includes(normalized)
-    );
+    const list = catalog
+      .map((product, index) => ({
+        product,
+        index,
+      }))
+      .filter(({ product, index }) => {
+        const matchesFilter =
+          activeFilter === 'Wishlist'
+            ? wishlist.has(index)
+            : productMatchesFilter(product, activeFilter);
+        return (
+          matchesFilter &&
+          `${product.name} ${product.cat} ${product.sku || ''}`
+            .toLocaleLowerCase()
+            .includes(normalized)
+        );
+      });
 
     if (sortBy === 'price-asc') {
       return [...list].sort(
@@ -417,7 +517,7 @@ export function StorePage() {
       );
     }
     return list;
-  }, [activeFilter, query, sortBy]);
+  }, [catalog, activeFilter, query, sortBy, wishlist]);
 
   const cartQtyTotal = useMemo(
     () => (currentCustomer ? cart.reduce((sum, item) => sum + item.qty, 0) : 0),
@@ -437,10 +537,10 @@ export function StorePage() {
   const selectedTotal = useMemo(
     () =>
       selectedItems.reduce(
-        (sum, item) => sum + priceNumber(STORE_PRODUCTS[item.index]) * item.qty,
+        (sum, item) => sum + priceNumber(catalog[item.index]) * item.qty,
         0
       ),
-    [selectedItems]
+    [catalog, selectedItems]
   );
 
   useEffect(() => {
@@ -450,8 +550,8 @@ export function StorePage() {
   }, [selectedItems.length, cart.length]);
 
   const addItemToCart = useCallback(
-    (productIndex, customerOverride = null) => {
-      const product = STORE_PRODUCTS[productIndex];
+    (productIndex, customerOverride = null, qtyToAdd = 1) => {
+      const product = catalog[productIndex];
       if (!product) return;
 
       const activeCustomer = customerOverride || currentCustomer;
@@ -463,20 +563,21 @@ export function StorePage() {
         return;
       }
 
+      const amount = Math.max(1, Number(qtyToAdd || 1));
       setCart((prev) => {
         const existing = prev.find((item) => item.index === productIndex);
         if (existing) {
           return prev.map((item) =>
             item.index === productIndex
-              ? { ...item, qty: item.qty + 1 }
+              ? { ...item, qty: item.qty + amount }
               : item
           );
         }
-        return [...prev, { index: productIndex, qty: 1, selected: true }];
+        return [...prev, { index: productIndex, qty: amount, selected: true }];
       });
       showToast(`${product.name} added to cart`);
     },
-    [currentCustomer, showToast]
+    [catalog, currentCustomer, showToast]
   );
 
   function finishCustomerLogin(customer) {
@@ -519,7 +620,7 @@ export function StorePage() {
     setCurrentCustomer(null);
     setPendingCartIndex(null);
     setCart([]);
-    setIsCartOpen(false);
+    closeCart();
     setAuthOpen(false);
     try {
       localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
@@ -669,9 +770,9 @@ export function StorePage() {
   function scrollToElement(target) {
     if (!target) return;
     const headerHeight =
-      headerRef.current?.getBoundingClientRect().height || 140;
+      headerRef.current?.getBoundingClientRect().height || 160;
     const top =
-      target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+      target.getBoundingClientRect().top + window.scrollY - headerHeight - 20;
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
@@ -709,31 +810,67 @@ export function StorePage() {
     );
   }
 
+  function handleOpenProduct(index) {
+    setSelectedProductIndex(index);
+    setModalQty(1);
+  }
+
   function handleToggleSelectAll(checked) {
     setCart((prev) => prev.map((item) => ({ ...item, selected: checked })));
   }
+
+  const selectedCheckoutItems = useMemo(
+    () =>
+      selectedItems
+        .map((item) => {
+          const product = catalog[item.index];
+          if (!product) return null;
+          return {
+            index: item.index,
+            name: product.name,
+            qty: Number(item.qty || 1),
+            price: priceNumber(product),
+          };
+        })
+        .filter(Boolean),
+    [catalog, selectedItems]
+  );
 
   function handleCheckout() {
     if (!selectedItems.length) {
       showToast('Select an item to checkout.');
       return;
     }
-    const confirmed = window.confirm(
-      `CONFIRM DEMO ORDER\n\nItems: ${selectedQty}\nTotal: ₱${selectedTotal.toLocaleString('en-PH')}\n\nContinue?`
-    );
-    if (!confirmed) return;
+    setConfirmedOrder(null);
+    setIsCheckoutOpen(true);
+  }
 
-    setCart((prev) => {
-      const remaining = prev.filter((item) => !item.selected);
-      if (!remaining.length) setIsCartOpen(false);
-      return remaining;
+  function handleConfirmCheckout(checkoutDetails) {
+    const order = createCustomerOrder({
+      customer: currentCustomer || getCurrentUser(),
+      items: selectedCheckoutItems,
+      total: checkoutDetails?.agreedPrice
+        ? checkoutDetails.finalTotal
+        : selectedTotal,
+      agreedPrice: checkoutDetails?.agreedPrice || null,
+      checkoutDetails,
     });
-    showToast('Demo checkout complete!');
+
+    const willEmptyCart = selectedItems.length === cart.length;
+    setCart((prev) => prev.filter((item) => !item.selected));
+    if (willEmptyCart) closeCart();
+    setConfirmedOrder(order);
+    showToast(
+      order.status === 'Pending Price Approval'
+        ? `Order ${order.referenceNo} submitted for Sales price approval.`
+        : `Order ${order.referenceNo} placed! Track it in Customer Portal.`
+    );
   }
 
   return (
     <div className={`store-page${isDark ? ' dark' : ''}`}>
-      <div className="st-topline">
+      <div className="st-sticky-chrome" ref={headerRef}>
+        <div className="st-topline">
         <div className="st-topline-inner">
           <span>Welcome to LGChem Trading &amp; Manufacturing</span>
           <span>
@@ -744,16 +881,40 @@ export function StorePage() {
             <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
               Contact
             </a>
-            <button
-              className="st-account-link"
-              id="accountLink"
-              type="button"
-              onClick={handleAccountClick}
-            >
-              {currentCustomer
-                ? `Hi, ${currentCustomer.name} / Logout`
-                : 'Login / Sign Up'}
-            </button>
+            {currentCustomer ? (
+              <div className="st-account-menu">
+                <button
+                  className="st-account-trigger"
+                  id="accountLink"
+                  type="button"
+                >
+                  <User size={14} aria-hidden="true" />
+                  <span>{currentCustomer.name}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                <div className="st-account-dropdown" role="menu">
+                  <Link to="/customer" role="menuitem">
+                    My Account &amp; Purchases
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleAccountClick}
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="st-account-link"
+                id="accountLink"
+                type="button"
+                onClick={handleAccountClick}
+              >
+                Login / Sign Up
+              </button>
+            )}
             <button
               type="button"
               className="st-theme-btn"
@@ -771,9 +932,17 @@ export function StorePage() {
         </div>
       </div>
 
-      <header className="st-header" ref={headerRef}>
+      <header className="st-header">
         <div className="st-head-inner">
-          <Link className="st-brand" to="/store">
+          <Link
+            className="st-brand"
+            to="/store"
+            title="Back to top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
             <img
               src="/images/brand/company-logo.jpg"
               alt="LGChem Trading & Manufacturing Logo"
@@ -803,34 +972,100 @@ export function StorePage() {
             <button type="submit">SEARCH</button>
           </form>
 
-          <button
-            className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
-            id="cartLink"
-            type="button"
-            aria-label="Open shopping cart"
-            aria-disabled={!currentCustomer}
-            title={
-              currentCustomer
-                ? 'Open shopping cart'
-                : 'Log in to enable your shopping cart'
-            }
-            onClick={() => {
-              if (!currentCustomer) {
-                setAuthMode('login');
-                setAuthOpen(true);
-                showToast('Please log in to open your shopping cart.');
-                return;
+          <div className={`st-cart-wrap${isCartOpen ? ' cart-open' : ''}`}>
+            <button
+              className={`st-cart${!currentCustomer ? ' cart-disabled' : ''}`}
+              id="cartLink"
+              type="button"
+              aria-label="Open shopping cart"
+              aria-disabled={!currentCustomer}
+              title={
+                currentCustomer
+                  ? 'Open shopping cart'
+                  : 'Log in to enable your shopping cart'
               }
-              setIsCartOpen(true);
-            }}
-          >
-            <span className="st-cart-icon" aria-hidden="true">
-              <ShoppingCart size={20} />
-            </span>
-            <span>
-              Cart (<b id="cartCount">{cartQtyTotal}</b>)
-            </span>
-          </button>
+              onClick={() => {
+                if (!currentCustomer) {
+                  setAuthMode('login');
+                  setAuthOpen(true);
+                  showToast('Please log in to open your shopping cart.');
+                  return;
+                }
+                openCart();
+              }}
+            >
+              <span className="st-cart-icon" aria-hidden="true">
+                <ShoppingCart size={20} />
+              </span>
+              <span>
+                Cart (<b id="cartCount">{cartQtyTotal}</b>)
+              </span>
+            </button>
+
+            <div className="st-cart-popover" role="region" aria-label="Cart preview">
+              <div className="st-cart-popover-head">
+                <span>Recently Added Products</span>
+                {cart.length > 0 && (
+                  <small>{cartQtyTotal} item{cartQtyTotal === 1 ? '' : 's'}</small>
+                )}
+              </div>
+              {cart.length === 0 ? (
+                <div className="st-cart-popover-empty">
+                  <Package size={24} aria-hidden="true" />
+                  <span>No products added yet.</span>
+                </div>
+              ) : (
+                <>
+                  <ul className="st-cart-popover-list">
+                    {cart.slice(0, 5).map((item) => {
+                      const p = catalog[item.index];
+                      if (!p) return null;
+                      return (
+                        <li key={item.index} className="st-cart-popover-item">
+                          <div className="st-cart-popover-thumb">
+                            {p.image ? (
+                              <img src={p.image} alt={p.name} />
+                            ) : (
+                              <Package size={16} aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="st-cart-popover-name">
+                            <span>{p.name}</span>
+                            <small>Qty: {item.qty}</small>
+                          </div>
+                          <strong className="st-cart-popover-price">
+                            {p.price}
+                          </strong>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="st-cart-popover-foot">
+                    <span>
+                      {cart.length > 5
+                        ? `+${cart.length - 5} more in cart`
+                        : `${cart.length} product${cart.length === 1 ? '' : 's'} in cart`}
+                    </span>
+                    <button
+                      type="button"
+                      className="st-cart-popover-btn"
+                      onClick={() => {
+                        if (!currentCustomer) {
+                          setAuthMode('login');
+                          setAuthOpen(true);
+                          showToast('Please log in to open your shopping cart.');
+                          return;
+                        }
+                        openCart();
+                      }}
+                    >
+                      View My Shopping Cart
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <nav className="st-nav" aria-label="Store navigation">
@@ -852,14 +1087,12 @@ export function StorePage() {
           <a href="#products" onClick={(e) => scrollToSection(e, 'products')}>
             All Products
           </a>
-          <a href="#deals" onClick={(e) => scrollToSection(e, 'deals')}>
-            Promotions
-          </a>
           <a href="#contact" onClick={(e) => scrollToSection(e, 'contact')}>
             Contact Us
           </a>
         </nav>
       </header>
+      </div>
 
       <main className="st-page">
         <div className="st-hero">
@@ -935,12 +1168,19 @@ export function StorePage() {
                   <Icon size={24} aria-hidden="true" />
                 </span>
                 <strong>{label}</strong>
+                <small className="st-category-count">
+                  {
+                    catalog.filter((p) => productMatchesFilter(p, key))
+                      .length
+                  }{' '}
+                  items
+                </small>
               </button>
             ))}
           </div>
         </section>
 
-        <div className="st-promo" id="deals">
+        <div className="st-promo">
           <div>
             <h2>Be prepared. Stay protected.</h2>
             <p>
@@ -952,61 +1192,6 @@ export function StorePage() {
             EXPLORE NOW
           </button>
         </div>
-
-        <section className="st-deal-section flash" id="flashDeals">
-          <div className="st-deal-heading">
-            <div>
-              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Zap size={18} aria-hidden="true" /> FLASH DEALS
-              </h2>
-              <div className="st-deal-label">
-                Limited-time featured deals · Products refresh when the
-                countdown ends
-              </div>
-            </div>
-            <div className="st-deal-timer" id="flashCountdown">
-              {formatCountdown(flashCycle.endsAt - now)}
-            </div>
-          </div>
-          <div className="st-products" id="flashDealGrid">
-            {flashCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`flash-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="FLASH DEAL"
-                onAddToCart={addItemToCart}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="st-deal-section daily" id="dailyPromotions">
-          <div className="st-deal-heading">
-            <div>
-              <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Gift size={18} aria-hidden="true" /> PROMOTION PRODUCTS
-              </h2>
-              <div className="st-deal-label">
-                Daily promotional picks · Products refresh every 24 hours
-              </div>
-            </div>
-            <div className="st-deal-timer" id="promotionCountdown">
-              {formatCountdown(promoCycle.endsAt - now)}
-            </div>
-          </div>
-          <div className="st-products" id="promotionProductGrid">
-            {promoCycle.indexes.map((idx) => (
-              <ProductCard
-                key={`promo-${idx}`}
-                product={STORE_PRODUCTS[idx]}
-                index={idx}
-                badge="PROMOTION"
-                onAddToCart={addItemToCart}
-              />
-            ))}
-          </div>
-        </section>
 
         <section className="st-section" id="products" ref={productsRef}>
           <div className="st-section-head">
@@ -1024,7 +1209,7 @@ export function StorePage() {
                 aria-pressed={activeFilter === filter}
                 onClick={() => setActiveFilter(filter)}
               >
-                {filter}
+                {filter === 'Wishlist' ? `Wishlist (${wishlist.size})` : filter}
               </button>
             ))}
             <select
@@ -1042,7 +1227,11 @@ export function StorePage() {
           <div className="st-products" id="productGrid">
             {filteredProducts.length === 0 ? (
               <div className="st-empty">
-                <div>No products found. Try another keyword or category.</div>
+                <div>
+                  {activeFilter === 'Wishlist'
+                    ? 'Your wishlist is empty. Click the heart icon on any product to save it here.'
+                    : 'No products found. Try another keyword or category.'}
+                </div>
                 <button
                   type="button"
                   className="st-empty-reset"
@@ -1066,9 +1255,35 @@ export function StorePage() {
                   isLiked={wishlist.has(index)}
                   onToggleWishlist={handleToggleWishlist}
                   onAddToCart={addItemToCart}
+                  onViewProduct={handleOpenProduct}
                 />
               ))
             )}
+          </div>
+        </section>
+
+        <section
+          className="st-section st-sales-cta"
+          aria-label="Custom and Bulk Quotations"
+        >
+          <div className="st-sales-cta__text">
+            <strong>Need a bulk, corporate, or custom quotation?</strong>
+            <span>
+              Standard fixed-price items can be ordered directly here. For
+              corporate volume pricing, FDAS/suppression projects, or BFP
+              compliance packages, contact LGChem Sales.
+            </span>
+          </div>
+          <div className="st-sales-cta__actions">
+            <a href="tel:+63288094889" className="st-sales-cta__btn">
+              <Phone size={14} aria-hidden="true" /> (02) 8809-4889
+            </a>
+            <a
+              href="mailto:sales@lgchem.com.ph?subject=Corporate%20%2F%20Bulk%20Quotation%20Inquiry"
+              className="st-sales-cta__btn st-sales-cta__btn--primary"
+            >
+              <Mail size={14} aria-hidden="true" /> Contact Sales
+            </a>
           </div>
         </section>
 
@@ -1076,11 +1291,11 @@ export function StorePage() {
           <div className="st-section-head">
             <h2>ABOUT LGChem</h2>
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.7, color: '#666', margin: 0 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--muted)', margin: 0 }}>
             LGChem Trading and Manufacturing provides fire protection and
             safety-related products and services. Browse the catalog to explore
-            fire extinguishers, fire suppression, alarm systems, CCTV and
-            emergency systems, safety equipment, and refilling services.
+            fire extinguishers, fire suppression, alarm and emergency systems,
+            safety equipment, and refilling services.
           </p>
         </section>
       </main>
@@ -1088,7 +1303,7 @@ export function StorePage() {
       <footer className="st-footer" id="contact">
         <div className="st-foot-inner">
           <div className="st-foot-col">
-            <div className="st-foot-title">LGChem TRADING &amp; MANUFACTURING</div>
+            <div className="st-foot-title">LGCHEM TRADING &amp; MANUFACTURING</div>
             Your Partner in Fire Safety Solutions. West Service Road, Alabang,
             Muntinlupa City, Metro Manila, Philippines.
           </div>
@@ -1102,7 +1317,9 @@ export function StorePage() {
             <div className="st-foot-title">Quick Links</div>
             <Link to="/">Company Homepage</Link>
             <br />
-            <Link to="/login">Portal Login</Link>
+            <Link to={currentCustomer ? '/customer' : '/customer/login'}>
+              {currentCustomer ? 'Customer Portal' : 'Customer Login'}
+            </Link>
           </div>
         </div>
         <div className="st-copyright">
@@ -1273,14 +1490,14 @@ export function StorePage() {
 
       {isCartOpen && (
         <div
-          className="st-cart-overlay"
+          className={`st-cart-overlay${isCartClosing ? ' is-closing' : ''}`}
           id="cartOverlay"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setIsCartOpen(false);
+            if (e.target === e.currentTarget && !isCartClosing) closeCart();
           }}
         >
           <section
-            className="st-cart-panel"
+            className={`st-cart-panel${isCartClosing ? ' is-closing' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="cartHeading"
@@ -1296,7 +1513,7 @@ export function StorePage() {
                 className="st-close-cart"
                 type="button"
                 aria-label="Close cart"
-                onClick={() => setIsCartOpen(false)}
+                onClick={closeCart}
               >
                 ×
               </button>
@@ -1313,7 +1530,15 @@ export function StorePage() {
                 </div>
               ) : (
                 cart.map((item) => {
-                  const p = STORE_PRODUCTS[item.index];
+                  const p = catalog[item.index];
+                  if (!p) return null;
+                  const warrantyYears = computeWarrantyYears(
+                    p.name,
+                    'brand-new'
+                  );
+                  const briefDesc =
+                    p.desc ||
+                    `LGChem ${p.cat} solution engineered for commercial and industrial fire safety.`;
                   return (
                     <div className="st-cart-row" key={item.index}>
                       <input
@@ -1328,6 +1553,12 @@ export function StorePage() {
                       <div className="st-cart-row-info">
                         <div className="st-cart-row-name">{p.name}</div>
                         <div className="st-cart-row-price">{p.price}</div>
+                        <div className="st-cart-row-hover">
+                          <span className="st-cart-hover-meta">
+                            {p.cat} · {warrantyYears}y Warranty
+                          </span>
+                          <p>{briefDesc}</p>
+                        </div>
                         <div className="st-cart-qty">
                           <button
                             type="button"
@@ -1354,6 +1585,56 @@ export function StorePage() {
                     </div>
                   );
                 })
+              )}
+
+              {wishlist.size > 0 && (
+                <div className="st-cart-wishlist" aria-label="Saved in wishlist">
+                  <div className="st-cart-wishlist__head">
+                    <span>
+                      <Heart size={14} fill="currentColor" aria-hidden="true" />{' '}
+                      Saved in Wishlist ({wishlist.size})
+                    </span>
+                  </div>
+                  <div className="st-cart-wishlist__list">
+                    {[...wishlist]
+                      .filter((idx) => Boolean(catalog[idx]))
+                      .map((idx) => {
+                        const product = catalog[idx];
+                        return (
+                          <div key={`wish-${idx}`} className="st-cart-wishlist__item">
+                            <div className="st-cart-thumb">
+                              {product.image ? (
+                                <img src={product.image} alt={product.name} />
+                              ) : (
+                                <Package size={18} aria-hidden="true" />
+                              )}
+                            </div>
+                            <div className="st-cart-wishlist__info">
+                              <strong title={product.name}>{product.name}</strong>
+                              <span>{product.price}</span>
+                            </div>
+                            <div className="st-cart-wishlist__actions">
+                              <button
+                                type="button"
+                                className="st-cart-wishlist__add"
+                                onClick={() => addItemToCart(idx, null, 1)}
+                              >
+                                <Plus size={12} aria-hidden="true" /> Add
+                              </button>
+                              <button
+                                type="button"
+                                className="st-cart-wishlist__rm"
+                                aria-label={`Remove ${product.name} from wishlist`}
+                                onClick={() => handleToggleWishlist(idx)}
+                              >
+                                <X size={13} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
               )}
             </div>
 
@@ -1402,8 +1683,160 @@ export function StorePage() {
         </div>
       )}
 
+      {selectedProductIndex !== null && catalog[selectedProductIndex] && (() => {
+        const viewed = catalog[selectedProductIndex];
+        const isLiked = wishlist.has(selectedProductIndex);
+        return (
+          <div
+            className="st-product-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedProductIndex(null);
+            }}
+          >
+            <section
+              className="st-product-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="productModalTitle"
+            >
+              <button
+                type="button"
+                className="st-product-modal-close"
+                aria-label="Close product view"
+                onClick={() => setSelectedProductIndex(null)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+
+              <div className="st-product-modal-media">
+                {viewed.image ? (
+                  <img src={viewed.image} alt={viewed.name} />
+                ) : (
+                  <Package size={64} aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="st-product-modal-body">
+                <div className="st-product-modal-badges">
+                  <span className="st-product-cat-pill">{viewed.cat}</span>
+                  {viewed.tag && <span className="st-tag-inline">{viewed.tag}</span>}
+                </div>
+
+                <h2 id="productModalTitle">{viewed.name}</h2>
+
+                <div className="st-product-modal-price">
+                  <strong>{viewed.price}</strong>
+                  {viewed.old && <span className="st-old">{viewed.old}</span>}
+                </div>
+
+                <div className="st-product-modal-meta">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Star size={14} fill="currentColor" aria-hidden="true" />{' '}
+                    {viewed.rating || '4.8'} rating
+                  </span>
+                  <span>·</span>
+                  <span>{viewed.sold || 'In Stock'}</span>
+                </div>
+
+                <p className="st-product-modal-desc">
+                  {viewed.desc
+                    ? `${viewed.desc} `
+                    : `Certified LGChem ${viewed.cat.toLowerCase()} equipment built for commercial, industrial, and residential fire safety compliance. `}
+                  Includes {computeWarrantyYears(viewed.name, 'brand-new')}-year
+                  brand-new warranty (
+                  {computeWarrantyYears(viewed.name, 'refilled')}-year on
+                  refill) and after-sales support.
+                </p>
+
+                <div className="st-product-modal-actions">
+                  <div className="st-modal-qty" aria-label="Quantity">
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <span>{modalQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.min(99, q + 1))}
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="st-modal-add-btn"
+                    onClick={() => {
+                      addItemToCart(selectedProductIndex, null, modalQty);
+                      setSelectedProductIndex(null);
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add to Cart · ₱
+                    {(priceNumber(viewed) * modalQty).toLocaleString('en-PH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`st-modal-wish-btn${isLiked ? ' liked' : ''}`}
+                    aria-label="Toggle wishlist"
+                    onClick={() => handleToggleWishlist(selectedProductIndex)}
+                  >
+                    <Heart
+                      size={16}
+                      fill={isLiked ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
+
+      <StoreCheckoutModal
+        isOpen={isCheckoutOpen}
+        customer={currentCustomer || getCurrentUser()}
+        items={selectedCheckoutItems}
+        total={selectedTotal}
+        confirmedOrder={confirmedOrder}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          setConfirmedOrder(null);
+        }}
+        onConfirmOrder={handleConfirmCheckout}
+      />
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="st-back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
+
       {toast && (
-        <div className="st-toast" role="status" aria-live="polite">
+        <div
+          className="st-toast"
+          data-tone={
+            /placed|added|welcome|signed|verified/i.test(toast)
+              ? 'success'
+              : 'info'
+          }
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

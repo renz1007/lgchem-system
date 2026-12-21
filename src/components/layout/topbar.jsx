@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   clearCurrentUser,
   getCurrentUser,
+  INTERNAL_PORTAL_KEYS,
+  normalizeRole,
   recordAuthEvent,
 } from '@/utils/auth-session';
+import { PORTALS } from '@/config/portal-config';
+
+const PORTAL_SWITCHER_ICONS = Object.freeze({
+  admin: 'fa-solid fa-user-shield',
+  accounting: 'fa-solid fa-calculator',
+  sales: 'fa-solid fa-file-invoice-dollar',
+  'after-sales': 'fa-solid fa-screwdriver-wrench',
+  'credit-collection': 'fa-solid fa-credit-card',
+});
 
 export function Topbar({
   portalName,
@@ -15,9 +26,23 @@ export function Topbar({
   onToggleTheme,
 }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const profileRef = useRef(null);
+  const switcherRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const currentUser = getCurrentUser();
+  const isAdmin = normalizeRole(currentUser?.role) === 'admin';
+  const activePortalKey =
+    INTERNAL_PORTAL_KEYS.find((key) => {
+      const base = PORTALS[key]?.basePath;
+      return (
+        base &&
+        (location.pathname === base ||
+          location.pathname.startsWith(`${base}/`))
+      );
+    }) || 'admin';
+  const activePortal = PORTALS[activePortalKey] || PORTALS.admin;
   const displayName =
     currentUser?.name || currentUser?.username || 'Guest User';
   const displayRole = currentUser?.role || 'guest';
@@ -27,11 +52,15 @@ export function Topbar({
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setIsProfileOpen(false);
       }
+      if (switcherRef.current && !switcherRef.current.contains(event.target)) {
+        setIsSwitcherOpen(false);
+      }
     }
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setIsProfileOpen(false);
+        setIsSwitcherOpen(false);
       }
     }
 
@@ -76,6 +105,92 @@ export function Topbar({
       </div>
 
       <div className="top-actions">
+        {isAdmin && (
+          <div className="portal-switcher-container" ref={switcherRef}>
+            <button
+              type="button"
+              className="portal-switcher-btn"
+              aria-label="Switch internal portal (Admin access)"
+              aria-haspopup="menu"
+              aria-expanded={isSwitcherOpen}
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsProfileOpen(false);
+                setIsSwitcherOpen((prev) => !prev);
+              }}
+            >
+              <i
+                className="fa-solid fa-user-shield portal-switcher-icon"
+                aria-hidden="true"
+              />
+              <span className="portal-switcher-admin-badge">ADMIN</span>
+              <span className="portal-switcher-label">{activePortal.name}</span>
+              <i
+                className={`fa-solid fa-chevron-down portal-switcher-caret${isSwitcherOpen ? ' open' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {isSwitcherOpen && (
+              <div
+                className="portal-switcher-menu"
+                role="menu"
+                aria-label="Switch internal portal"
+              >
+                {(() => {
+                  const renderPortalItem = (key) => {
+                    const cfg = PORTALS[key];
+                    if (!cfg) return null;
+                    const isActive = key === activePortalKey;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isActive}
+                        className={`portal-switcher-item${isActive ? ' active' : ''}`}
+                        onClick={() => {
+                          setIsSwitcherOpen(false);
+                          if (cfg.basePath && cfg.basePath !== location.pathname) {
+                            navigate(cfg.basePath);
+                          }
+                        }}
+                      >
+                        <i
+                          className={`${PORTAL_SWITCHER_ICONS[key] || 'fa-solid fa-layer-group'} portal-switcher-item-icon`}
+                          aria-hidden="true"
+                        />
+                        <span className="portal-switcher-item-name">
+                          {cfg.name}
+                        </span>
+                        {isActive && (
+                          <i
+                            className="fa-solid fa-check portal-switcher-check"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  };
+
+                  return (
+                    <>
+                      {renderPortalItem('admin')}
+                      <div className="portal-switcher-divider" role="separator" />
+                      <div className="portal-switcher-header">
+                        DEPARTMENT PORTALS · ADMIN ACCESS
+                      </div>
+                      {INTERNAL_PORTAL_KEYS.filter((k) => k !== 'admin').map(
+                        renderPortalItem
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+        )}
+
         <button
           className="icon-btn"
           id="themeToggle"
@@ -105,7 +220,9 @@ export function Topbar({
             </span>
             <span className="user-pill-meta">
               <strong>{displayName}</strong>
-              <small>{displayRole}</small>
+              <small className={isAdmin ? 'user-pill-role-admin' : ''}>
+                {displayRole}
+              </small>
             </span>
             <i className="fa-solid fa-chevron-down user-pill-caret" />
           </button>

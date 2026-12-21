@@ -22,9 +22,9 @@ export const PORTALS = {
         path: '/admin/attendance',
       },
       {
-        label: 'Create and Access Account',
+        label: 'User Accounts',
         icon: 'fa-solid fa-user-shield',
-        path: '/admin/access-accounts',
+        path: '/admin/user-accounts',
       },
       {
         label: 'Documents',
@@ -47,9 +47,14 @@ export const PORTALS = {
         path: '/admin/calendar',
       },
       {
-        label: 'History',
+        label: 'Login History',
         icon: 'fa-solid fa-clock',
         path: '/admin/login-history',
+      },
+      {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/admin/activity-history',
       },
       {
         label: 'Profile',
@@ -87,6 +92,11 @@ export const PORTALS = {
         label: 'Calendar',
         icon: 'fa-solid fa-calendar',
         path: '/accounting/calendar',
+      },
+      {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/accounting/activity-history',
       },
       {
         label: 'Profile',
@@ -179,6 +189,11 @@ export const PORTALS = {
         path: '/sales/calendar',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/sales/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/sales/profile',
@@ -187,60 +202,17 @@ export const PORTALS = {
     divisionLabel: 'Sales Department',
     divisions: [
       {
-        title: 'Core Sub-Teams by Sales Stage',
-        icon: 'fa-solid fa-chart-line',
+        title: 'All Transactions',
+        path: '/sales/all',
+        icon: 'fa-solid fa-file-invoice-dollar',
         items: [
           {
-            label: 'Account Management & Customer Success',
-            path: '/sales/sales-stages/account-management',
+            label: 'Quotations & Direct Sales',
+            path: '/sales/quotations',
           },
           {
-            label: 'Closing & Opportunity Management (Account Executives)',
-            path: '/sales/sales-stages/closing-opportunities',
-          },
-          {
-            label: 'Lead Generation & Prospecting (SDRs & BDRs)',
-            path: '/sales/sales-stages/lead-generation',
-          },
-        ],
-      },
-      {
-        title: 'Support and Operations Teams',
-        icon: 'fa-solid fa-gears',
-        items: [
-          {
-            label: 'Sales Enablement & Training',
-            path: '/sales/support-operations/sales-enablement',
-          },
-          {
-            label: 'Sales Engineering & Solutions Engineering',
-            path: '/sales/support-operations/sales-engineering',
-          },
-          {
-            label: 'Sales Operations (RevOps)',
-            path: '/sales/support-operations/sales-operations',
-          },
-        ],
-      },
-      {
-        title: 'Teams by Channel or Market',
-        icon: 'fa-solid fa-network-wired',
-        items: [
-          {
-            label: 'Channel & Partner Sales',
-            path: '/sales/channels-markets/channel-partner-sales',
-          },
-          {
-            label: 'Enterprise & Key Accounts',
-            path: '/sales/channels-markets/enterprise-key-accounts',
-          },
-          {
-            label: 'Inside Sales',
-            path: '/sales/channels-markets/inside-sales',
-          },
-          {
-            label: 'Outside & Field Sales',
-            path: '/sales/channels-markets/outside-field-sales',
+            label: 'Online & Portal Orders',
+            path: '/sales/store-sales',
           },
         ],
       },
@@ -275,6 +247,11 @@ export const PORTALS = {
         path: '/after-sales/calendar',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/after-sales/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/after-sales/profile',
@@ -283,58 +260,30 @@ export const PORTALS = {
     divisionLabel: 'After-Sales Divisions',
     divisions: [
       {
-        title: 'Customer Assistance & Education',
+        title: 'Customer Support',
         icon: 'fa-solid fa-headset',
         items: [
           {
-            label: 'Help Desk & Omnichannel Support',
-            path: '/after-sales/customer-assistance/help-desk',
-          },
-          {
-            label: 'Onboarding & Training',
-            path: '/after-sales/customer-assistance/onboarding-training',
+            label: 'Help Desk & Inquiries',
+            path: '/after-sales/customer-support/help-desk',
           },
         ],
       },
       {
-        title: 'Retention & Engagement',
-        icon: 'fa-solid fa-heart',
-        items: [
-          {
-            label: 'Follow-Ups & Feedback',
-            path: '/after-sales/retention-engagement/follow-ups-feedback',
-          },
-          {
-            label: 'Loyalty & Rewards',
-            path: '/after-sales/retention-engagement/loyalty-rewards',
-          },
-        ],
-      },
-      {
-        title: 'Returns & Exchanges',
-        icon: 'fa-solid fa-rotate-left',
-        items: [
-          {
-            label: 'Returns & Exchanges',
-            path: '/after-sales/returns-exchanges',
-          },
-        ],
-      },
-      {
-        title: 'Technical & Warranty Support',
+        title: 'Technical & Field Service',
         icon: 'fa-solid fa-screwdriver-wrench',
         items: [
           {
-            label: 'Installation & Upgrades',
-            path: '/after-sales/technical-warranty/installation-upgrades',
+            label: 'Refilling, Repairs & Maintenance',
+            path: '/after-sales/technical-service/refilling-repairs',
           },
           {
-            label: 'Repairs & Maintenance',
-            path: '/after-sales/technical-warranty/repairs-maintenance',
+            label: 'Installation & Training',
+            path: '/after-sales/technical-service/installation-training',
           },
           {
-            label: 'Warranties & Replacements',
-            path: '/after-sales/technical-warranty/warranties-replacements',
+            label: 'Warranties, Returns & Replacements',
+            path: '/after-sales/technical-service/warranties-returns',
           },
         ],
       },
@@ -369,6 +318,11 @@ export const PORTALS = {
         path: '/credit-collection/calendar',
       },
       {
+        label: 'Activity Log',
+        icon: 'fa-solid fa-list-check',
+        path: '/credit-collection/activity-history',
+      },
+      {
         label: 'Profile',
         icon: 'fa-solid fa-user',
         path: '/credit-collection/profile',
@@ -387,14 +341,6 @@ export const PORTALS = {
           {
             label: 'Revolving & Open Credit',
             path: '/credit-collection/business-credit/revolving-open-credit',
-          },
-          {
-            label: 'Secured vs. Unsecured Credit',
-            path: '/credit-collection/business-credit/secured-vs-unsecured-credit',
-          },
-          {
-            label: 'Short-, Intermediate-, and Long-Term Credit',
-            path: '/credit-collection/business-credit/term-duration-credit',
           },
           {
             label: 'Trade & Commercial Credit',

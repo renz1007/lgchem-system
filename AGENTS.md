@@ -34,6 +34,17 @@ This repository is a **React + Vite single-page application** (React 19, React R
 - **SPA Routing:** Use React Router `<Link>`, `<NavLink>`, and `useNavigate()` with clean SPA routes (`/store`, `/login`, `/admin`, `/accounting/operational-divisions/accounts-receivable`). Never use `.html` links or local filesystem paths (`C:/...`, `file:///...`).
 - **Static Assets:** Reference images in `public/images/` with root-relative URLs (`/images/brand/...`, `/images/products/...`).
 
+### Cross-Site Navigation & Tab-Opening Matrix
+
+Standardized tab behavior across the three interconnected surfaces (with `STORAGE_KEYS.ACTIVE_SESSION` + `storage` events keeping auth, cart, and orders synced across same-origin tabs):
+
+| Source Surface | Target Link | Tab Behavior | Rationale |
+| :--- | :--- | :--- | :--- |
+| **Company Website (`/`)** | `My Portal`, `Products` (`/store`) | **Same tab** (`<Link>`) | Visitors transition cleanly from marketing into login or shopping |
+| **Customer Portal (`/customer*`)** | `Overview`, `Referrals`, `Company Site` (`/`) | **Same tab** (`<Link>`) | Direct navigation (guards open inline drawers before leaving to `/`) |
+| **Customer Portal (`/customer*`)** | `Store (N)`, `Browse Equipment`, `+ New Order in Store` | **New tab** (`target="_blank" rel="noopener noreferrer"` + `ExternalLink`) | Preserves active order/service drawers while shopping |
+| **Storefront (`/store`)** | `Company Site` (`/`), `My Account & Purchases` (`/customer`) | **Same tab** (`<Link>`) | Prevents duplicate portal tabs when returning from shopping |
+
 ### 3. Shared Browser Storage Contracts
 
 Preserve all existing browser storage keys (centralized in `src/utils/storage-keys.js`) so client-side data stays compatible across the migration:
@@ -90,6 +101,7 @@ Follow the [Conventional Commits](https://www.conventionalcommits.org/) format:
   - Use lowercase imperative mood (`add`, `fix`, `move`, `update`—not `added` or `fixed`).
   - Keep the subject line under 72 characters with no trailing period.
   - Keep commits atomic (one logical change per commit).
+  - **Never stage or commit unprompted:** Do not run `git add` or `git commit` unless the user explicitly asks you to stage or commit changes.
 
 ## Local Development & Verification
 

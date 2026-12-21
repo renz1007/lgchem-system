@@ -4,7 +4,7 @@ This document defines the REST JSON endpoints expected by the React + Vite front
 
 ## General Conventions
 
-- **Base URL:** Configured via `VITE_API_BASE_URL` (e.g. `http://localhost:4000`).
+- **Base URL:** Configured via `VITE_API_BASE_URL` (e.g. `http://localhost:8000`).
 - **Content-Type:** `application/json` (except binary uploads using `multipart/form-data`).
 - **Session Header:** `X-Session-Id: <sessionId>` (or `HttpOnly` cookie session in production).
 - **Database:** `lgchem_management` (MySQL 8.0+, `utf8mb4_unicode_ci`).
@@ -12,7 +12,7 @@ This document defines the REST JSON endpoints expected by the React + Vite front
 ## 1. Authentication & Email MFA (`01_user_accounts.sql`, `02_users_and_profiles.sql`, `03_login_logout_history.sql`)
 
 - `POST /api/auth/login` — Authenticate username/email + password; returns `{ user, sessionId }` or `{ mfaRequired: true }`.
-- `POST /api/auth/register` — Self-register account (`role: 'user'`, `account_status: 'Pending'`).
+- `POST /api/auth/register` — Public customer self-registration (`/customer/login` → Sign Up); enforces `role: 'customer'` (internal staff accounts are Admin-provisioned via `/admin/user-accounts`).
 - `POST /api/auth/verify-otp` — Verify email MFA code.
 - `POST /api/auth/logout` — Record `LOGOUT` in `login_logout_history` and invalidate session.
 - `GET /api/admin/accounts` — List `user_accounts`.
@@ -30,6 +30,25 @@ Used by `src/services/department-records-service.js`:
 - `PATCH /api/departments/:portalKey/records/:id` — Update status, core fields, or `metadata` JSON.
 - `DELETE /api/departments/:portalKey/records/:id` — Delete record (`204 No Content` or `{ deleted: true, id }`).
 
+### Division `metadata` JSON Contract (`department_records.metadata`)
+
+Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'array']`). Keep keys consistent across Sprint 2 React forms and Sprint 3 Laravel validation:
+
+- **Accounting — Specialized Functions:**
+  - *Cost Accounting:* `costCenter`, `standardCost`, `unitsProduced`
+  - *Financial Accounting:* `accountCode`, `entrySide` (`Debit` | `Credit`), `fiscalPeriod`
+  - *Internal Audit & Controls:* `auditArea`, `severity` (`Low` | `Medium` | `High` | `Critical`), `targetCloseDate`
+  - *Managerial Accounting:* `departmentLine`, `budgetedAmount`, `marginPercent`
+  - *Tax Accounting:* `birForm`, `taxableBase`, `filingDeadline`
+- **Accounting — Common Operational Divisions:**
+  - *AR / AP:* `counterparty`, `dueDate`, `paidAmount`, `agingBucket`
+  - *General Ledger:* `accountCode`, `entrySide`, `fiscalPeriod`
+  - *Payroll Accounting:* `employeeName`, `payPeriod`, `grossPay`, `deductions`, `netPay`
+  - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
+- **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`
+- **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate`, `lastFollowUp`
+- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `channel`, `revision`
+
 ## 3. Products (`09_products.sql`)
 
 - `GET /api/products` — List from `product_inventory` view.
@@ -45,3 +64,18 @@ Used by `src/services/department-records-service.js`:
 - **Calendar:** `GET/POST/PATCH/DELETE /api/calendar`.
 - **Documents:** `GET /api/documents/types`, `GET/POST/DELETE /api/documents`, `GET /api/documents/:id/download`.
 - **ID Register:** `GET/POST/DELETE /api/id-register`, `GET /api/id-register/:employeeId/photo`.
+
+## 5. Centralized Activity & Audit Log (`11_activity_logs.sql`)
+
+Used by `src/services/activity-log-service.js`, `<ActivityTimeline />`, and `/<portal>/activity-history`:
+
+- `GET /api/history` — Read-only, append-only audit feed sorted newest-first (`created_at DESC`).
+  - **Query parameters (all optional):**
+    - `department` — `sales` | `accounting` | `after_sales` | `credit` | `customer` | `admin` (non-admin tokens should be scoped to their own department on the server; `admin` may omit or filter across all departments).
+    - `entity_ref` — Exact record reference (e.g., `ORD-2026-1101`, `Q-2026-1001`, `INV-2026-888301`, `RPL-202611`).
+    - `order_ref` — Shared parent order reference to fetch a cross-department chain.
+    - `refs` — Comma-separated references matched against `entity_ref` or `order_ref` (used by `<ActivityTimeline />`).
+    - `action` — `CREATED` | `UPDATED` | `STATUS_CHANGED` | `APPROVED` | `EMAILED` | `RECONCILED` | `PAYMENT_SUBMITTED` | `PRICE_APPROVED` | `PRICE_REJECTED` | `VOIDED` | `CANCELLED`.
+  - **Response item shape:** `{ id, department, entityType, entityRef, orderRef, action, summary, oldValue, newValue, actorName, actorRole, createdAt }`.
+- **Write Rules:** No public `POST`, `PATCH`, or `DELETE` endpoints. Laravel services write rows via `ActivityLog::record(...)` inside the same database transaction as each state transition so failed operations never leave orphan history.
+

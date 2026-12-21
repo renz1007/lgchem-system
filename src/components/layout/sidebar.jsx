@@ -46,9 +46,9 @@ export function Sidebar({
         <nav aria-label={portalConfig.divisionLabel}>
           <div className="nav-label">{portalConfig.divisionLabel}</div>
           {portalConfig.divisions.map((group) => {
-            const hasActiveChild = group.items.some(
-              (item) => pathname === item.path
-            );
+            const hasActiveChild =
+              (group.path && pathname === group.path) ||
+              group.items.some((item) => pathname === item.path);
 
             return (
               <details
@@ -57,7 +57,21 @@ export function Sidebar({
                 open={hasActiveChild || undefined}
               >
                 <summary>
-                  <i className={group.icon} /> {group.title}
+                  {group.path ? (
+                    <NavLink
+                      to={group.path}
+                      className={({ isActive }) =>
+                        `nav-dropdown-parent-link${isActive ? ' active' : ''}`
+                      }
+                      onClick={onNavigate}
+                    >
+                      <i className={group.icon} /> {group.title}
+                    </NavLink>
+                  ) : (
+                    <>
+                      <i className={group.icon} /> {group.title}
+                    </>
+                  )}
                 </summary>
                 <div className="nav-dropdown-items">
                   {group.items.map((item) => (
