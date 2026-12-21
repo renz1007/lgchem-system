@@ -131,7 +131,7 @@ export function BusinessCreditPage({ divisionTitle }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  // Core + locked metadata fields (docs/api-contract.md)
+  // Core + locked metadata fields (docs/technical/api-contract.md)
   const [clientName, setClientName] = useState('');
   const [title, setTitle] = useState('');
   const [referenceNo, setReferenceNo] = useState('');

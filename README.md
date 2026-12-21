@@ -77,14 +77,21 @@ lgchem-system/
 │       └── not-found-page.jsx           # 404 fallback route
 ├── backend/                             # PHP 8.2+ / Laravel 11 REST API (Sanctum, modular routes/api/*)
 ├── database/
-│   └── schemas/                         # MySQL 8.0 table schemas (01_*.sql – 12_storage_paths.sql)
+│   ├── schemas/                         # MySQL 8.0 table schemas (01_*.sql – 13_vouchers.sql)
+│   └── seeds/                           # Sample SQL seed data & Postman collection
 ├── docs/
-│   ├── api-contract.md                  # REST API endpoints & SQL schema mapping
-│   ├── color-palette.md                 # Cross-portal color token documentation
-│   ├── company-profile.md               # Official 2026 company profile, permits & BPS licenses
-│   ├── scrum-plan.md                    # Scrum methodology, sprints & user stories
-│   ├── warranty-policy.md               # Equipment warranty matrix & After-Sales routing
-│   └── srs/                             # Software Requirements Specification (srs.md & srs.pdf)
+│   ├── README.md                        # Documentation index
+│   ├── srs/                             # Software Requirements Specification (srs.md v1.1 & srs.pdf)
+│   ├── planning/
+│   │   └── scrum-plan.md                # Scrum methodology, Sprint 1–4 backlog & Sprint 3 plan
+│   ├── technical/
+│   │   ├── api-contract.md              # REST API endpoints & SQL/metadata JSON contract
+│   │   └── color-palette.md             # Cross-portal color token documentation
+│   ├── guides/
+│   │   └── user-manual.md               # End-user & staff manual across all portals
+│   └── reference/
+│       ├── company-profile.md           # Official 2026 company profile, permits & BPS licenses
+│       └── warranty-policy.md           # Equipment warranty matrix & After-Sales routing
 ├── start-dev.ps1                        # Windows PowerShell multi-tab dev launcher
 ├── AGENTS.md                            # Repository conventions for AI coding agents
 └── README.md
@@ -96,10 +103,10 @@ lgchem-system/
 
 - **Frontend:** React 19, React Router v7, Vite 6, Vanilla CSS (`src/styles/`)
 - **Dashboard Shell:** `<DashboardLayout />`, `<Topbar />`, `<Sidebar />`, `<Footer />` powered by `src/config/portal-config.js`
-- **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/color-palette.md`
+- **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/technical/color-palette.md`
 - **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`), keys defined in `src/utils/storage-keys.js`
 - **Icons & Exports:** `lucide-react`, [Font Awesome 6.7.2](https://fontawesome.com/) CDN, `jsPDF` + `jspdf-autotable`, and CSV exports
-- **Planned Backend & Database:** **PHP / Laravel** (`backend/`, Sanctum auth + Mail MFA + `Storage`) + **MySQL 8.0** (`database/schemas/*.sql`; see [docs/scrum-plan.md](docs/scrum-plan.md), [docs/api-contract.md](docs/api-contract.md), and [Database Tooling](#database-tooling-mysql-80))
+- **Planned Backend & Database:** **PHP / Laravel** (`backend/`, Sanctum auth + Mail MFA + `Storage`) + **MySQL 8.0** (`database/schemas/*.sql`; see [docs/planning/scrum-plan.md](docs/planning/scrum-plan.md), [docs/technical/api-contract.md](docs/technical/api-contract.md), and [Database Tooling](#database-tooling-mysql-80))
 
 ---
 

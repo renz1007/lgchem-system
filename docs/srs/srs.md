@@ -11,7 +11,14 @@
 | **Affiliation:** | LGChem Trading & Manufacturing |
 | **Address:** | Alabang Corporate Center, Muntinlupa City |
 | **Date:** | December 21, 2026 |
-| **Document Version:** | 1.0 |
+| **Document Version:** | 1.1 |
+
+### Revision History
+
+| Version | Date | Summary |
+| :--- | :--- | :--- |
+| `1.0` | December 21, 2026 | Sprint 2 baseline merged into `main` (`PR #34`) |
+| `1.1` | December 21, 2026 | Staff presentation revisions (`REV-3.1`–`REV-3.10`), Sales-Issued Voucher guardrail (`US-3.6`, `13_vouchers.sql`), DR-driven AR/Credit trigger & `netCollectible`, `FR-ADMIN-04` (expandable logs & notifications), and expanded `BR-05` no-delete rule (`PR #35`) |
 
 ---
 
@@ -266,7 +273,7 @@ flowchart TD
 
 ### 4.2 Software & API Interfaces
 
-- **REST API (`docs/api-contract.md`):** JSON over HTTP/HTTPS (`GET`, `POST`, `PATCH`, `DELETE` under `/api/*`), configured via `VITE_API_BASE_URL` with CORS for the SPA origin.
+- **REST API (`docs/technical/api-contract.md`):** JSON over HTTP/HTTPS (`GET`, `POST`, `PATCH`, `DELETE` under `/api/*`), configured via `VITE_API_BASE_URL` with CORS for the SPA origin.
 - **Authentication & MFA:** Laravel Sanctum Bearer token / session auth (`Authorization: Bearer <token>` / `X-Session-Id`) + Email OTP MFA via Laravel Mail (`/api/auth/register`, `/api/auth/login`, `/api/auth/verify-otp`, `/api/auth/logout`).
 - **File Storage & Exports:**
   - Document uploads, announcement attachments, product images, and ID photos via `multipart/form-data` using Laravel `Storage` (max **25 MB** per upload).
@@ -301,7 +308,7 @@ flowchart TD
 ### 6.1 Standards
 
 - **Codebase Conventions:** Standard JavaScript (`.jsx`/`.js`) and Vanilla CSS only (no TypeScript, CSS frameworks, or extra UI libraries); strict `kebab-case` file/folder naming; `@/` path alias.
-- **API & Git Standards:** Endpoints must match `docs/api-contract.md`; commits follow Conventional Commits on feature branches merged into `dev` via Pull Request (never pushing directly to `dev` or `main`).
+- **API & Git Standards:** Endpoints must match `docs/technical/api-contract.md`; commits follow Conventional Commits on feature branches merged into `dev` via Pull Request (never pushing directly to `dev` or `main`).
 
 ### 6.2 Resource Limits
 
@@ -389,7 +396,8 @@ flowchart TD
 
 ### 9.3 References
 
-- `docs/scrum-plan.md` — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.
-- `docs/api-contract.md` — Backend REST API endpoints and `department_records.metadata` JSON contract.
-- `docs/color-palette.md` — LGChem brand and semantic color tokens.
+- `docs/planning/scrum-plan.md` — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.
+- `docs/technical/api-contract.md` — Backend REST API endpoints and `department_records.metadata` JSON contract.
+- `docs/technical/color-palette.md` — LGChem brand and semantic color tokens.
+- `docs/guides/user-manual.md` — End-user and staff portal manual.
 - `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `13_*.sql`).

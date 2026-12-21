@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 | Schemas: 01_user_accounts.sql, 02_users_and_profiles.sql, 03_login_logout_history.sql
 | Controllers: App\Http\Controllers\Api\Auth\*
 |
-| Planned endpoints (see docs/api-contract.md):
+| Planned endpoints (see docs/technical/api-contract.md):
 | - POST   /api/auth/login
 | - POST   /api/auth/register
 | - POST   /api/auth/verify-otp

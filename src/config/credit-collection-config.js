@@ -1,6 +1,6 @@
 /* ==========================================================================
    LGChem Management System — Credit & Collection Division Configuration
-   Locked metadata JSON keys (docs/api-contract.md):
+   Locked metadata JSON keys (docs/technical/api-contract.md):
      clientName, creditLimit, utilizedAmount, creditTerm, dueDate, lastFollowUp
    ========================================================================== */
 

@@ -170,7 +170,7 @@ export function CollectionStagesPage({ divisionTitle }) {
 
   const nextStage = getNextCollectionStage(divisionTitle);
 
-  // Core + locked metadata fields (docs/api-contract.md)
+  // Core + locked metadata fields (docs/technical/api-contract.md)
   const [clientName, setClientName] = useState('');
   const [title, setTitle] = useState('');
   const [referenceNo, setReferenceNo] = useState('');
