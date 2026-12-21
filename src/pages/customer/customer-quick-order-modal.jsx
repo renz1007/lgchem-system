@@ -619,7 +619,7 @@ export function CustomerQuickOrderModal({ customer, onOrderCreated, onNotify }) 
                         value={qpPaymentMethod}
                         onChange={(e) => setQpPaymentMethod(e.target.value)}
                       >
-                        {PAYMENT_METHOD_OPTIONS.map((method) => (
+                        {paymentMethods.map((method) => (
                           <option key={method} value={method}>
                             {method}
                           </option>
