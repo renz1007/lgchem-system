@@ -1,6 +1,6 @@
 # LGChem Management System — Laravel Backend API
 
-PHP 8.2+ / Laravel 11 REST API backed by **MySQL 8.0** (`lgchem_management`) and **Laravel Sanctum**, implementing the contract in `../docs/api-contract.md`.
+PHP 8.2+ / Laravel 11 REST API backed by **MySQL 8.0** (`lgchem_management`) and **Laravel Sanctum**, implementing the contract in `../docs/technical/api-contract.md`.
 
 ## Folder Structure & 4-Member Ownership (Zero Overlap)
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 | Schemas: 04_announcements.sql, 05_attendance.sql, 06_calendar.sql, 08_id_register.sql
 | Controllers: App\Http\Controllers\Api\Operations\*
 |
-| Planned endpoints (see docs/api-contract.md):
+| Planned endpoints (see docs/technical/api-contract.md):
 | - GET/POST/DELETE        /api/announcements
 | - GET/POST               /api/attendance
 | - PATCH                  /api/attendance/{id}/timeout

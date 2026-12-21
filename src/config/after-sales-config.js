@@ -5,7 +5,7 @@
      2. Refilling, Repairs & Maintenance
      3. Installation & Training
      4. Warranties, Returns & Replacements
-   Locked metadata contract (docs/api-contract.md):
+   Locked metadata contract (docs/technical/api-contract.md):
      customerName, orderRef, priority (Low|Medium|High|Urgent), slaDueDate, assignedTech
    ========================================================================== */
 

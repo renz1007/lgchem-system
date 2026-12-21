@@ -96,10 +96,10 @@ lgchem-system/
 
 - **Frontend:** React 19, React Router v7, Vite 6, Vanilla CSS (`src/styles/`)
 - **Dashboard Shell:** `<DashboardLayout />`, `<Topbar />`, `<Sidebar />`, `<Footer />` powered by `src/config/portal-config.js`
-- **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/color-palette.md`
+- **Theming:** Light/dark mode via `body.dark` persisted in `localStorage` (`lgchem_theme`); palette documented in `docs/technical/color-palette.md`
 - **Client-Side Persistence:** `localStorage`, `sessionStorage`, and `IndexedDB` (`LG_CHEM_DocumentManagement`), keys defined in `src/utils/storage-keys.js`
 - **Icons & Exports:** `lucide-react`, [Font Awesome 6.7.2](https://fontawesome.com/) CDN, `jsPDF` + `jspdf-autotable`, and CSV exports
-- **Planned Backend & Database:** **PHP / Laravel** (`backend/`, Sanctum auth + Mail MFA + `Storage`) + **MySQL 8.0** (`database/schemas/*.sql`; see [docs/scrum-plan.md](docs/scrum-plan.md), [docs/api-contract.md](docs/api-contract.md), and [Database Tooling](#database-tooling-mysql-80))
+- **Planned Backend & Database:** **PHP / Laravel** (`backend/`, Sanctum auth + Mail MFA + `Storage`) + **MySQL 8.0** (`database/schemas/*.sql`; see [docs/planning/scrum-plan.md](docs/planning/scrum-plan.md), [docs/technical/api-contract.md](docs/technical/api-contract.md), and [Database Tooling](#database-tooling-mysql-80))
 
 ---
 
