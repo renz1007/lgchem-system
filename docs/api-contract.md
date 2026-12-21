@@ -41,13 +41,13 @@ Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'arra
   - *Managerial Accounting:* `departmentLine`, `budgetedAmount`, `marginPercent`
   - *Tax Accounting:* `birForm`, `taxableBase`, `filingDeadline`
 - **Accounting — Common Operational Divisions:**
-  - *AR / AP:* `counterparty`, `dueDate`, `paidAmount`, `agingBucket`
+  - *AR / AP:* `counterparty`, `dueDate` *(set on delivery/DR; blank shows `Pending Delivery`)*, `paidAmount`, `netCollectible` *(withholding-tax-adjusted collectible; falls back to gross amount)*, `agingBucket`, plus shared delivery/DR keys: `drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`
   - *General Ledger:* `accountCode`, `entrySide`, `fiscalPeriod`
   - *Payroll Accounting:* `employeeName`, `payPeriod`, `grossPay`, `deductions`, `netPay`
   - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
-- **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`
-- **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate`, `lastFollowUp`
-- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `channel`, `revision`
+- **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateReceived`, `receivedBy`, `receivedByPosition`)
+- **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate` *(delivery-based)*, `netCollectible`, `lastFollowUp`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`)
+- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `channel`, `revision`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`)
 
 ## 3. Products (`09_products.sql`)
 
