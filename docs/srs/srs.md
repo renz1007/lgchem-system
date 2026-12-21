@@ -10,7 +10,7 @@
 | | Raymark L. Oronan |
 | **Affiliation:** | LGChem Trading & Manufacturing |
 | **Address:** | Alabang Corporate Center, Muntinlupa City |
-| **Date:** | December 18, 2026 |
+| **Date:** | December 21, 2026 |
 | **Document Version:** | 1.0 |
 
 ---
@@ -97,7 +97,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `FR-STORE-01` | Visitors shall browse LGChem company profile (`/`) and active fire-safety products/services (`/store`) with search, category grid, and product details/qty popup. | Visitor, Customer | Must-Have | Partially Wired (`store-catalog.js` adapter ready for `/api/products`) |
-| `FR-STORE-02` | Customers shall manage a cart, save wishlist items, and complete guided checkout (Fulfillment + `COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`). | Customer | Must-Have | Partially Wired (B2B restriction for `Net 30` / `50/50 2-Gives` in Sprint 3) |
+| `FR-STORE-02` | Customers shall manage a cart, save wishlist items, and complete guided checkout (auto-filled/saved-back profile details, Fulfillment + `COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`). Optional self-service `Use agreed price / discount` overrides require an `Agreement Reference` and enter `Pending Price Approval` for Sales verification before invoicing. | Customer | Must-Have | Partially Wired (B2B restriction for `Net 30` / `50/50 2-Gives` in Sprint 3) |
 | `FR-STORE-03` | System shall display a branded 404 recovery screen and cached offline contact fallback (Service Worker + offline banner) when routes fail or network drops. | All | Must-Have | UI Done |
 
 ### 3.3 Customer Portal (`FR-CUST`)
@@ -113,7 +113,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `FR-SALES-01` | Sales staff shall manage `All Transactions` (`/sales/all`), `Quotations & Direct Sales` (`/sales/quotations`), and `Online & Portal Orders` (`/sales/store-sales`) using the 2026 Brand New & Refilling Pricelist + `/api/products`, sequential `Q-YYYY-###` IDs, upfront PHP discounts, price locking, and `rev.N` revisions. | Sales, Admin | Must-Have | Partially Wired |
-| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory PO Payment Terms modal) to `Cancelled` (mandatory reason, blocked once `Delivered`/`Completed`), and mark physical-only orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired |
+| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory PO Payment Terms modal) to `Cancelled` (mandatory reason, blocked once `Delivered`/`Completed`), review `Pending Price Approval` customer overrides (**Approve Price** / **Reject** logged to `Activity Log`), and mark physical-only orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired |
 | `FR-SALES-03` | Sales shall export filtered CSVs, Landscape Summary PDFs, Official LGChem Quotation PDFs (with dynamic Brand New/Refilling headings & Warranty Matrix), blue `EMAILED` PDFs, and dual `EMAILED + SERVED` stamped PDFs. | Sales, Admin | Must-Have | UI Done |
 | `FR-SALES-04` | Approving or cancelling a quotation shall trigger `handoffApprovedSalesDeal` / `cancelApprovedSalesDeal` across Accounting AR, After-Sales, Credit & Collection, and Customer Portal. | Sales, Admin | Must-Have | Partially Wired (Client-side; atomic Laravel transaction in Sprint 3) |
 
@@ -124,7 +124,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | `FR-ACC-01` | Accounting shall manage all 5 Common Operational Divisions: Accounts Receivable (`INV-YYYY-XXXX` with auto-aging `Current`/`30d`/`60d`/`90d+`), Accounts Payable (`APV-YYYY-XXXX`), General Ledger (DR/CR + Trial Balance), Payroll (Gross/Deductions/Net), and FP&A (Forecast vs. Actual variance). | Accounting, Admin | Must-Have | Partially Wired (AR sync live; other 4 UIs mocked) |
 | `FR-ACC-02` | Accounting shall manage all 5 Specialized Accounting Functions (Cost, Financial, Internal Audit & Controls, Managerial, Tax Accounting) with auto-sync to the Accounting dashboard. | Accounting, Admin | Must-Have | UI Done (Mocked) |
 | `FR-ACC-03` | Accounting AR shall reconcile or void invoices (with mandatory `Void` reason) via `ar-reconciliation-sync.js`, syncing `Paid`/`Partial Paid`/`Void` to `/customer` and Credit & Collection, and accepting payment write-backs from Credit. | Accounting, Admin | Must-Have | Partially Wired |
-| `FR-ACC-04` | Accounting shall export bulk filtered CSVs (UTF-8 BOM), bulk Landscape PDFs, and single-row 1-page CSV/PDF vouchers. | Accounting, Admin | Must-Have | UI Done |
+| `FR-ACC-04` | Accounting shall export bulk filtered CSVs (UTF-8 BOM), bulk Landscape PDFs, single-row 1-page CSV/PDF vouchers, and Official LGChem Sales Invoice PDFs for Accounts Receivable rows. | Accounting, Admin | Must-Have | UI Done |
 
 ### 3.6 After-Sales Portal (`FR-AS`)
 
@@ -156,7 +156,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 
 | Entity | Lifecycle States | Status Owner(s) |
 | :--- | :--- | :--- |
-| **Customer Order (`ORD-...`)** | `Order Placed` → `Processing` → `Delivered` / `Cancelled` | Customer (create/cancel pre-processing), Sales (deliver physical goods), After-Sales (auto-deliver on refill/install completion), Admin (override) |
+| **Customer Order (`ORD-...`)** | `Pending Price Approval` *(if price override)* → `Order Placed` → `Processing` → `Delivered` / `Cancelled` | Customer (create/cancel pre-processing), Sales (approve/reject price override & deliver physical goods), After-Sales (auto-deliver on refill/install completion), Admin (override) |
 | **Refill Order (`RFL-...`)** | `Service Requested` → `In Progress` → `Completed` / `Cancelled` | Customer (create/cancel), After-Sales (progress/complete) |
 | **Quotation (`Q-YYYY-###`)** | `Quoted` → `Emailed` → `Approved` → `Cancelled` | Sales / Admin (`Quoted` to `Approved`/`Cancelled`; hard delete disabled) |
 | **Invoice / AR (`INV-...`)** | `Posted` / `Pending Review` → `Partial Paid` / `Overdue` → `Reconciled` (`Paid`) / `Void` | Customer (submit ref), Accounting / Admin (reconcile or void with reason) |
@@ -260,7 +260,7 @@ flowchart TD
 
 - **Frontend Stack:** React 19 + Vite 6 SPA using Vanilla CSS (`src/styles/`).
 - **Unified Shell:** All 5 internal portals render inside `<DashboardLayout />` (`<Topbar />`, `<Sidebar />`, `<Outlet />`, `<Footer />`), driven by `src/config/portal-config.js`.
-- **Cross-Tab Live Sync (Must-Have):** Portal and Customer views listen to `window` `storage` (`STORAGE_KEYS.DEPARTMENT_RECORDS`, `CUSTOMER_ORDERS`, `STORE_CART`, `ACTIVE_SESSION`) and `focus` events so open tabs auto-refresh without manual page reloads. *(Note: Accounting Dashboard/Specialized and Business Credit views will complete this listener alongside Sprint 3 API wiring.)*
+- **Cross-Tab Live Sync (Must-Have):** All internal portal views (Admin, Accounting, Sales, After-Sales, Credit & Collection) and the Customer Portal listen to `window` `storage` (`STORAGE_KEYS.DEPARTMENT_RECORDS`, `CUSTOMER_ORDERS`, `STORE_CART`, `ACTIVE_SESSION`, `LOGIN_HISTORY`) and `focus` events so open tabs auto-refresh without manual page reloads.
 - **Theming & Responsiveness:** Light/Dark mode (`body.dark` persisted in `lgchem_theme`), LGChem cherry red tokens (`#D20A2E`), and responsive desktop/mobile layouts (`<= 900px`) with zero horizontal overflow.
 
 ### 4.2 Software & API Interfaces
@@ -275,7 +275,7 @@ flowchart TD
 ### 4.3 Data & Database Interfaces
 
 - **Database:** MySQL 8.0+ (`lgchem_management`, `utf8mb4_unicode_ci`).
-- **Core Schemas (`database/schemas/01_*.sql` – `10_*.sql`):** `user_accounts`, `users`, `login_logout_history`, `announcements`, `attendance_records`, `calendar_records`, `documents`, `id_register`, `products`, `department_records` (with `metadata` JSON cast as `array` in Laravel), and `customer_orders`.
+- **Core Schemas (`database/schemas/01_*.sql` – `12_*.sql`):** `user_accounts`, `users`, `login_logout_history`, `announcements`, `attendance_records`, `calendar_records`, `documents`, `id_register`, `products`, `department_records` (with `metadata` JSON cast as `array` in Laravel), `activity_logs`, `customer_orders`, and `storage_paths`.
 
 ---
 
@@ -315,7 +315,7 @@ flowchart TD
 
 ### 6.4 Policies & Business Rules
 
-- **BR-01 (Online vs. Offline Ordering):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer`; formal quotations (`Q-YYYY-###`) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (`/sales/quotations`). Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
+- **BR-01 (Online vs. Offline Ordering & Price Approval Gate):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer` and auto-approve on checkout; if a customer enables `Use agreed price / discount`, an `Agreement Reference` is mandatory and the order enters `Pending Price Approval` in Sales (holding AR, After-Sales, and Credit fan-out until Sales approves or rejects). Formal quotations (`Q-YYYY-###`) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (`/sales/quotations`). Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
 - **BR-02 (Credit Terms & Eligibility):** `Company Terms (Net 30)` and `50/50 2-Gives` (max 30-day maturity) apply a 30-day due date and log to both Accounting AR and Credit & Collection. In Sprint 3, storefront checkout visibility for `Net 30` and `50/50 2-Gives` shall be restricted to credit-approved Corporate/B2B accounts (currently visible to all signed-in customers in `dev` for demo/testing).
 - **BR-03 (2026 LGChem Warranty Matrix):** Warranty duration follows the official 2026 LGChem policy starting on `Delivered` / `Completed` date: Dry Chemical & AFFF (`2 yrs` Brand New / `1 yr` Refill); HCFC-123, HFC-236fa & FM-200 (`5 yrs` Brand New / `2 yrs` Refill); CO2, PPE & Other Equipment (`1 yr`).
 - **BR-04 (Order Delivery Ownership):** Physical-only product orders are marked `Processing` to `Delivered` by **Sales**; refilling and installation orders are marked `Completed` (auto-syncing `/customer` and Sales to `Delivered` / `Completed`) by **After-Sales**. For mixed orders (physical items + refill/installation), Sales remains read-only on fulfillment once handed off to After-Sales until the final service ticket is `Completed`; **Admin** holds override authority for all cases. (Production/field staff do not log into the system; office staff update delivery/completion statuses upon receipt of signed DRs.)
