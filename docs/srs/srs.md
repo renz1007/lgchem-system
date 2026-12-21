@@ -384,7 +384,7 @@ flowchart TD
 | Credit & Collection Business Credit (5 → 3 views) | **Consolidated (Done)** | Retired `Secured vs. Unsecured` & `Term Lengths` with legacy redirects; kept 3 core views (`Installment & Term 50/50 2-Gives`, `Revolving & Open`, `Trade & Commercial`) |
 | Accounting `FP&A` vs. Specialized `Financial/Managerial` | **Phase 1B / Under Review** | Kept in `dev` for v1.0; candidate to streamline if staff use one monthly report set |
 | Shared `Attendance` & `Calendar` in every portal | **Keep (v1.0) / Review** | Kept in all 5 internal portals as built in `dev` |
-| Hard Delete Buttons Across Operational Portals | **Removed / Replaced** | After-Sales replaced Delete with Cancel Modal + Activity Log (`PR #30`); Sales, Accounting, and Credit & Collection to remove remaining hard delete buttons in Sprint 3 (`REV-3.6`) |
+| Hard Delete Buttons Across Operational Portals | **Removed / Replaced** | After-Sales & Sales already removed hard Delete (`PR #30` / Sales Cancel flow); Accounting and Credit & Collection to remove remaining hard delete buttons in Sprint 3 (`REV-3.6`) |
 | Self-Service `Use agreed price / discount` Checkout Inputs | **Replaced in Sprint 3 (`US-3.6`)** | Replaced with Sales-issued **Voucher / Quote Codes** (`13_vouchers.sql`) validated server-side so pricing authority stays strictly with Sales/Admin |
 
 ### 9.3 References

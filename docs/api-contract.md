@@ -47,7 +47,7 @@ Laravel casts `metadata` as an `array` (`protected $casts = ['metadata' => 'arra
   - *Financial Reporting & FP&A:* `fiscalPeriod`, `forecastAmount`, `variancePercent`
 - **After-Sales:** `customerName`, `orderRef`, `priority` (`Low` | `Medium` | `High` | `Urgent`), `slaDueDate`, `assignedTech`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateReceived`, `receivedBy`, `receivedByPosition`)
 - **Credit & Collection:** `clientName`, `creditLimit`, `utilizedAmount`, `creditTerm`, `dueDate` *(delivery-based)*, `netCollectible`, `lastFollowUp`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`)
-- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `channel`, `revision`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`)
+- **Sales:** `clientName`, `customerEmail`, `attnPerson`, `clientLocation`, `clientMobile`, `paymentTerms`, `agreedPrice`, `lineItems`, `freightType`, `freightAmount`, `channel`, `revision`, plus shared delivery/DR keys (`drNo`, `deliveredAt`, `deliveryDate`, `dateDispatched`, `dateReceived`, `receivedBy`, `receivedByPosition`)
 
 ## 3. Products (`09_products.sql`)
 
