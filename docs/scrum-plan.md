@@ -104,23 +104,58 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 
 ---
 
-### Sprint 3 — PHP / Laravel Backend, MySQL 8.0 & Live API Integration _(Current Sprint)_
+### Sprint 3 — Staff Presentation Revisions, PHP / Laravel Backend & Live API Integration _(Current Sprint)_
 
-**Sprint Goal:** Build the **PHP / Laravel REST API** (`backend/`) backed by **MySQL 8.0**, replace local demo auth with **Laravel Sanctum + Email MFA**, move file storage to Laravel `Storage`, and connect the React SPA via `VITE_API_BASE_URL`.
+**Sprint Goal:** Incorporate the staff presentation revisions across all portals (quotation format, editable unit prices, Direct vs. Scheduled payment prompt, total amount behavior, cross-department action notifications, expandable activity logs, and removing hard delete buttons), then complete the **PHP / Laravel REST API** (`backend/`) backed by **MySQL 8.0**, **Laravel Sanctum + Email MFA**, **Laravel `Storage`**, and live `VITE_API_BASE_URL` integration.
 
-| ID         | Summary                                                                             | Owner      | Pts |
-| :--------- | :---------------------------------------------------------------------------------- | :--------- | :-: |
-| **US-3.1** | Sanctum auth, RBAC middleware & Mail MFA (`01`–`03`)                                | Bryan      | 13  |
-| **US-3.2** | Operational CRUD: Announcements, Attendance, Calendar & ID (`04`, `05`, `06`, `08`) | Terrence   |  8  |
-| **US-3.3** | Department Records (`metadata` JSON cast) & Products CRUD (`09`, `10`)              | Raymark    |  8  |
-| **US-3.4** | Laravel `Storage` upload/download & `src/services/` audit (`07` + media)            | John Wayne |  8  |
-| **US-3.5** | Connect React SPA (`VITE_API_BASE_URL`) & E2E API QA                                | All (4)    |  5  |
+#### Phase 3A — Staff Presentation Revisions (Pre-Backend / Parallel Frontend Polish)
 
-- **US-3.1 Acceptance Criteria:** Schemas `01_user_accounts.sql`–`03_login_logout_history.sql` deployed in MySQL 8.0; passwords hashed via Bcrypt/Argon2, Sanctum token/session auth active, RBAC middleware enforced, and Laravel Mail sends/verifies email MFA codes (`routes/api/auth.php`).
-- **US-3.2 Acceptance Criteria:** `/api/announcements`, `/api/attendance` (including `PATCH /timeout`), `/api/calendar`, and `/api/id-register` endpoints match `docs/api-contract.md` (`routes/api/operations.php`).
+| ID          | Revision Item                                                                                                                                           | Owner      | Scope / Files                                                                                                             |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------- | :------------------------------------------------------------------------------------------------------------------------ |
+| **REV-3.1** | Quotation PDF format fix (**Service Inclusion** block, **Quotation Days Validity**, **Signatory Name & Position**, and staff **Warranty terms** adjustment) | Raymark    | `src/utils/sales-quotation-pdf.js`, `sales-division-page.jsx`                                                             |
+| **REV-3.2** | **Edit Unit Price** directly on Sales quotation line items + auto-calculated **Total Amount**                                                           | Raymark    | `src/pages/sales/sales-division-page.jsx`                                                                                 |
+| **REV-3.3** | **Payment Type Prompt** in Sales (**Direct Payment** vs. **Scheduled Payment**)                                                                         | Raymark    | `src/pages/sales/sales-division-page.jsx`                                                                                 |
+| **REV-3.4** | **Cross-Department Notifications** (live action popups + Topbar notification bell per department)                                                       | John Wayne | `src/services/activity-log-service.js`, `src/components/layout/topbar.jsx`                                                |
+| **REV-3.5** | **Expandable Activity Logs** (expand rows in `*/activity-history` for full diff, refs, and details)                                                     | John Wayne | `src/pages/shared/activity-history-view.jsx`, `activity-history.css`                                                      |
+| **REV-3.6** | **Remove Hard Delete Buttons** across all portals (replace with `Cancel` / `Void` / `Close`)                                                            | All (4)    | After-Sales & Sales _(Done)_; Accounting (`operational`, `specialized`) & Credit (`business-credit`, `collection-stages`) |
+| **REV-3.7** | **Accounting AR Total, Withholding Tax & Invoice PDF Updates** (auto-computed totals + Freight `Land`/`Sea Freight`/`Air Freight` breakdown, Withholding Tax `1%` / `2%` / `2% + 5% Gov` on `Total / 1.12` → `netCollectible`, and Sales Invoice PDF note *"This is a computer-generated invoice; no signature is required."*) | Bryan      | `src/pages/accounting/operational-accounting-page.jsx`, `src/utils/accounting-invoice-pdf.js` |
+| **REV-3.8** | **Physical Order Delivery Controls & Draft DR PDF in Sales** (`Order Placed` → `Processing` → `Delivered`, Draft DR PDF, Freight `freightType`/`freightAmount`, sync `CUSTOMER_ORDERS` & AR `Pending Review → Posted` + delivery-based `dueDate`, deduct stock, lock on mixed orders) | Raymark | `src/pages/sales/sales-division-page.jsx`, `src/services/sales-handoff-service.js` |
+| **REV-3.9** | **After-Sales Completion Sync** (stamp `deliveredAt` & shared DR fields for warranty clock & sync `fulfillmentStatus` to Sales on `Completed`)          | John Wayne | `src/pages/after-sales/after-sales-division-page.jsx`                                                                     |
+| **REV-3.10** | **DR-Driven AR/Collection Trigger & `netCollectible` Alignment** (keep AR `Pending Review` with blank `dueDate` at Approval for 50% DP; on `Delivered`, flip `Pending Review → Posted` while leaving `Partial Paid`/`Reconciled` untouched, set delivery-based `dueDate`, pull into Credit & start DPD aging only after DR; display `Pending Delivery` pre-delivery; sync `netCollectible` across AR, Credit & Customer) | Terrence, Bryan, Raymark & John Wayne | `credit-collection-sync.js`, `sales-handoff-service.js`, `customer-orders-service.js`, `operational-accounting-page.jsx` |
+
+#### Verified Lifecycle Control Audit (Before / At / After Delivery)
+
+| Stage               | Transition & Target Portal                                                                | Current Codebase Status                                                                                                                                          | Action Needed                                                                                                               |
+| :------------------ | :---------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Before Delivery** | Customer Checkout / Quick Order → Sales (`Order Placed` / `Pending Price Approval`)       | **Wired** (`customer-orders-service.js`, `sales-division-page.jsx`)                                                                                              | None                                                                                                                        |
+| **Before Delivery** | Sales Quote (`Quoted` → `Emailed` → `Approved` → `Cancelled`) → AR / After-Sales / Credit | **Wired** (`sales-handoff-service.js`)                                                                                                                           | Add editable unit price, Direct vs. Scheduled prompt, PDF Service Inclusion & Validity (`REV-3.1`–`3.3`)                    |
+| **At Delivery**     | Physical Goods (`Order Placed` → `Processing` → `Delivered`) in **Sales**                 | **Missing UI & Sync** (`sales-division-page.jsx` only reads `Delivered` to lock Cancel; no action button or stock deduction yet)                                 | Build **Mark Processing / Mark Delivered** button + `CUSTOMER_ORDERS` sync + stock deduction + Mixed-Order lock (`REV-3.8`) |
+| **At Delivery**     | Refill / Install (`Open` → `Scheduled` → `In Progress` → `Completed`) in **After-Sales**  | **Partially Wired** (`after-sales-division-page.jsx` flips `CUSTOMER_ORDERS` to `Delivered`, but does not stamp `deliveredAt` or sync Sales `fulfillmentStatus`) | Add `deliveredAt` timestamp + Sales `fulfillmentStatus` sync (`REV-3.9`)                                                    |
+| **After Delivery**  | Customer Submit Payment Ref → **Accounting AR**                                           | **Wired** (`customer-orders-service.js`)                                                                                                                         | None                                                                                                                        |
+| **After Delivery**  | Accounting AR (`Paid` / `Partial Paid` / `Void` with reason) → **Customer & Credit**      | **Wired** (`ar-reconciliation-sync.js`)                                                                                                                          | Remove remaining hard Delete buttons in Accounting (`REV-3.6`)                                                              |
+| **After Delivery**  | Credit & Collection Aging + Write-Back (`Partial Paid` / `Collected`) → **Accounting AR** | **Wired** (`credit-collection-sync.js`)                                                                                                                          | Remove remaining hard Delete buttons in Credit (`REV-3.6`)                                                                  |
+| **All Stages**      | Append-Only Audit Log & Cross-Department Notifications                                    | **Partially Wired** (`*/activity-history` live; rows not expandable yet, no Topbar notification bell/popup)                                                      | Add expandable log rows (`REV-3.5`) & cross-department action notifications (`REV-3.4`)                                     |
+
+#### Phase 3B — PHP / Laravel Backend, MySQL 8.0 & Live API Integration
+
+| ID         | Summary                                                                                           | Owner      | Pts |
+| :--------- | :------------------------------------------------------------------------------------------------ | :--------- | :-: |
+| **US-3.1** | Sanctum auth, 6-role RBAC middleware, Email MFA & Admin Accounts/History (`01`–`03`)              | Bryan      | 13  |
+| **US-3.2** | Operational CRUD: Announcements, Attendance, Calendar, ID & Credit Aging (`04`, `05`, `06`, `08`) | Terrence   |  8  |
+| **US-3.3** | Department Records (`metadata` JSON cast), Products CRUD & Seeds (`09`, `10`)                     | Raymark    |  8  |
+| **US-3.4** | Laravel `Storage`, Customer Orders, `GET /api/history` & `src/services/` audit (`07`, `11`, `12`) | John Wayne |  8  |
+| **US-3.5** | Connect React SPA (`VITE_API_BASE_URL`) & E2E API QA                                              | All (4)    |  5  |
+| **US-3.6** | **Sales-Issued Voucher / Quote Codes** (`13_vouchers.sql`, Sales UI & Checkout redemption)        | Raymark & John Wayne |  8  |
+
+- **US-3.1 Acceptance Criteria:** Schemas `01_user_accounts.sql`–`03_login_logout_history.sql` deployed in MySQL 8.0; passwords hashed via Bcrypt/Argon2, Sanctum token/session auth active, 6-role RBAC middleware enforced, and Laravel Mail sends/verifies email MFA codes (`routes/api/auth.php`).
+- **US-3.2 Acceptance Criteria:** `/api/announcements`, `/api/attendance` (including `PATCH /timeout`), `/api/calendar`, and `/api/id-register` endpoints match `docs/api-contract.md` (`routes/api/operations.php`), plus scheduled `credit:sync-aging` job.
 - **US-3.3 Acceptance Criteria:** `DepartmentRecord` Eloquent model (`metadata` cast as `array`) and `/api/departments/{portalKey}/records` + `/api/products` CRUD match `docs/api-contract.md` (`routes/api/departments.php`), with realistic seed SQL under `database/seeds/`.
-- **US-3.4 Acceptance Criteria:** Documents, Announcement attachments, Product images, and ID photos upload/download through Laravel `Storage` (`routes/api/storage.php`) instead of browser-only IndexedDB, and `src/services/` matches `docs/api-contract.md`.
+- **US-3.4 Acceptance Criteria:** Documents, Announcement attachments, Product images, and ID photos upload/download through Laravel `Storage` (`routes/api/storage.php`), both `11_*` schemas (`11_customer_orders.sql` and `11_activity_logs.sql`, append-only `GET /api/history`) are wired, and `src/services/` matches `docs/api-contract.md`.
 - **US-3.5 Acceptance Criteria:** CORS configured for `http://localhost:5173`, `.env.local` points to `http://localhost:8000`, and all operational portals show `REST API Connected` (green).
+- **US-3.6 Acceptance Criteria:**
+  - **Raymark (`US-3.6a` & `US-3.6b`):** Deploy `13_vouchers.sql` (`vouchers` & `voucher_redemptions`), expose `GET/POST /api/vouchers`, `PATCH /api/vouchers/:id/deactivate`, and `POST /api/vouchers/validate` under `routes/api/departments.php` (`role:sales,admin` for management; server-side discount math only), and add a Sales/Admin **Vouchers** view/modal (issue, copy code, deactivate — no hard delete).
+  - **John Wayne (`US-3.6c`):** Replace self-service `Use agreed price / discount` inputs on `/store` checkout and `/customer` Quick Order with a compact **`Voucher / Quote Code` + `Apply`** control, re-validate and redeem vouchers atomically on order submission (`SELECT ... FOR UPDATE`), and log `VOUCHER_CREATED`, `VOUCHER_REDEEMED`, and `VOUCHER_DEACTIVATED` to `activity_logs`.
+  - **Edge-Case QA:** Verify expired code, double redemption race condition, wrong customer email lock, deactivated code, minimum order not met, discount exceeding subtotal clamping, and non-Sales/Admin `403` role guard.
 
 ---
 
@@ -216,24 +251,24 @@ Before approving and merging any Pull Request into `dev`, the reviewer follows t
 
 ### Per-Sprint Push, Pull & Merge Order
 
-| Sprint       | Step              | Who                           | Action                                                  |
-| :----------- | :---------------- | :---------------------------- | :------------------------------------------------------ |
-| **Sprint 1** | 1. Core & Reports | John Wayne                    | Merged `feat/accounting-dashboard-reports` _(Done)_     |
-| **Sprint 1** | 2. Specialized    | John Wayne                    | Merged `feat/accounting-specialized-functions` _(Done)_ |
-| **Sprint 1** | 3. Milestone      | John Wayne                    | Merged `dev` → `main` _(Sprint 1 Release — Done)_       |
-| **Sprint 1** | 4. Baseline Sync  | Bryan, Terrence, Raymark      | Pull `origin/dev` to sync Sprint 1 baseline             |
-| **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`               |
-| **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                         |
-| **Sprint 2** | 3. Merge 1        | Bryan                         | Merged `feat/accounting-operational-divisions` _(Done)_ |
-| **Sprint 2** | 4. Sync & Merge 2 | John Wayne                    | Merged `feat/after-sales-customer` _(Done)_             |
-| **Sprint 2** | 5. Sync & Merge 3 | Terrence                      | Merged `feat/credit-collection-portal` _(Done)_         |
-| **Sprint 2** | 6. Sync & Merge 4 | Raymark                       | Merged `feat/sales-portal` _(Done)_                     |
-| **Sprint 2** | 7. Responsive Fix | Terrence                      | Merged `fix/responsive-layout` _(Done)_                 |
-| **Sprint 2** | 8. Milestone      | Bryan                         | Verify build on `dev`; merge `dev` → `main` (Sprint 2)  |
-| **Sprint 3** | 1. Scaffold       | Team                          | Merged `chore/backend-scaffold` _(Done)_                |
-| **Sprint 3** | 2. UI/UX Polish   | Terrence                      | Push `style/ui-ux-polish`, PR → `dev` (Day 1)           |
-| **Sprint 3** | 3. Backend APIs   | All (4)                       | Parallel backend PRs (4 branches) → `dev`               |
-| **Sprint 3** | 4. API QA         | All (4)                       | Pull `origin/dev`, test live `VITE_API_BASE_URL`        |
-| **Sprint 3** | 5. Milestone      | Bryan                         | Verify build & API on `dev`; merge `dev` → `main`       |
-| **Sprint 4** | 1. QA Fixes       | John Wayne, Terrence, Raymark | Pull `origin/dev`, push `fix/*` branches, PR → `dev`    |
-| **Sprint 4** | 2. Final Release  | Bryan                         | Verify build on `dev`; merge `dev` → `main`             |
+| Sprint       | Step              | Who                           | Action                                                              |
+| :----------- | :---------------- | :---------------------------- | :------------------------------------------------------------------ |
+| **Sprint 1** | 1. Core & Reports | John Wayne                    | Merged `feat/accounting-dashboard-reports` _(Done)_                 |
+| **Sprint 1** | 2. Specialized    | John Wayne                    | Merged `feat/accounting-specialized-functions` _(Done)_             |
+| **Sprint 1** | 3. Milestone      | John Wayne                    | Merged `dev` → `main` _(Sprint 1 Release — Done)_                   |
+| **Sprint 1** | 4. Baseline Sync  | Bryan, Terrence, Raymark      | Pull `origin/dev` to sync Sprint 1 baseline                         |
+| **Sprint 2** | 1. Start          | All (4)                       | Pull `origin/dev`; branch `feat/<portal>`                           |
+| **Sprint 2** | 2. Daily          | All (4)                       | Push only to own feature branch                                     |
+| **Sprint 2** | 3. Merge 1        | Bryan                         | Merged `feat/accounting-operational-divisions` _(Done)_             |
+| **Sprint 2** | 4. Sync & Merge 2 | John Wayne                    | Merged `feat/after-sales-customer` _(Done)_                         |
+| **Sprint 2** | 5. Sync & Merge 3 | Terrence                      | Merged `feat/credit-collection-portal` _(Done)_                     |
+| **Sprint 2** | 6. Sync & Merge 4 | Raymark                       | Merged `feat/sales-portal` _(Done)_                                 |
+| **Sprint 2** | 7. Responsive Fix | Terrence                      | Merged `fix/responsive-layout` _(Done)_                             |
+| **Sprint 2** | 8. Milestone      | John Wayne                    | Merged `dev` → `main` (`PR #34`, Sprint 2 Release — Done)           |
+| **Sprint 3** | 1. Scaffold       | Team                          | Merged `chore/backend-scaffold` _(Done)_                            |
+| **Sprint 3** | 2. Demo Revisions | All (4)                       | Implement Phase 3A presentation revisions (`REV-3.1`–`3.10`) → `dev` |
+| **Sprint 3** | 3. Backend APIs   | All (4)                       | Parallel backend PRs (4 branches) → `dev`                           |
+| **Sprint 3** | 4. API QA         | All (4)                       | Pull `origin/dev`, test live `VITE_API_BASE_URL`                    |
+| **Sprint 3** | 5. Milestone      | Bryan                         | Verify build & API on `dev`; merge `dev` → `main`                   |
+| **Sprint 4** | 1. QA Fixes       | John Wayne, Terrence, Raymark | Pull `origin/dev`, push `fix/*` branches, PR → `dev`                |
+| **Sprint 4** | 2. Final Release  | Bryan                         | Verify build on `dev`; merge `dev` → `main`                         |
