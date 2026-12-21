@@ -3,6 +3,8 @@
 -- Database: lgchem_management (MySQL 8.0+, utf8mb4_unicode_ci)
 -- ============================================================================
 
+USE lgchem_management;
+
 CREATE TABLE IF NOT EXISTS vouchers (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(32) NOT NULL UNIQUE,
@@ -19,7 +21,7 @@ CREATE TABLE IF NOT EXISTS vouchers (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_vouchers_issued_by
-    FOREIGN KEY (issued_by) REFERENCES user_accounts(id)
+    FOREIGN KEY (issued_by) REFERENCES user_accounts(account_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT chk_vouchers_discount_positive CHECK (discount_value > 0),
   CONSTRAINT chk_vouchers_percent_cap CHECK (
@@ -34,8 +36,8 @@ CREATE TABLE IF NOT EXISTS vouchers (
 CREATE TABLE IF NOT EXISTS voucher_redemptions (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   voucher_id BIGINT UNSIGNED NOT NULL,
-  order_id BIGINT UNSIGNED NOT NULL,
-  order_ref VARCHAR(40) NOT NULL,
+  order_id VARCHAR(80) NOT NULL,
+  order_ref VARCHAR(80) NOT NULL,
   customer_email VARCHAR(191) NOT NULL,
   original_subtotal DECIMAL(12, 2) NOT NULL,
   discount_applied DECIMAL(12, 2) NOT NULL,
@@ -43,6 +45,9 @@ CREATE TABLE IF NOT EXISTS voucher_redemptions (
   redeemed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_redemptions_voucher
     FOREIGN KEY (voucher_id) REFERENCES vouchers(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_redemptions_order
+    FOREIGN KEY (order_id) REFERENCES customer_orders(order_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   UNIQUE KEY uq_redemption_voucher_order (voucher_id, order_id),
   INDEX idx_redemptions_customer (customer_email),
