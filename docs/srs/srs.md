@@ -97,7 +97,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `FR-STORE-01` | Visitors shall browse LGChem company profile (`/`) and active fire-safety products/services (`/store`) with search, category grid, and product details/qty popup. | Visitor, Customer | Must-Have | Partially Wired (`store-catalog.js` adapter ready for `/api/products`) |
-| `FR-STORE-02` | Customers shall manage a cart, save wishlist items, and complete guided checkout (auto-filled/saved-back profile details, Fulfillment + `COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`). Optional self-service `Use agreed price / discount` overrides require an `Agreement Reference` and enter `Pending Price Approval` for Sales verification before invoicing. | Customer | Must-Have | Partially Wired (B2B restriction for `Net 30` / `50/50 2-Gives` in Sprint 3) |
+| `FR-STORE-02` | Customers shall manage a cart, save wishlist items, and complete guided checkout (auto-filled/saved-back profile details, Fulfillment + `COD`, `Bank Transfer`, `GCash`, `Check`, `Net 30`, `50/50 2-Gives`). Negotiated rates are redeemed via a single optional **`Voucher / Quote Code`** input validated server-side (`POST /api/vouchers/validate`), replacing self-service price/percentage overrides in Sprint 3. | Customer | Must-Have | Planned Replacement in Sprint 3 (`US-3.6`; B2B restriction for `Net 30` / `50/50 2-Gives` in Sprint 3) |
 | `FR-STORE-03` | System shall display a branded 404 recovery screen and cached offline contact fallback (Service Worker + offline banner) when routes fail or network drops. | All | Must-Have | UI Done |
 
 ### 3.3 Customer Portal (`FR-CUST`)
@@ -113,7 +113,7 @@ Users range from first-time public visitors and returning retail/corporate buyer
 | ID | Requirement | Role(s) | Priority | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `FR-SALES-01` | Sales staff shall manage `All Transactions` (`/sales/all`), `Quotations & Direct Sales` (`/sales/quotations`), and `Online & Portal Orders` (`/sales/store-sales`) using the 2026 Brand New & Refilling Pricelist + `/api/products`, sequential `Q-YYYY-###` IDs, editable line-item unit prices, auto-calculated total amounts (removing ambiguous manual total overrides when line items exist), upfront PHP discounts, price locking, and `rev.N` revisions. | Sales, Admin | Must-Have | Partially Wired (Editable unit price & total behavior in Sprint 3) |
-| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory Payment Type prompt selecting **Direct Payment** vs. **Scheduled Payment** and PO Payment Terms) to `Cancelled` (mandatory reason, blocked once `Delivered`/`Completed`), review `Pending Price Approval` customer overrides (**Approve Price** / **Reject** logged to `Activity Log`), and mark physical-only orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired (Direct vs. Scheduled prompt in Sprint 3) |
+| `FR-SALES-02` | Sales shall transition quotations across `Quoted` to `Emailed` (Viber/Email modal) to `Approved` (mandatory Payment Type prompt selecting **Direct Payment** vs. **Scheduled Payment** and PO Payment Terms) to `Cancelled` (mandatory reason, blocked once `Delivered`/`Completed`), issue/copy/deactivate **Voucher / Quote Codes** for negotiated rates (logged to `Activity Log`, no hard delete), and mark physical-only orders `Delivered`. | Sales, Admin | Must-Have | Partially Wired (Direct vs. Scheduled prompt & Vouchers UI in Sprint 3) |
 | `FR-SALES-03` | Sales shall export filtered CSVs, Landscape Summary PDFs, Official LGChem Quotation PDFs (with dynamic Brand New/Refilling headings, **Service Inclusion**, **Quotation Days Validity**, and Warranty Matrix), blue `EMAILED` PDFs, and dual `EMAILED + SERVED` stamped PDFs. | Sales, Admin | Must-Have | UI Done (Service Inclusion & Days Validity update in Sprint 3) |
 | `FR-SALES-04` | Approving or cancelling a quotation shall trigger `handoffApprovedSalesDeal` / `cancelApprovedSalesDeal` across Accounting AR, After-Sales, Credit & Collection, and Customer Portal. | Sales, Admin | Must-Have | Partially Wired (Client-side; atomic Laravel transaction in Sprint 3) |
 
@@ -276,7 +276,7 @@ flowchart TD
 ### 4.3 Data & Database Interfaces
 
 - **Database:** MySQL 8.0+ (`lgchem_management`, `utf8mb4_unicode_ci`).
-- **Core Schemas (`database/schemas/01_*.sql` – `12_*.sql`):** `user_accounts`, `users`, `login_logout_history`, `announcements`, `attendance_records`, `calendar_records`, `documents`, `id_register`, `products`, `department_records` (with `metadata` JSON cast as `array` in Laravel), `activity_logs`, `customer_orders`, and `storage_paths`.
+- **Core Schemas (`database/schemas/01_*.sql` – `13_*.sql`):** `user_accounts`, `users`, `login_logout_history`, `announcements`, `attendance_records`, `calendar_records`, `documents`, `id_register`, `products`, `department_records` (with `metadata` JSON cast as `array` in Laravel), `activity_logs`, `customer_orders`, `storage_paths`, `vouchers`, and `voucher_redemptions`.
 
 ---
 
@@ -316,7 +316,7 @@ flowchart TD
 
 ### 6.4 Policies & Business Rules
 
-- **BR-01 (Online vs. Offline Ordering & Price Approval Gate):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer` and auto-approve on checkout; if a customer enables `Use agreed price / discount`, an `Agreement Reference` is mandatory and the order enters `Pending Price Approval` in Sales (holding AR, After-Sales, and Credit fan-out until Sales approves or rejects). Formal quotations (`Q-YYYY-###`) apply to offline, bulk, walk-in, or negotiated B2B inquiries handled by Sales (`/sales/quotations`). Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
+- **BR-01 (Online vs. Offline Ordering & Sales-Issued Voucher Guardrail):** Standard fixed-price products and cylinder refills are ordered directly via `/store` or `/customer` and auto-approve on checkout. Customers cannot enter arbitrary unit prices or percentages at checkout. For negotiated rates (phone, Viber, or B2B discussions), **Sales** or **Admin** either (a) issues a pre-approved **Voucher / Quote Code** (optionally locked to the client's email, with expiry and usage cap, validated server-side via `13_vouchers.sql`) that the customer redeems in a single `Voucher / Quote Code` field at checkout, or (b) edits per-item unit prices directly in `/sales/quotations` or `/sales/store-sales` for complex custom quotes. Every voucher issuance, deactivation, and redemption is logged in `activity_logs`. Registered B2B customers matched by `customerEmail` may view their Sales quotations read-only under `My Quotations` in `/customer`.
 - **BR-02 (Credit Terms & Eligibility):** `Company Terms (Net 30)` and `50/50 2-Gives` (max 30-day maturity) apply a 30-day due date and log to both Accounting AR and Credit & Collection. In Sprint 3, storefront checkout visibility for `Net 30` and `50/50 2-Gives` shall be restricted to credit-approved Corporate/B2B accounts (currently visible to all signed-in customers in `dev` for demo/testing).
 - **BR-03 (2026 LGChem Warranty Matrix):** Warranty duration follows the official 2026 LGChem policy starting on `Delivered` / `Completed` date: Dry Chemical & AFFF (`2 yrs` Brand New / `1 yr` Refill); HCFC-123, HFC-236fa & FM-200 (`5 yrs` Brand New / `2 yrs` Refill); CO2, PPE & Other Equipment (`1 yr`).
 - **BR-04 (Order Delivery Ownership):** Physical-only product orders are marked `Processing` to `Delivered` by **Sales**; refilling and installation orders are marked `Completed` (auto-syncing `/customer` and Sales to `Delivered` / `Completed`) by **After-Sales**. For mixed orders (physical items + refill/installation), Sales remains read-only on fulfillment once handed off to After-Sales until the final service ticket is `Completed`; **Admin** holds override authority for all cases. (Production/field staff do not log into the system; office staff update delivery/completion statuses upon receipt of signed DRs.)
@@ -385,10 +385,11 @@ flowchart TD
 | Accounting `FP&A` vs. Specialized `Financial/Managerial` | **Phase 1B / Under Review** | Kept in `dev` for v1.0; candidate to streamline if staff use one monthly report set |
 | Shared `Attendance` & `Calendar` in every portal | **Keep (v1.0) / Review** | Kept in all 5 internal portals as built in `dev` |
 | Hard Delete Buttons Across Operational Portals | **Removed / Replaced** | After-Sales replaced Delete with Cancel Modal + Activity Log (`PR #30`); Sales, Accounting, and Credit & Collection to remove remaining hard delete buttons in Sprint 3 (`REV-3.6`) |
+| Self-Service `Use agreed price / discount` Checkout Inputs | **Replaced in Sprint 3 (`US-3.6`)** | Replaced with Sales-issued **Voucher / Quote Codes** (`13_vouchers.sql`) validated server-side so pricing authority stays strictly with Sales/Admin |
 
 ### 9.3 References
 
 - `docs/scrum-plan.md` — Scrum team ownership, ceremonies, Definition of Done, and Sprint 1–4 user stories.
 - `docs/api-contract.md` — Backend REST API endpoints and `department_records.metadata` JSON contract.
 - `docs/color-palette.md` — LGChem brand and semantic color tokens.
-- `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `12_*.sql`).
+- `database/schemas/` — MySQL 8.0 table definitions (`01_*.sql` – `13_*.sql`).

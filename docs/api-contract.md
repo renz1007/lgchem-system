@@ -79,3 +79,16 @@ Used by `src/services/activity-log-service.js`, `<ActivityTimeline />`, and `/<p
   - **Response item shape:** `{ id, department, entityType, entityRef, orderRef, action, summary, oldValue, newValue, actorName, actorRole, createdAt }`.
 - **Write Rules:** No public `POST`, `PATCH`, or `DELETE` endpoints. Laravel services write rows via `ActivityLog::record(...)` inside the same database transaction as each state transition so failed operations never leave orphan history.
 
+## 6. Sales-Issued Vouchers & Redemptions (`13_vouchers.sql`)
+
+Placed in `backend/routes/api/departments.php` (management guarded by `role:sales,admin`). All discount math runs server-side; the frontend never submits a trusted discount amount.
+
+- `GET /api/vouchers?status=...&search=...&customer_email=...` — List/filter vouchers (`active` | `expired` | `deactivated` | `exhausted`). **Sales & Admin only.**
+- `POST /api/vouchers` — Issue a new voucher (`code`, `discountType`: `percent` | `fixed` | `override_total`, `discountValue`, optional `minOrderAmount`, `maxUses` default `1`, optional `customerEmail` lock, optional `expiresAt`, optional `referenceNote`). Returns `201 Created` and logs `VOUCHER_CREATED` in `activity_logs`. **Sales & Admin only.**
+- `PATCH /api/vouchers/:id/deactivate` — Soft-revoke a voucher (`isActive = false`, optional `reason`) and log `VOUCHER_DEACTIVATED` in `activity_logs`. No `DELETE` endpoint is exposed. **Sales & Admin only.**
+- `POST /api/vouchers/validate` — Validate `{ code, subtotal, customerEmail }` for checkout preview.
+  - **Success (`200 OK`):** `{ valid: true, code, discountType, discountValue, discountApplied, finalTotal, referenceNote }`.
+  - **Errors:** `404` `VOUCHER_NOT_FOUND`; `422` `VOUCHER_INACTIVE`, `VOUCHER_EXPIRED`, `VOUCHER_EXHAUSTED`, `VOUCHER_EMAIL_MISMATCH`, or `VOUCHER_MIN_ORDER_NOT_MET` (each with a user-facing `message`).
+- **Checkout Redemption (`POST /api/customer/orders`):** Accepts optional `voucherCode`. Inside `DB::transaction(...)`, locks the voucher row (`SELECT ... FOR UPDATE`), re-validates all constraints, computes `discountApplied` and `finalTotal` (clamped `>= 0`), increments `used_count`, inserts an append-only row in `voucher_redemptions`, and logs `VOUCHER_REDEEMED` in `activity_logs`.
+
+

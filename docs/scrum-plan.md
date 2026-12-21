@@ -144,12 +144,17 @@ This document defines the **Scrum framework**, **4-person team ownership**, **ce
 | **US-3.3** | Department Records (`metadata` JSON cast), Products CRUD & Seeds (`09`, `10`)                     | Raymark    |  8  |
 | **US-3.4** | Laravel `Storage`, Customer Orders, `GET /api/history` & `src/services/` audit (`07`, `11`, `12`) | John Wayne |  8  |
 | **US-3.5** | Connect React SPA (`VITE_API_BASE_URL`) & E2E API QA                                              | All (4)    |  5  |
+| **US-3.6** | **Sales-Issued Voucher / Quote Codes** (`13_vouchers.sql`, Sales UI & Checkout redemption)        | Raymark & John Wayne |  8  |
 
 - **US-3.1 Acceptance Criteria:** Schemas `01_user_accounts.sql`–`03_login_logout_history.sql` deployed in MySQL 8.0; passwords hashed via Bcrypt/Argon2, Sanctum token/session auth active, 6-role RBAC middleware enforced, and Laravel Mail sends/verifies email MFA codes (`routes/api/auth.php`).
 - **US-3.2 Acceptance Criteria:** `/api/announcements`, `/api/attendance` (including `PATCH /timeout`), `/api/calendar`, and `/api/id-register` endpoints match `docs/api-contract.md` (`routes/api/operations.php`), plus scheduled `credit:sync-aging` job.
 - **US-3.3 Acceptance Criteria:** `DepartmentRecord` Eloquent model (`metadata` cast as `array`) and `/api/departments/{portalKey}/records` + `/api/products` CRUD match `docs/api-contract.md` (`routes/api/departments.php`), with realistic seed SQL under `database/seeds/`.
 - **US-3.4 Acceptance Criteria:** Documents, Announcement attachments, Product images, and ID photos upload/download through Laravel `Storage` (`routes/api/storage.php`), `customer_orders` (`11_customer_orders.sql`) and append-only `GET /api/history` (`11_activity_logs.sql`) are wired, and `src/services/` matches `docs/api-contract.md`.
 - **US-3.5 Acceptance Criteria:** CORS configured for `http://localhost:5173`, `.env.local` points to `http://localhost:8000`, and all operational portals show `REST API Connected` (green).
+- **US-3.6 Acceptance Criteria:**
+  - **Raymark (`US-3.6a` & `US-3.6b`):** Deploy `13_vouchers.sql` (`vouchers` & `voucher_redemptions`), expose `GET/POST /api/vouchers`, `PATCH /api/vouchers/:id/deactivate`, and `POST /api/vouchers/validate` under `routes/api/departments.php` (`role:sales,admin` for management; server-side discount math only), and add a Sales/Admin **Vouchers** view/modal (issue, copy code, deactivate — no hard delete).
+  - **John Wayne (`US-3.6c`):** Replace self-service `Use agreed price / discount` inputs on `/store` checkout and `/customer` Quick Order with a compact **`Voucher / Quote Code` + `Apply`** control, re-validate and redeem vouchers atomically on order submission (`SELECT ... FOR UPDATE`), and log `VOUCHER_CREATED`, `VOUCHER_REDEEMED`, and `VOUCHER_DEACTIVATED` to `activity_logs`.
+  - **Edge-Case QA:** Verify expired code, double redemption race condition, wrong customer email lock, deactivated code, minimum order not met, discount exceeding subtotal clamping, and non-Sales/Admin `403` role guard.
 
 ---
 
